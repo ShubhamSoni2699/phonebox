@@ -326,6 +326,7 @@ shows it.
 | Album art on Linux | The artwork address your music player reports | The request to that address |
 | OSC controls (Control Deck) | The OSC host and port you configure, over UDP | The control value |
 | Antigravity quota through its CLI | Whatever the Antigravity CLI contacts with its own sign-in (PhoneBox only starts it) | Decided by the CLI |
+| Track-IT snapshot reader (optional) | The script you start on the agent computer reads your selected collection export and posts five summaries to the local agent over loopback. | Paired panels can display record labels, statuses, counts and recent change times. Stop the script to stop updates. The pushed summaries expire within three minutes. |
 | Webhooks | Inbound only: scripts and services you set up post to the agent | Nothing is sent out |
 | Setup scripts (`setup.ps1`, `setup.sh`), when you run them | `raw.githubusercontent.com` (the script), `api.github.com` and `github.com` (release info and downloads); only for what is missing and after asking: winget, Homebrew or your distribution's package servers, or `dl.google.com` (adb) | The requests themselves; nothing about you or the computer. With `gh` 2.93.0 or later signed in, the GitHub CLI checks the build provenance with its own sign-in, which also contacts `tuf-repo.github.com` and Sigstore's servers (`tuf-repo-cdn.sigstore.dev`) |
 

@@ -1,6 +1,28 @@
 # Integrating five work services with PhoneBox
 
-Give each project a dedicated read-only PhoneBox page. Import the five layouts from **Settings → Pages → Import**, choose the page file, then save. Switch projects from the panel's page navigation. Each layout has three headline tiles across the top and two wider detail lists below. The layouts can be imported now. Live values depend on the source adapters planned below. [Download the five-page layout](work-integrations-pages.json)
+Give each project a dedicated read-only PhoneBox page. Import the five layouts from **Settings → Pages → Import**, choose the page file, then save. Switch projects from the panel's page navigation. Each layout has three headline tiles across the top and two wider detail lists below. The layouts can be imported now. Track-IT has a working snapshot reader and a demo mode. The remaining four readers are planned below. [Download the five-page layout](work-integrations-pages.json)
+
+## Run the Track-IT page
+
+Import the layout above in the desktop editor. On an existing installation, choose **Cancel** at the replace-all prompt to append pages, then keep the project pages you want and save. Track-IT includes a 💹 heading, three summary cards and two lists. In portrait it pairs the counts at the top and stacks the latest change and both lists beneath them.
+
+From the repository root on the agent computer, populate the page with the mockup's fictional data:
+
+```sh
+python3 extras/work-integrations/trackit.py --demo --watch
+```
+
+For live data, have the source exporter write a complete UTF-8 snapshot for one collection every minute, including when the collection is empty. Replace the file atomically after each successful fetch. The snapshot format below is the reader's input contract. The upstream field mapping needs verification against your Track-IT installation.
+
+```json
+{"records":[{"id":"1042","label":"Item 1042","status":"In review","updatedAt":"2026-11-30T09:42:00+00:00"}]}
+```
+
+```sh
+python3 extras/work-integrations/trackit.py --snapshot /path/to/trackit.json --attention "In review" --watch
+```
+
+Use one reader per page. Omit `--watch` for a single refresh. Repeat `--attention` for additional statuses. Recent changes use the desktop's local time. The reader publishes labels, states, counts and change times to the agent on loopback port 8765. Use `--port` for an isolated agent. Each value expires three minutes after the export file's modification time, so repeatedly reading an old export cannot keep it fresh. An invalid export leaves the last successful snapshot to expire. If delivery is interrupted after some tiles have updated, the next successful cycle republishes all five.
 
 ## What each project page shows
 
@@ -25,7 +47,7 @@ Run a small bridge on the desktop that runs the PhoneBox agent. Give it five ind
 | Source projects | Supply the supported read operation, the permissions it requires, and a sample result for the installed version. If a service has only a UI, add a narrow summary export in that project. Where a Home Kiosk reader already exists, check whether it exposes a supported, appropriately scoped summary that the bridge can reuse. |
 | Bridge, proposed under `extras/work-integrations/` | Own scheduling, source authentication, field selection, error handling and the HTTP POST. Start with a single foreground executable or script and a sample config with all adapters disabled. A user service or scheduled task can supervise the same entry point. |
 | PhoneBox agent | Accept the existing `POST /api/push/{key}?ttl=<seconds>`, persist the latest value, and distribute the change. The panel already recovers missed push events from a snapshot. |
-| Five project layouts | Use the [page import](work-integrations-pages.json) as the mapping of widget titles, styles and keys. The 12 × 6 landscape layout gives each headline four columns and each detail list six. Verify automatic portrait layout and long labels in the editor. |
+| Five project layouts | Use the [page import](work-integrations-pages.json) as the mapping of widget titles, styles and keys. The 12 × 6 landscape layout gives each headline four columns and each detail list six. Track-IT has explicit portrait positions. Verify automatic portrait layout for the other four pages and long labels in the editor. |
 
 A single desktop publisher keeps the PhoneBox webhook credential in one place. It also lets the owner install one adapter and add the others later. The Copilot CLI bridge demonstrates loopback posting and certificate-pinned delivery from another host. Its page export and the Webhooks guide provide working examples. [Bridge](copilot-cli-bridge.py) · [Page export](copilot-cli-page.json) · [Webhooks](GUIDE.md#webhooks)
 

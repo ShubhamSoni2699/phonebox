@@ -5,12 +5,15 @@
     {
       "title": "Track-IT",
       "icon": "💹",
+      "upright": true,
+      "appearance": {"style": "cards", "radius": 12, "gap": 6, "padding": 8},
       "widgets": [
-        {"type": "push", "x": 0, "y": 0, "w": 4, "h": 2, "options": {"key": "work.trackit.tracked", "title": "Tracked items", "style": "big"}},
-        {"type": "push", "x": 4, "y": 0, "w": 4, "h": 2, "options": {"key": "work.trackit.attention", "title": "Needs attention", "style": "big"}},
-        {"type": "push", "x": 8, "y": 0, "w": 4, "h": 2, "options": {"key": "work.trackit.latest", "title": "Latest change", "style": "big"}},
-        {"type": "push", "x": 0, "y": 2, "w": 6, "h": 4, "options": {"key": "work.trackit.states", "title": "Items by status", "style": "list"}},
-        {"type": "push", "x": 6, "y": 2, "w": 6, "h": 4, "options": {"key": "work.trackit.recent", "title": "Recently changed", "style": "list"}}
+        {"type": "label", "x": 0, "y": 0, "w": 12, "h": 1, "upright": {"x": 0, "y": 0, "w": 6, "h": 1}, "options": {"text": "💹 Track-IT  |  PhoneBox"}},
+        {"type": "push", "x": 0, "y": 1, "w": 4, "h": 2, "options": {"key": "work.trackit.tracked", "title": "Tracked items", "style": "big"}, "upright": {"x": 0, "y": 1, "w": 3, "h": 2}},
+        {"type": "push", "x": 4, "y": 1, "w": 4, "h": 2, "options": {"key": "work.trackit.attention", "title": "Needs attention", "style": "big"}, "upright": {"x": 3, "y": 1, "w": 3, "h": 2}},
+        {"type": "push", "x": 8, "y": 1, "w": 4, "h": 2, "options": {"key": "work.trackit.latest", "title": "Latest change", "style": "big"}, "upright": {"x": 0, "y": 3, "w": 6, "h": 2}},
+        {"type": "push", "x": 0, "y": 3, "w": 6, "h": 3, "options": {"key": "work.trackit.states", "title": "Items by status", "style": "list"}, "upright": {"x": 0, "y": 5, "w": 6, "h": 3}},
+        {"type": "push", "x": 6, "y": 3, "w": 6, "h": 3, "options": {"key": "work.trackit.recent", "title": "Recently changed", "style": "list"}, "upright": {"x": 0, "y": 8, "w": 6, "h": 4}}
       ]
     },
     {
