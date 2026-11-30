@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Assembles the static web demo (GitHub Pages) from the real panel and settings page:  python tools/pages/build.py _site"""
-import re, shutil, sys
+import json, re, shutil, sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -38,6 +39,29 @@ def panel_html(relay=False):
     return html.replace(tag, demo_tag(panel=True, relay=relay) + tag)
 
 
+def work_panel_html():
+    """Seed the real panel with the five imported layouts and the readers' demo payloads."""
+    sys.path.insert(0, str(ROOT / 'extras/work-integrations'))
+    try:
+        from work import example, tiles
+    finally:
+        sys.path.pop(0)
+    pages = json.loads((ROOT / 'docs/work-integrations-pages.json').read_text(encoding='utf-8'))['pages']
+    values = {}
+    now = datetime.now(timezone.utc)
+    for page in pages:
+        for widget in page['widgets']:
+            widget['id'] = widget['options'].get('key', 'heading')
+        first_key = next(w['id'] for w in page['widgets'] if w['type'] == 'push')
+        project = first_key.split('.')[1]
+        page['id'] = project
+        for key, value in tiles(project, example(project, now), now, {'in review'}).items():
+            values[f'work.{project}.{key}'] = value
+    fixture = json.dumps({'pages': pages, 'values': values}).replace('<', r'\u003c')
+    seed = f'<script type="application/json" id="work-demo">{fixture}</script>'
+    return panel_html().replace('</head>', seed + '</head>')
+
+
 def settings_html(relay=False):
     """The real settings page with the demo API loaded before its script."""
     html = (AGENT / 'settings.html').read_text(encoding='utf-8')
@@ -56,6 +80,7 @@ def build(out):
     shutil.copy(AGENT / 'phonebox.ico', out / 'favicon.ico')
     shutil.copytree(WWW, out / 'panel', dirs_exist_ok=True, ignore=shutil.ignore_patterns('index.html'))
     (out / 'panel' / 'index.html').write_text(panel_html(), encoding='utf-8')
+    (out / 'panel' / 'work.html').write_text(work_panel_html(), encoding='utf-8')
     (out / 'settings' / 'index.html').write_text(settings_html(), encoding='utf-8')
     # the target of the pairing QR code (Settings › Wi-Fi › Pair a phone over Wi-Fi): hands the link to the app
     (out / 'pair').mkdir()

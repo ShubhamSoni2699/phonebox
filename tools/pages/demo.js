@@ -6,7 +6,9 @@
   const ROOT = new URL('.', document.currentScript.src).href;
   const VERSION = document.currentScript.dataset.version || 'demo'; // stamped by tools/pages/build.py from the agent's version
   const realFetch = window.fetch.bind(window);
-  const bc = new BroadcastChannel('phonebox-demo');
+  const workFixture = document.getElementById('work-demo');
+  const workDemo = workFixture ? JSON.parse(workFixture.textContent) : null;
+  const bc = new BroadcastChannel(workDemo ? 'phonebox-work-demo' : 'phonebox-demo');
   const START = Date.now();
   // made-up Steam games for the Steam library widget: [app id, name, played hours ago (null = never), state, progress, hue]
   const DEMO_GAMES = [['900010', 'Harbor Lights', 0, 'ready', null, 12], ['900020', 'Starfall Tactics', 26, 'ready', null, 42],
@@ -42,6 +44,8 @@
   };
 
   async function loadConfig() {
+    if (workDemo) return { pages: workDemo.pages, shortcuts: [], night: { enabled: false },
+      display: { pageBar: 'bar', idleReturnSec: 0, orientation: 'auto', theme: 'default' } };
     let c = store.get('pb-demo-config', null);
     if (c) return c;
     const { templates } = await loadCatalog();
@@ -204,6 +208,8 @@
     todo: { data: { items: [{ label: 'Try the layout editor', value: 'now', level: 'warn' }, { label: 'Widgets', value: 'done', level: 'ok' },
       { label: 'Webhooks', value: 'done', level: 'ok' }, 'Water the plants'] }, at: now() - 600e3, expiresAt: null },
   });
+  if (workDemo) for (const [key, data] of Object.entries(workDemo.values))
+    push[key] = { data, at: START, expiresAt: null };
   let pushVersion = 1;
   let rulesPaused = 0;
   // the phone reports its battery through /api/phone/battery; /api/charge serves the last report

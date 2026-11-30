@@ -1762,6 +1762,8 @@ W.push = {
   needs: ['push', 'tick'],
   create(box, { o }) {
     const key = o.key || '';
+    const dashboard = o.dashboardCard === true;
+    box.classList.toggle('push-dashboard', dashboard);
     let shown; // the item drawn last, null for "no data yet"; two values can share a millisecond, so not its time
     const render = () => {
       const item = Object.prototype.hasOwnProperty.call(D.push, key) ? D.push[key] : null; // not Object.prototype for "__proto__"
@@ -1769,7 +1771,8 @@ W.push = {
         if (shown === null) return;
         shown = null;
         box.style.removeProperty('--c');
-        box.replaceChildren(h('div', 'w-title', o.title || key), h('div', 'push-empty', t('w.noDataYet'), h('code', null, `POST /api/push/${key}`)));
+        const hint = dashboard ? null : h('code', null, `POST /api/push/${key}`);
+        box.replaceChildren(h('div', 'w-title', o.title || key), h('div', 'push-empty', t('w.noDataYet'), hint));
         return;
       }
       const ageEl = box.querySelector('.push-age');
@@ -1781,7 +1784,9 @@ W.push = {
       if (c) box.style.setProperty('--c', c); else box.style.removeProperty('--c');
       const unit = v.unit ?? o.unit ?? '';
       const style = o.style && o.style !== 'auto' ? o.style : v.items ? 'list' : 'big';
-      const title = h('div', 'w-title', v.icon ? rich(v.icon + ' ') : '', o.title || v.title || key, h('span', 'push-age w-sub', ago(item.at)));
+      const name = o.title || v.title || key;
+      const caption = dashboard ? h('span', 'push-name', name) : name;
+      const title = h('div', 'w-title', v.icon ? rich(v.icon + ' ') : '', caption, h('span', 'push-age w-sub', ago(item.at)));
       let body;
       if (style === 'list') {
         const items = v.items || (v.value != null ? [v.value] : []);
@@ -1810,6 +1815,7 @@ W.push = {
         const bar = body.querySelector('.track i');
         if (bar) bar.style.width = Math.max(0, Math.min(100, v.progress * 100)) + '%';
       }
+      box.classList.toggle('push-headline', dashboard && style === 'big' && typeof v.value === 'string');
       box.className = box.className.replace(/\bps-\w+/g, '') + ' ps-' + style;
       box.replaceChildren(title, body);
     };

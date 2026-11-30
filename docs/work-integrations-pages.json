@@ -9,55 +9,67 @@
       "appearance": {"style": "cards", "radius": 12, "gap": 6, "padding": 8},
       "widgets": [
         {"type": "label", "x": 0, "y": 0, "w": 12, "h": 1, "upright": {"x": 0, "y": 0, "w": 6, "h": 1}, "options": {"text": "💹 Track-IT  |  PhoneBox"}},
-        {"type": "push", "x": 0, "y": 1, "w": 4, "h": 2, "options": {"key": "work.trackit.tracked", "title": "Tracked items", "style": "big"}, "upright": {"x": 0, "y": 1, "w": 3, "h": 2}},
-        {"type": "push", "x": 4, "y": 1, "w": 4, "h": 2, "options": {"key": "work.trackit.attention", "title": "Needs attention", "style": "big"}, "upright": {"x": 3, "y": 1, "w": 3, "h": 2}},
-        {"type": "push", "x": 8, "y": 1, "w": 4, "h": 2, "options": {"key": "work.trackit.latest", "title": "Latest change", "style": "big"}, "upright": {"x": 0, "y": 3, "w": 6, "h": 2}},
-        {"type": "push", "x": 0, "y": 3, "w": 6, "h": 3, "options": {"key": "work.trackit.states", "title": "Items by status", "style": "list"}, "upright": {"x": 0, "y": 5, "w": 6, "h": 3}},
-        {"type": "push", "x": 6, "y": 3, "w": 6, "h": 3, "options": {"key": "work.trackit.recent", "title": "Recently changed", "style": "list"}, "upright": {"x": 0, "y": 8, "w": 6, "h": 4}}
+        {"type": "push", "x": 0, "y": 1, "w": 4, "h": 2, "options": {"key": "work.trackit.tracked", "title": "Tracked items", "style": "big", "dashboardCard": true}, "upright": {"x": 0, "y": 1, "w": 3, "h": 2}},
+        {"type": "push", "x": 4, "y": 1, "w": 4, "h": 2, "options": {"key": "work.trackit.attention", "title": "Needs attention", "style": "big", "dashboardCard": true}, "upright": {"x": 3, "y": 1, "w": 3, "h": 2}},
+        {"type": "push", "x": 8, "y": 1, "w": 4, "h": 2, "options": {"key": "work.trackit.latest", "title": "Latest change", "style": "big", "dashboardCard": true}, "upright": {"x": 0, "y": 3, "w": 6, "h": 2}},
+        {"type": "push", "x": 0, "y": 3, "w": 6, "h": 3, "options": {"key": "work.trackit.states", "title": "Items by status", "style": "list", "dashboardCard": true}, "upright": {"x": 0, "y": 5, "w": 6, "h": 3}},
+        {"type": "push", "x": 6, "y": 3, "w": 6, "h": 3, "options": {"key": "work.trackit.recent", "title": "Recently changed", "style": "list", "dashboardCard": true}, "upright": {"x": 0, "y": 8, "w": 6, "h": 4}}
       ]
     },
     {
       "title": "It's a Plan",
       "icon": "📋",
+      "upright": true,
+      "appearance": {"style": "cards", "radius": 12, "gap": 6, "padding": 8},
       "widgets": [
-        {"type": "push", "x": 0, "y": 0, "w": 4, "h": 2, "options": {"key": "work.itsaplan.due", "title": "Due today", "style": "big"}},
-        {"type": "push", "x": 4, "y": 0, "w": 4, "h": 2, "options": {"key": "work.itsaplan.overdue", "title": "Overdue", "style": "big"}},
-        {"type": "push", "x": 8, "y": 0, "w": 4, "h": 2, "options": {"key": "work.itsaplan.completed", "title": "Completed this week", "style": "big"}},
-        {"type": "push", "x": 0, "y": 2, "w": 6, "h": 4, "options": {"key": "work.itsaplan.today", "title": "Today's tasks", "style": "list"}},
-        {"type": "push", "x": 6, "y": 2, "w": 6, "h": 4, "options": {"key": "work.itsaplan.upcoming", "title": "Upcoming deadlines", "style": "list"}}
+        {"type": "label", "x": 0, "y": 0, "w": 12, "h": 1, "upright": {"x": 0, "y": 0, "w": 6, "h": 1}, "options": {"text": "📋 It's a Plan"}},
+        {"type": "push", "x": 0, "y": 1, "w": 4, "h": 2, "options": {"key": "work.itsaplan.due", "title": "Due today", "style": "big", "dashboardCard": true}, "upright": {"x": 0, "y": 1, "w": 3, "h": 2}},
+        {"type": "push", "x": 4, "y": 1, "w": 4, "h": 2, "options": {"key": "work.itsaplan.overdue", "title": "Overdue", "style": "big", "dashboardCard": true}, "upright": {"x": 3, "y": 1, "w": 3, "h": 2}},
+        {"type": "push", "x": 8, "y": 1, "w": 4, "h": 2, "options": {"key": "work.itsaplan.completed", "title": "Completed this week", "style": "big", "dashboardCard": true}, "upright": {"x": 0, "y": 3, "w": 6, "h": 2}},
+        {"type": "push", "x": 0, "y": 3, "w": 6, "h": 3, "options": {"key": "work.itsaplan.today", "title": "Today's tasks", "style": "list", "dashboardCard": true}, "upright": {"x": 0, "y": 5, "w": 6, "h": 4}},
+        {"type": "push", "x": 6, "y": 3, "w": 6, "h": 3, "options": {"key": "work.itsaplan.upcoming", "title": "Upcoming deadlines", "style": "list", "dashboardCard": true}, "upright": {"x": 0, "y": 9, "w": 6, "h": 3}}
       ]
     },
     {
       "title": "Cadence",
       "icon": "📆",
+      "upright": true,
+      "appearance": {"style": "cards", "radius": 12, "gap": 6, "padding": 8},
       "widgets": [
-        {"type": "push", "x": 0, "y": 0, "w": 4, "h": 2, "options": {"key": "work.cadence.next", "title": "Next up", "style": "big"}},
-        {"type": "push", "x": 4, "y": 0, "w": 4, "h": 2, "options": {"key": "work.cadence.today", "title": "Remaining today", "style": "big"}},
-        {"type": "push", "x": 8, "y": 0, "w": 4, "h": 2, "options": {"key": "work.cadence.week", "title": "Next 7 days", "style": "big"}},
-        {"type": "push", "x": 0, "y": 2, "w": 6, "h": 4, "options": {"key": "work.cadence.agenda", "title": "Today's agenda", "style": "list"}},
-        {"type": "push", "x": 6, "y": 2, "w": 6, "h": 4, "options": {"key": "work.cadence.later", "title": "After today", "style": "list"}}
+        {"type": "label", "x": 0, "y": 0, "w": 12, "h": 1, "upright": {"x": 0, "y": 0, "w": 6, "h": 1}, "options": {"text": "📆 Cadence"}},
+        {"type": "push", "x": 0, "y": 1, "w": 6, "h": 2, "options": {"key": "work.cadence.next", "title": "Next up", "style": "big", "dashboardCard": true}, "upright": {"x": 0, "y": 1, "w": 6, "h": 2}},
+        {"type": "push", "x": 6, "y": 1, "w": 3, "h": 2, "options": {"key": "work.cadence.today", "title": "Remaining today", "style": "big", "dashboardCard": true}, "upright": {"x": 0, "y": 3, "w": 3, "h": 2}},
+        {"type": "push", "x": 9, "y": 1, "w": 3, "h": 2, "options": {"key": "work.cadence.week", "title": "Next 7 days", "style": "big", "dashboardCard": true}, "upright": {"x": 3, "y": 3, "w": 3, "h": 2}},
+        {"type": "push", "x": 0, "y": 3, "w": 6, "h": 3, "options": {"key": "work.cadence.agenda", "title": "Today's agenda", "style": "list", "dashboardCard": true}, "upright": {"x": 0, "y": 5, "w": 6, "h": 4}},
+        {"type": "push", "x": 6, "y": 3, "w": 6, "h": 3, "options": {"key": "work.cadence.later", "title": "After today", "style": "list", "dashboardCard": true}, "upright": {"x": 0, "y": 9, "w": 6, "h": 3}}
       ]
     },
     {
       "title": "Export Invoice",
       "icon": "🧾",
+      "upright": true,
+      "appearance": {"style": "cards", "radius": 12, "gap": 6, "padding": 8},
       "widgets": [
-        {"type": "push", "x": 0, "y": 0, "w": 4, "h": 2, "options": {"key": "work.invoice.open", "title": "Awaiting payment", "style": "big"}},
-        {"type": "push", "x": 4, "y": 0, "w": 4, "h": 2, "options": {"key": "work.invoice.overdue", "title": "Overdue", "style": "big"}},
-        {"type": "push", "x": 8, "y": 0, "w": 4, "h": 2, "options": {"key": "work.invoice.partial", "title": "Partially paid", "style": "big"}},
-        {"type": "push", "x": 0, "y": 2, "w": 6, "h": 4, "options": {"key": "work.invoice.oldest", "title": "Oldest overdue", "style": "list"}},
-        {"type": "push", "x": 6, "y": 2, "w": 6, "h": 4, "options": {"key": "work.invoice.upcoming", "title": "Due next", "style": "list"}}
+        {"type": "label", "x": 0, "y": 0, "w": 12, "h": 1, "upright": {"x": 0, "y": 0, "w": 6, "h": 1}, "options": {"text": "🧾 Export Invoice"}},
+        {"type": "push", "x": 0, "y": 1, "w": 4, "h": 2, "options": {"key": "work.invoice.open", "title": "Awaiting payment", "style": "big", "dashboardCard": true}, "upright": {"x": 0, "y": 1, "w": 3, "h": 2}},
+        {"type": "push", "x": 4, "y": 1, "w": 4, "h": 2, "options": {"key": "work.invoice.overdue", "title": "Overdue", "style": "big", "dashboardCard": true}, "upright": {"x": 3, "y": 1, "w": 3, "h": 2}},
+        {"type": "push", "x": 8, "y": 1, "w": 4, "h": 2, "options": {"key": "work.invoice.partial", "title": "Partially paid", "style": "big", "dashboardCard": true}, "upright": {"x": 0, "y": 3, "w": 6, "h": 2}},
+        {"type": "push", "x": 0, "y": 3, "w": 6, "h": 3, "options": {"key": "work.invoice.oldest", "title": "Oldest overdue", "style": "list", "dashboardCard": true}, "upright": {"x": 0, "y": 5, "w": 6, "h": 4}},
+        {"type": "push", "x": 6, "y": 3, "w": 6, "h": 3, "options": {"key": "work.invoice.upcoming", "title": "Due next", "style": "list", "dashboardCard": true}, "upright": {"x": 0, "y": 9, "w": 6, "h": 3}}
       ]
     },
     {
       "title": "ai-dev-platform",
       "icon": "💻",
+      "upright": true,
+      "appearance": {"style": "cards", "radius": 12, "gap": 6, "padding": 8},
       "widgets": [
-        {"type": "push", "x": 0, "y": 0, "w": 4, "h": 2, "options": {"key": "work.aidev.running", "title": "Running", "style": "big"}},
-        {"type": "push", "x": 4, "y": 0, "w": 4, "h": 2, "options": {"key": "work.aidev.queued", "title": "Queued", "style": "big"}},
-        {"type": "push", "x": 8, "y": 0, "w": 4, "h": 2, "options": {"key": "work.aidev.waiting", "title": "Awaiting input", "style": "big"}},
-        {"type": "push", "x": 0, "y": 2, "w": 6, "h": 4, "options": {"key": "work.aidev.attention", "title": "Runs needing input", "style": "list"}},
-        {"type": "push", "x": 6, "y": 2, "w": 6, "h": 4, "options": {"key": "work.aidev.finished", "title": "Recent outcomes", "style": "list"}}
+        {"type": "label", "x": 0, "y": 0, "w": 12, "h": 1, "upright": {"x": 0, "y": 0, "w": 6, "h": 1}, "options": {"text": "💻 ai-dev-platform"}},
+        {"type": "push", "x": 0, "y": 1, "w": 4, "h": 2, "options": {"key": "work.aidev.running", "title": "Running", "style": "big", "dashboardCard": true}, "upright": {"x": 0, "y": 1, "w": 3, "h": 2}},
+        {"type": "push", "x": 4, "y": 1, "w": 4, "h": 2, "options": {"key": "work.aidev.queued", "title": "Queued", "style": "big", "dashboardCard": true}, "upright": {"x": 3, "y": 1, "w": 3, "h": 2}},
+        {"type": "push", "x": 8, "y": 1, "w": 4, "h": 2, "options": {"key": "work.aidev.waiting", "title": "Awaiting input", "style": "big", "dashboardCard": true}, "upright": {"x": 0, "y": 3, "w": 6, "h": 2}},
+        {"type": "push", "x": 0, "y": 3, "w": 6, "h": 3, "options": {"key": "work.aidev.attention", "title": "Runs needing input", "style": "list", "dashboardCard": true}, "upright": {"x": 0, "y": 5, "w": 6, "h": 4}},
+        {"type": "push", "x": 6, "y": 3, "w": 6, "h": 3, "options": {"key": "work.aidev.finished", "title": "Recent outcomes", "style": "list", "dashboardCard": true}, "upright": {"x": 0, "y": 9, "w": 6, "h": 3}}
       ]
     }
   ]

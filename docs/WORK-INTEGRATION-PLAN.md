@@ -1,6 +1,76 @@
 # Integrating five work services with PhoneBox
 
-Give each project a dedicated read-only PhoneBox page. Import the five layouts from **Settings → Pages → Import**, choose the page file, then save. Switch projects from the panel's page navigation. Each layout has three headline tiles across the top and two wider detail lists below. The layouts can be imported now. Track-IT has a working snapshot reader and a demo mode. The remaining four readers are planned below. [Download the five-page layout](work-integrations-pages.json)
+Give each project a dedicated read-only PhoneBox page. Import the five layouts from **Settings → Pages → Import**, choose the page file, then save. Switch projects from the panel's page navigation. Each layout has three headline tiles across the top and two wider detail lists below. The layouts can be imported now. All five readers publish summaries from local JSON exports, configured JSON APIs or fictional demo data. Cadence can also use its MCP read tool. Each page includes a heading, a landscape layout and a separate portrait layout. [Download the five-page layout](work-integrations-pages.json)
+
+## Run the five pages
+
+**Preview in a browser.** Run `python3 tools/demo-server.py` from the repository root and open `http://127.0.0.1:8790/panel/work.html`. The preview uses the real panel widgets and the same five readers as the desktop publisher. Use the page bar to switch projects. Resize to 780 × 360 for landscape or 360 × 780 for portrait. The preview uses fictional records.
+
+**On the paired panel.** In Settings → Pages → Import, choose the five-page layout file. To append it on an existing installation, choose **Cancel** at the replace-all prompt. Review the pages before saving, especially if you previously imported an earlier version. On the computer running PhoneBox, use Python 3.9 or newer:
+
+```sh
+python3 extras/work-integrations/work.py --demo --watch
+```
+
+**Live exports.** Place one complete UTF-8 JSON snapshot per project in a directory on the agent computer. The following command reads all five and publishes the summaries to the local PhoneBox agent:
+
+```sh
+python3 extras/work-integrations/work.py --snapshot-dir /path/to/exports --watch
+```
+
+Use `--project cadence` to enable a single page, or repeat the flag for a subset. Use `--port` for a nondefault loopback port. Omit `--watch` for a one-shot check. A one-shot run reports failure if any selected source fails, and still processes the other projects. Run one publisher per selected project. Stop a demo publisher before switching that project to live data.
+
+### Read directly from a service
+
+Use `python3 extras/work-integrations/work.py --sources /path/to/sources.json --watch` on the desktop. The file selects which projects to enable. All five support read-only JSON endpoints. Cadence also supports Streamable HTTP MCP. Choose the installed read operation and the account, business or project scope from the service's own documentation. The example URLs, tool name and source fields below are placeholders.
+
+```json
+{
+  "itsaplan": {
+    "url": "https://plan.example.invalid/path-to-project-tasks",
+    "tokenEnv": "PLAN_READ_TOKEN",
+    "timezone": "Europe/London",
+    "recordsPath": "data.tasks",
+    "fields": {"id":"key","label":"title","state":"status","due":"dueDate","completedAt":"finishedAt"},
+    "states": {"active":"open","done":"completed","archived":"cancelled"},
+    "cursorParam": "cursor",
+    "nextCursorPath": "data.nextCursor"
+  },
+  "cadence": {
+    "url": "https://cadence.example.invalid/mcp",
+    "transport": "mcp",
+    "tokenEnv": "CADENCE_READ_TOKEN",
+    "tool": "your_installed_read_tool",
+    "arguments": {"calendar":"your-selected-calendar"},
+    "recordsPath": "occurrences",
+    "fields": {"id":"occurrenceId","label":"title","startsAt":"start"}
+  }
+}
+```
+
+Set the named environment variables to the service's read tokens on the desktop. HTTPS uses certificate verification. A service on loopback may use HTTP. The reader declines redirects. For each JSON source, `recordsPath` selects the array (`records` by default, or an empty string for a root array). Map fields from nested objects with dot paths. Fields already using the snapshot names pass through. `states` maps upstream state names to the reader's state values. Use the cursor options together when the source paginates. A missing or repeated cursor, oversized response, or failed page discards that read. Configure a non-paginated route only when it returns the complete selected scope.
+
+For Cadence MCP, the reader initializes a session, calls the configured tool with the supplied arguments, and accepts structured content or a JSON text result. It supports JSON responses and server-sent event responses. Give it the read bearer and a tool that returns dated entries. Use `--project` to check each mapping against the installed service before enabling continuous refresh.
+
+### Snapshot formats
+
+Each file holds one selected collection, plan, calendar, business or development project. Every row needs a unique string `id`. For the four dated readers, optional root field `timezone` selects an IANA timezone from the desktop Python installation, with UTC as the default. Timestamps include a UTC offset or `Z`. Dates without times use `YYYY-MM-DD`. The examples define the bridge's input contract. A source exporter must map its installed version's fields and states to this contract.
+
+| Filename | Example record | Scope and field rules |
+| --- | --- | --- |
+| `trackit.json` | `{"id":"1042","label":"Item 1042","status":"In review","updatedAt":"2026-11-30T09:42:00Z"}` | Current tracked records. Repeat `--attention` to select status names, case-insensitively. Default is “In review”. |
+| `itsaplan.json` | `{"id":"t7","label":"Review release notes","state":"open","due":"2026-12-01"}` | States are `open`, `completed` and `cancelled`. Open tasks may have a date, timestamp or no due date. Completed tasks require `completedAt`. Root field `weekStart` accepts 0 for Monday through 6 for Sunday, default 0. |
+| `cadence.json` | `{"id":"review-12-01","label":"Design review","startsAt":"2026-12-01T15:00:00Z"}` | Supply individual scheduled occurrences with distinct IDs. Expand recurrences in the exporter using Cadence's calendar rules. |
+| `invoice.json` | `{"id":"42","reference":"INV-2042","state":"issued","balance":"25.50","paid":"75.00","due":"2026-11-28"}` | States are `draft`, `issued`, `paid` and `void`. Issued rows supply remaining balance and amount paid as nonnegative decimal strings or integers. An outstanding invoice needs a display reference. A missing due date still counts toward the outstanding total. |
+| `aidev.json` | `{"id":"r9","label":"Build desktop agent","state":"waiting","stateSince":"2026-11-30T09:30:00Z"}` | Supply the current row per run. Use `queued`, `running`, `waiting`, `succeeded`, `failed` or `cancelled`. Include finished runs for the recent outcomes list. |
+
+Wrap the records in a JSON object, for example:
+
+```json
+{"timezone":"UTC","records":[{"id":"t7","label":"Review release notes","state":"open","due":"2026-12-01"}]}
+```
+
+**Refresh and expiry.** Replace each snapshot atomically after a successful source read, including fresh empty arrays. Track-IT, It's a Plan and Cadence refresh every minute, Export Invoice every five minutes, and ai-dev-platform every 15 seconds. File-based tiles expire three intervals after the export's modification time. API-based tiles expire three intervals after the start of their successful fetch. Each page owns five keys. A reader validates the full snapshot before publishing. If an individual POST fails, the next successful cycle republishes all five. Empty collections show zero counts and descriptive list messages. Expired tiles show the panel's no-data state.
 
 ## Run the Track-IT page
 
@@ -36,7 +106,7 @@ Read each row left to right in screen order. Each headline or list has its own w
 | **Export Invoice** | **Awaiting payment** counts issued invoices with an outstanding balance. **Overdue** counts the subset past due. **Partially paid** counts the subset with a payment and a remaining balance. An invoice may qualify for both subsets. | **Oldest overdue** lists invoice references and days past due, oldest first. **Due next** lists outstanding invoice references and due dates, starting today. |
 | **ai-dev-platform** | **Running**, **Queued** and **Awaiting input** count distinct runs by current state for the selected project. Map each run to one current state. | **Runs needing input** lists short run references and when each started waiting, oldest first. **Recent outcomes** lists the last finished runs and their terminal status, newest first. |
 
-The field requirements in this table are proposals. Verify Track-IT's record and status definitions, the plan's completion timestamps, Cadence's occurrence or due-date model, the invoice balance fields and localpilot's state timestamps in milestone 1. For Cadence installations exposing a dated queue, map the same windows to due times and label the lists as due entries in the page editor. If an optional metric lacks source support, mark that tile unavailable and document the missing field.
+The readers implement these metrics against the snapshot formats above. Verify Track-IT's record and status definitions, the plan's completion timestamps, Cadence's occurrence or due-date model, the invoice balance fields and localpilot's state timestamps in milestone 1. For Cadence installations exposing a dated queue, map the same windows to due times and label the lists as due entries in the page editor. If an optional metric lacks source support, mark that tile unavailable and document the missing field.
 
 ## Where the integration belongs
 
@@ -45,9 +115,9 @@ Run a small bridge on the desktop that runs the PhoneBox agent. Give it five ind
 | Component | Implementation responsibility |
 | --- | --- |
 | Source projects | Supply the supported read operation, the permissions it requires, and a sample result for the installed version. If a service has only a UI, add a narrow summary export in that project. Where a Home Kiosk reader already exists, check whether it exposes a supported, appropriately scoped summary that the bridge can reuse. |
-| Bridge, proposed under `extras/work-integrations/` | Own scheduling, source authentication, field selection, error handling and the HTTP POST. Start with a single foreground executable or script and a sample config with all adapters disabled. A user service or scheduled task can supervise the same entry point. |
+| Snapshot publisher under `extras/work-integrations/` | Read selected files or configured endpoints, validate records, compute summaries and publish over loopback. API tokens stay in the desktop environment. A user service or scheduled task can supervise the same entry point. |
 | PhoneBox agent | Accept the existing `POST /api/push/{key}?ttl=<seconds>`, persist the latest value, and distribute the change. The panel already recovers missed push events from a snapshot. |
-| Five project layouts | Use the [page import](work-integrations-pages.json) as the mapping of widget titles, styles and keys. The 12 × 6 landscape layout gives each headline four columns and each detail list six. Track-IT has explicit portrait positions. Verify automatic portrait layout for the other four pages and long labels in the editor. |
+| Five project layouts | Use the [page import](work-integrations-pages.json) as the mapping of widget titles, styles and keys. The landscape layout gives lists six columns each. Cadence gives its next event half the headline row. Every page has an explicit 6 × 12 portrait arrangement. |
 
 A single desktop publisher keeps the PhoneBox webhook credential in one place. It also lets the owner install one adapter and add the others later. The Copilot CLI bridge demonstrates loopback posting and certificate-pinned delivery from another host. Its page export and the Webhooks guide provide working examples. [Bridge](copilot-cli-bridge.py) · [Page export](copilot-cli-page.json) · [Webhooks](GUIDE.md#webhooks)
 
@@ -67,12 +137,11 @@ For each installed version, inspect its documented client, route table or existi
 
 Use the upstream service's date or state definitions where they differ from these proposals and document the field mapping beside its fixture. A missing required field marks the source unavailable. It must never silently turn into a zero. Keep It's a Plan authoritative for deadlines and localpilot authoritative for execution. An upstream plan-item ID can identify the same work in both systems if both expose it. Each page can be calculated from its own source.
 
-## Milestone 2 — deliver the first project page end to end
+## End-to-end verification for a new source exporter
 
-1. Implement the bridge loop and a fixture-backed adapter first. Give each adapter explicit configuration for source address or export location, scope, secret reference, polling period and timezone where required. Resolve secrets on the bridge host. A one-shot mode should validate config, fetch one sample and report the stage that failed with secrets and response bodies omitted.
-2. Make the adapter produce the five payloads for its page from one validated snapshot. Finish and validate every page of a paginated read before publishing. Cap displayed lists to three entries, shorten labels, and use the source timestamp for statements such as “last changed”. The widget's age measures time since the agent received the POST.
-3. POST JSON with a positive TTL. Use the current widget's `value` and `sub` for a big card, or `items` and `style: list` for several labeled values. Leave source IDs, raw responses and credentials on the desktop. Check agent status before reporting a delivery success.
-4. Exercise the imported layouts with fixture data, then publish all five metrics from the first verified reader. Start with It's a Plan if its scoped key and deadline listing are available. Verify both the isolated desktop agent and an actual paired phone before enabling the next adapter.
+1. Verify the exporter’s read scope and capture a sanitized representative snapshot.
+2. Run the matching reader once with `--project` and compare its five widgets with the source UI. The widget's age measures time since the agent received its last POST.
+3. Exercise an empty snapshot, a stale file and recovery from an interrupted refresh. Check the paired phone in both orientations.
 
 Example delivery for an invoice reader polling every five minutes. The same request can serve as the first fixture-based smoke check against an isolated agent.
 

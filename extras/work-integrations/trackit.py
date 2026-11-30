@@ -4,12 +4,11 @@ import argparse
 from collections import Counter
 from datetime import datetime, timezone
 import http.client
-import json
-import math
-import os
 from pathlib import Path
 import sys
 import time
+
+from work_push import read_snapshot, send
 
 TTL = 180
 INTERVAL = 60
@@ -75,28 +74,11 @@ def publish(args):
         records = demo_records()
         expires = time.time() + TTL
     else:
-        with args.snapshot.open(encoding="utf-8") as source:
-            expires = min(time.time(), os.fstat(source.fileno()).st_mtime) + TTL
-            data = json.load(source)
-        if not isinstance(data, dict):
-            raise ValueError("expected an object containing records")
+        data, expires = read_snapshot(args.snapshot, TTL)
         records = data.get("records")
 
     values = summary(records, args.attention)
-    for key, value in values.items():
-        ttl = math.floor(expires - time.time())
-        if ttl < 1:
-            raise ValueError("snapshot expired; refresh the export")
-        path = f"/api/push/work.trackit.{key}"
-        conn = http.client.HTTPConnection("127.0.0.1", args.port, timeout=3)
-        try:
-            conn.request("POST", path, json.dumps({**value, "ttl": ttl}).encode(), {"Content-Type": "application/json"})
-            response = conn.getresponse()
-            response.read()
-            if not 200 <= response.status < 300:
-                raise ValueError(f"PhoneBox rejected {key} (HTTP {response.status})")
-        finally:
-            conn.close()
+    send("trackit", values, expires, args.port)
 
 
 def main():

@@ -51,7 +51,7 @@ output port. Missing integrations display their setup state. See the [setup and 
 
 ## Pages & templates
 
-The [Track-IT page and reader](WORK-INTEGRATION-PLAN.md#run-the-track-it-page) show tracked items, attention counts and recent changes in either orientation.
+Track-IT, It's a Plan, Cadence, Export Invoice and ai-dev-platform each have a dedicated work page. Preview all five with sample data or connect local exports or service APIs. [Work pages and setup](WORK-INTEGRATION-PLAN.md#run-the-five-pages)
 
 Every page is a 12 × 6 grid. Start a page from one of the 30 templates (or from scratch) and change anything.
 
