@@ -4,7 +4,7 @@
   "pages": [
     {
       "title": "Track-IT",
-      "icon": "📍",
+      "icon": "🔎",
       "widgets": [
         {"type": "push", "x": 0, "y": 0, "w": 4, "h": 2, "options": {"key": "work.trackit.tracked", "title": "Tracked items", "style": "big"}},
         {"type": "push", "x": 4, "y": 0, "w": 4, "h": 2, "options": {"key": "work.trackit.attention", "title": "Needs attention", "style": "big"}},
