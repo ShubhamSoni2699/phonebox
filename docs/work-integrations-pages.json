@@ -1,0 +1,61 @@
+{
+  "phonebox": "pages",
+  "version": 1,
+  "pages": [
+    {
+      "title": "Track-IT",
+      "icon": "📍",
+      "widgets": [
+        {"type": "push", "x": 0, "y": 0, "w": 4, "h": 2, "options": {"key": "work.trackit.tracked", "title": "Tracked items", "style": "big"}},
+        {"type": "push", "x": 4, "y": 0, "w": 4, "h": 2, "options": {"key": "work.trackit.attention", "title": "Needs attention", "style": "big"}},
+        {"type": "push", "x": 8, "y": 0, "w": 4, "h": 2, "options": {"key": "work.trackit.latest", "title": "Latest change", "style": "big"}},
+        {"type": "push", "x": 0, "y": 2, "w": 6, "h": 4, "options": {"key": "work.trackit.states", "title": "Items by status", "style": "list"}},
+        {"type": "push", "x": 6, "y": 2, "w": 6, "h": 4, "options": {"key": "work.trackit.recent", "title": "Recently changed", "style": "list"}}
+      ]
+    },
+    {
+      "title": "It's a Plan",
+      "icon": "📋",
+      "widgets": [
+        {"type": "push", "x": 0, "y": 0, "w": 4, "h": 2, "options": {"key": "work.itsaplan.due", "title": "Due today", "style": "big"}},
+        {"type": "push", "x": 4, "y": 0, "w": 4, "h": 2, "options": {"key": "work.itsaplan.overdue", "title": "Overdue", "style": "big"}},
+        {"type": "push", "x": 8, "y": 0, "w": 4, "h": 2, "options": {"key": "work.itsaplan.completed", "title": "Completed this week", "style": "big"}},
+        {"type": "push", "x": 0, "y": 2, "w": 6, "h": 4, "options": {"key": "work.itsaplan.today", "title": "Today's tasks", "style": "list"}},
+        {"type": "push", "x": 6, "y": 2, "w": 6, "h": 4, "options": {"key": "work.itsaplan.upcoming", "title": "Upcoming deadlines", "style": "list"}}
+      ]
+    },
+    {
+      "title": "Cadence",
+      "icon": "📆",
+      "widgets": [
+        {"type": "push", "x": 0, "y": 0, "w": 4, "h": 2, "options": {"key": "work.cadence.next", "title": "Next up", "style": "big"}},
+        {"type": "push", "x": 4, "y": 0, "w": 4, "h": 2, "options": {"key": "work.cadence.today", "title": "Remaining today", "style": "big"}},
+        {"type": "push", "x": 8, "y": 0, "w": 4, "h": 2, "options": {"key": "work.cadence.week", "title": "Next 7 days", "style": "big"}},
+        {"type": "push", "x": 0, "y": 2, "w": 6, "h": 4, "options": {"key": "work.cadence.agenda", "title": "Today's agenda", "style": "list"}},
+        {"type": "push", "x": 6, "y": 2, "w": 6, "h": 4, "options": {"key": "work.cadence.later", "title": "After today", "style": "list"}}
+      ]
+    },
+    {
+      "title": "Export Invoice",
+      "icon": "🧾",
+      "widgets": [
+        {"type": "push", "x": 0, "y": 0, "w": 4, "h": 2, "options": {"key": "work.invoice.open", "title": "Awaiting payment", "style": "big"}},
+        {"type": "push", "x": 4, "y": 0, "w": 4, "h": 2, "options": {"key": "work.invoice.overdue", "title": "Overdue", "style": "big"}},
+        {"type": "push", "x": 8, "y": 0, "w": 4, "h": 2, "options": {"key": "work.invoice.partial", "title": "Partially paid", "style": "big"}},
+        {"type": "push", "x": 0, "y": 2, "w": 6, "h": 4, "options": {"key": "work.invoice.oldest", "title": "Oldest overdue", "style": "list"}},
+        {"type": "push", "x": 6, "y": 2, "w": 6, "h": 4, "options": {"key": "work.invoice.upcoming", "title": "Due next", "style": "list"}}
+      ]
+    },
+    {
+      "title": "ai-dev-platform",
+      "icon": "💻",
+      "widgets": [
+        {"type": "push", "x": 0, "y": 0, "w": 4, "h": 2, "options": {"key": "work.aidev.running", "title": "Running", "style": "big"}},
+        {"type": "push", "x": 4, "y": 0, "w": 4, "h": 2, "options": {"key": "work.aidev.queued", "title": "Queued", "style": "big"}},
+        {"type": "push", "x": 8, "y": 0, "w": 4, "h": 2, "options": {"key": "work.aidev.waiting", "title": "Awaiting input", "style": "big"}},
+        {"type": "push", "x": 0, "y": 2, "w": 6, "h": 4, "options": {"key": "work.aidev.attention", "title": "Runs needing input", "style": "list"}},
+        {"type": "push", "x": 6, "y": 2, "w": 6, "h": 4, "options": {"key": "work.aidev.finished", "title": "Recent outcomes", "style": "list"}}
+      ]
+    }
+  ]
+}
