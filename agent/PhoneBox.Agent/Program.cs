@@ -137,6 +137,9 @@ AddMonitor<FeedMonitor>(builder.Services);
 builder.Services.AddSingleton<PhotoFrame>();
 builder.Services.AddSingleton<CameraFeeds>();
 AddMonitor<GitHubMonitor>(builder.Services);
+// project pages (Settings › Projects): each source is read only while a phone shows one of its widgets
+builder.Services.AddSingleton(TimeProvider.System);
+AddMonitor<PhoneBox.Agent.Projects.ProjectsHub>(builder.Services);
 AddMonitor<PingMonitor>(builder.Services);
 AddMonitor<AdbReverse>(builder.Services);
 AddMonitor<SessionLockMonitor>(builder.Services);
@@ -728,6 +731,11 @@ app.MapGet("/api/docker", async (DockerMonitor docker, CancellationToken ct) =>
     Results.Json(new { snapshot = await docker.SnapshotAsync(ct), control = docker.ControlAllowed() }));
 app.MapPost("/api/docker/{id}/{action}", async (string id, string action, DockerMonitor docker) =>
     await docker.ActAsync(id, action) is { } error ? Results.BadRequest(new { error }) : Results.Ok(new { ok = true }));
+
+// A project page's data (Track-IT, AI dev platform, Cadence…): the last good view with its time and state. Asking is
+// what keeps a source being read, so a page off screen costs the services nothing. The keys stay on this computer.
+app.MapGet("/api/projects/{id}", (string id, PhoneBox.Agent.Projects.ProjectsHub hub) =>
+    hub.Get(id) is { } snapshot ? Results.Json(snapshot) : Results.NotFound());
 
 // Home Assistant (widget): states of the entities the widgets list, and switching those a widget allows.
 app.MapGet("/api/ha/states", async (string? ids, HomeAssistant ha) =>
