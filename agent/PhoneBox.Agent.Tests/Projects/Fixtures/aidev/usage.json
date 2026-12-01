@@ -1,0 +1,46 @@
+{
+ "window_hours": 24.0,
+ "generated": 1796101200.0,
+ "runs": 19,
+ "accounts": [
+  {
+   "id": "claude-01",
+   "provider": "claude",
+   "label": "Claude Max",
+   "five_hour": {
+    "used": 72,
+    "resets": 1796106600.0,
+    "reset_since": null,
+    "observed": 1796101140.0
+   },
+   "weekly": {
+    "used": 41,
+    "resets": 1796403600.0,
+    "reset_since": null,
+    "observed": 1796101140.0
+   },
+   "runs": 12
+  },
+  {
+   "id": "codex-01",
+   "provider": "codex",
+   "label": "Codex Pro",
+   "five_hour": {
+    "used": 93,
+    "resets": 1796103000.0,
+    "reset_since": null,
+    "observed": 1796101140.0
+   },
+   "weekly": null,
+   "runs": 5
+  },
+  {
+   "id": "gemini-01",
+   "provider": "gemini",
+   "label": "Gemini",
+   "five_hour": null,
+   "weekly": null,
+   "runs": 2
+  }
+ ]
+}

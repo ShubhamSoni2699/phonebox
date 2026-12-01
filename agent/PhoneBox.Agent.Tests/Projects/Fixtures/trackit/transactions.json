@@ -1,0 +1,80 @@
+{
+ "data": [
+  {
+   "id": "t1",
+   "memberId": "m_1",
+   "accountId": "a_sav",
+   "date": "2026-12-01",
+   "type": "expense",
+   "amount": 1240,
+   "categoryId": "c_food",
+   "category": "Groceries",
+   "isTransfer": false,
+   "isRecurring": false
+  },
+  {
+   "id": "t2",
+   "memberId": "m_1",
+   "accountId": "a_card",
+   "date": "2026-11-30",
+   "type": "expense",
+   "amount": 860,
+   "categoryId": "c_eat",
+   "category": "Eating out",
+   "isTransfer": false,
+   "isRecurring": false
+  },
+  {
+   "id": "t3",
+   "memberId": "m_1",
+   "accountId": "a_sav",
+   "date": "2026-11-30",
+   "type": "income",
+   "amount": 185000,
+   "categoryId": "c_salary",
+   "category": "Salary",
+   "isTransfer": false,
+   "isRecurring": false
+  },
+  {
+   "id": "t4",
+   "memberId": "m_1",
+   "accountId": "a_card",
+   "date": "2026-11-29",
+   "type": "expense",
+   "amount": 3150,
+   "categoryId": "c_travel",
+   "category": "Travel",
+   "isTransfer": false,
+   "isRecurring": false
+  },
+  {
+   "id": "t5",
+   "memberId": "m_1",
+   "accountId": "a_sav",
+   "date": "2026-11-29",
+   "type": "transfer",
+   "amount": 20000,
+   "categoryId": "c_xfer",
+   "category": "Transfer",
+   "isTransfer": true,
+   "isRecurring": false
+  },
+  {
+   "id": "t6",
+   "memberId": "m_1",
+   "accountId": "a_wallet",
+   "date": "2026-11-28",
+   "type": "expense",
+   "amount": 420,
+   "categoryId": "c_bills",
+   "category": "Bills",
+   "isTransfer": false,
+   "isRecurring": false
+  }
+ ],
+ "meta": {
+  "apiVersion": "v1"
+ },
+ "requestId": "req_fixture"
+}

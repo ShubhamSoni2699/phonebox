@@ -1,0 +1,34 @@
+{
+ "jsonrpc": "2.0",
+ "id": 1,
+ "result": {
+  "content": [
+   {
+    "type": "text",
+    "text": "summary"
+   }
+  ],
+  "structuredContent": {
+   "ok": true,
+   "data": {
+    "date": "2026-12-01",
+    "week": "W49",
+    "focus": [],
+    "focusSuggestions": [],
+    "mustDo": [],
+    "inProgress": [],
+    "planned": [],
+    "fromYesterday": [],
+    "plan": {
+     "done": 0,
+     "total": 0
+    },
+    "inboxUnread": 0,
+    "hiddenCount": 0
+   },
+   "summary": [
+    "summary"
+   ]
+  }
+ }
+}

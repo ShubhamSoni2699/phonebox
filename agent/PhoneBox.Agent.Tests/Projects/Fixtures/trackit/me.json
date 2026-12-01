@@ -1,0 +1,21 @@
+{
+ "data": {
+  "apiVersion": "v1",
+  "key": {
+   "id": "key_1",
+   "name": "PhoneBox",
+   "scopes": [
+    "stocks",
+    "cash"
+   ],
+   "expiresAt": "2027-11-30T18:30:00.000Z"
+  },
+  "workspace": {
+   "name": "Home"
+  }
+ },
+ "meta": {
+  "apiVersion": "v1"
+ },
+ "requestId": "req_fixture"
+}

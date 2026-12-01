@@ -1,0 +1,7 @@
+{
+ "error": {
+  "code": "unauthorized",
+  "message": "Invalid API key"
+ },
+ "requestId": "req_fixture"
+}

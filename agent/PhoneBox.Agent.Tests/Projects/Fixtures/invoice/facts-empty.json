@@ -1,0 +1,59 @@
+{
+ "data": {
+  "period": {
+   "from": "2026-04-01",
+   "to": "2026-12-01"
+  },
+  "comparisonPeriod": null,
+  "currency": "INR",
+  "generatedAt": "2026-12-01T05:00:00+00:00",
+  "sourceRevision": null,
+  "completeness": {
+   "state": "SOURCE_MODEL_LOADED",
+   "blockers": [],
+   "source": "get_dashboard_analytics"
+  },
+  "facts": {
+   "kpis": {
+    "totalInvoicedPrimary": 0,
+    "totalInvoicedSecondary": 0,
+    "totalIgstMtd": 0,
+    "totalIgstYtd": 0,
+    "totalCgstSgstMtd": 0,
+    "totalCgstSgstYtd": 0,
+    "statusCounts": {
+     "draft": 0,
+     "verified": 0,
+     "paid": 0,
+     "outstanding": 0
+    },
+    "averageInvoiceValue": 0,
+    "momGrowthPercent": 0,
+    "notes": {
+     "count": 0,
+     "netAmount": 0
+    }
+   },
+   "revenueMonthly": [],
+   "aging": [
+    {
+     "bucket": "0-30",
+     "count": 0,
+     "amount": 0
+    },
+    {
+     "bucket": "31-60",
+     "count": 0,
+     "amount": 0
+    },
+    {
+     "bucket": "60+",
+     "count": 0,
+     "amount": 0
+    }
+   ],
+   "recentInvoices": []
+  },
+  "comparison": null
+ }
+}

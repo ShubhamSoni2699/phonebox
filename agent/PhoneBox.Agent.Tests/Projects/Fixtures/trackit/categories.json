@@ -1,0 +1,57 @@
+{
+ "data": {
+  "range": {
+   "from": "2026-11-02",
+   "to": "2026-12-01"
+  },
+  "expense": 100820,
+  "categories": [
+   {
+    "categoryId": "c_health",
+    "name": "Health",
+    "total": 3400,
+    "percent": 3.4
+   },
+   {
+    "categoryId": "c_bills",
+    "name": "Bills",
+    "total": 6120,
+    "percent": 6.1
+   },
+   {
+    "categoryId": "c_travel",
+    "name": "Travel",
+    "total": 8400,
+    "percent": 8.3
+   },
+   {
+    "categoryId": "c_eat",
+    "name": "Eating out",
+    "total": 9800,
+    "percent": 9.7
+   },
+   {
+    "categoryId": "c_food",
+    "name": "Groceries",
+    "total": 14250,
+    "percent": 14.1
+   },
+   {
+    "categoryId": "c_misc",
+    "name": "Everything else",
+    "total": 20850,
+    "percent": 20.7
+   },
+   {
+    "categoryId": "c_rent",
+    "name": "Rent",
+    "total": 38000,
+    "percent": 37.7
+   }
+  ]
+ },
+ "meta": {
+  "apiVersion": "v1"
+ },
+ "requestId": "req_fixture"
+}

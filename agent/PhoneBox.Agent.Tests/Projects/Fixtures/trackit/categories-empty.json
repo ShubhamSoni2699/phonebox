@@ -1,0 +1,14 @@
+{
+ "data": {
+  "range": {
+   "from": "2026-11-02",
+   "to": "2026-12-01"
+  },
+  "expense": 0,
+  "categories": []
+ },
+ "meta": {
+  "apiVersion": "v1"
+ },
+ "requestId": "req_fixture"
+}

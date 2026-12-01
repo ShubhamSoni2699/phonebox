@@ -1,0 +1,172 @@
+{
+ "data": {
+  "range": {
+   "from": "2026-01-01",
+   "to": "2026-12-01"
+  },
+  "invested": 0,
+  "currentValue": 0,
+  "unrealisedPnl": 0,
+  "realisedPnl": 0,
+  "todaysPnl": 0,
+  "todaysPnlPercent": 0,
+  "monthlyGrowthPercent": 0,
+  "xirrPercent": 0,
+  "monthly": {
+   "realisedPnl": [
+    {
+     "period": "2026-01",
+     "value": 0
+    },
+    {
+     "period": "2026-02",
+     "value": 0
+    },
+    {
+     "period": "2026-03",
+     "value": 0
+    },
+    {
+     "period": "2026-04",
+     "value": 0
+    },
+    {
+     "period": "2026-05",
+     "value": 0
+    },
+    {
+     "period": "2026-06",
+     "value": 0
+    },
+    {
+     "period": "2026-07",
+     "value": 0
+    },
+    {
+     "period": "2026-08",
+     "value": 0
+    },
+    {
+     "period": "2026-09",
+     "value": 0
+    },
+    {
+     "period": "2026-10",
+     "value": 0
+    },
+    {
+     "period": "2026-11",
+     "value": 0
+    },
+    {
+     "period": "2026-12",
+     "value": 0
+    }
+   ],
+   "unrealisedPnl": [
+    {
+     "period": "Jan 2026",
+     "value": 0
+    },
+    {
+     "period": "Feb 2026",
+     "value": 0
+    },
+    {
+     "period": "Mar 2026",
+     "value": 0
+    },
+    {
+     "period": "Apr 2026",
+     "value": 0
+    },
+    {
+     "period": "May 2026",
+     "value": 0
+    },
+    {
+     "period": "Jun 2026",
+     "value": 0
+    },
+    {
+     "period": "Jul 2026",
+     "value": 0
+    },
+    {
+     "period": "Aug 2026",
+     "value": 0
+    },
+    {
+     "period": "Sep 2026",
+     "value": 0
+    },
+    {
+     "period": "Oct 2026",
+     "value": 0
+    },
+    {
+     "period": "Nov 2026",
+     "value": 0
+    },
+    {
+     "period": "Dec 2026",
+     "value": 0
+    }
+   ],
+   "currentValue": [
+    {
+     "period": "2026-01",
+     "value": 0
+    },
+    {
+     "period": "2026-02",
+     "value": 0
+    },
+    {
+     "period": "2026-03",
+     "value": 0
+    },
+    {
+     "period": "2026-04",
+     "value": 0
+    },
+    {
+     "period": "2026-05",
+     "value": 0
+    },
+    {
+     "period": "2026-06",
+     "value": 0
+    },
+    {
+     "period": "2026-07",
+     "value": 0
+    },
+    {
+     "period": "2026-08",
+     "value": 0
+    },
+    {
+     "period": "2026-09",
+     "value": 0
+    },
+    {
+     "period": "2026-10",
+     "value": 0
+    },
+    {
+     "period": "2026-11",
+     "value": 0
+    },
+    {
+     "period": "2026-12",
+     "value": 0
+    }
+   ]
+  }
+ },
+ "meta": {
+  "apiVersion": "v1"
+ },
+ "requestId": "req_fixture"
+}

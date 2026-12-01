@@ -1,0 +1,13 @@
+{
+ "accounts": [],
+ "workspaces": [],
+ "jobs": [],
+ "workflows": [],
+ "parallelism": 3,
+ "running": 0,
+ "coordination": {
+  "projects": [],
+  "tasks": [],
+  "decisions": []
+ }
+}

@@ -1,0 +1,110 @@
+{
+ "jsonrpc": "2.0",
+ "id": 1,
+ "result": {
+  "content": [
+   {
+    "type": "text",
+    "text": "summary"
+   }
+  ],
+  "structuredContent": {
+   "ok": true,
+   "data": {
+    "week": {
+     "label": "W49",
+     "range": "30 Nov – 6 Dec"
+    },
+    "days": [
+     {
+      "date": "2026-12-01",
+      "items": [
+       {
+        "id": "t:16",
+        "kind": "todo",
+        "title": "Book train tickets"
+       },
+       {
+        "id": "w:TRK-90",
+        "kind": "work",
+        "title": "Renew the Track-IT API key",
+        "project": "Track-IT",
+        "dueLabel": "today"
+       }
+      ],
+      "markers": [],
+      "repeats": [],
+      "checkin": {
+       "day": "2026-12-01",
+       "logged": false,
+       "values": {},
+       "note": null,
+       "total": null,
+       "scored": 0,
+       "of": 6
+      }
+     },
+     {
+      "date": "2026-12-02",
+      "items": [],
+      "markers": [],
+      "repeats": []
+     },
+     {
+      "date": "2026-12-03",
+      "items": [
+       {
+        "id": "w:APP-350",
+        "kind": "work",
+        "title": "Ship ageing report",
+        "project": "Export Invoice",
+        "dueLabel": "Thu"
+       }
+      ],
+      "markers": [],
+      "repeats": []
+     },
+     {
+      "date": "2026-12-04",
+      "items": [],
+      "markers": [],
+      "repeats": []
+     },
+     {
+      "date": "2026-12-05",
+      "items": [],
+      "markers": [
+       {
+        "label": "Cycle 14 ends",
+        "project": "APP"
+       }
+      ],
+      "repeats": []
+     },
+     {
+      "date": "2026-12-06",
+      "items": [
+       {
+        "id": "t:20",
+        "kind": "todo",
+        "title": "Weekly review"
+       }
+      ],
+      "markers": [],
+      "repeats": []
+     },
+     {
+      "date": "2026-12-07",
+      "items": [],
+      "markers": [],
+      "repeats": []
+     }
+    ],
+    "unscheduled": []
+   },
+   "summary": [
+    "summary"
+   ]
+  }
+ }
+}

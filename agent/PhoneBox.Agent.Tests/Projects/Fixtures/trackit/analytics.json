@@ -1,0 +1,172 @@
+{
+ "data": {
+  "range": {
+   "from": "2026-01-01",
+   "to": "2026-12-01"
+  },
+  "invested": 1785000,
+  "currentValue": 2237000,
+  "unrealisedPnl": 452000,
+  "realisedPnl": 27700,
+  "todaysPnl": 20390,
+  "todaysPnlPercent": 0.92,
+  "monthlyGrowthPercent": 1.0,
+  "xirrPercent": 18.4,
+  "monthly": {
+   "realisedPnl": [
+    {
+     "period": "2026-01",
+     "value": 0
+    },
+    {
+     "period": "2026-02",
+     "value": 0
+    },
+    {
+     "period": "2026-03",
+     "value": 0
+    },
+    {
+     "period": "2026-04",
+     "value": 12000
+    },
+    {
+     "period": "2026-05",
+     "value": 0
+    },
+    {
+     "period": "2026-06",
+     "value": 0
+    },
+    {
+     "period": "2026-07",
+     "value": 0
+    },
+    {
+     "period": "2026-08",
+     "value": 6500
+    },
+    {
+     "period": "2026-09",
+     "value": 0
+    },
+    {
+     "period": "2026-10",
+     "value": 0
+    },
+    {
+     "period": "2026-11",
+     "value": 9200
+    },
+    {
+     "period": "2026-12",
+     "value": 0
+    }
+   ],
+   "unrealisedPnl": [
+    {
+     "period": "Jan 2026",
+     "value": 210000
+    },
+    {
+     "period": "Feb 2026",
+     "value": 228000
+    },
+    {
+     "period": "Mar 2026",
+     "value": 190000
+    },
+    {
+     "period": "Apr 2026",
+     "value": 246000
+    },
+    {
+     "period": "May 2026",
+     "value": 288000
+    },
+    {
+     "period": "Jun 2026",
+     "value": 301000
+    },
+    {
+     "period": "Jul 2026",
+     "value": 305000
+    },
+    {
+     "period": "Aug 2026",
+     "value": 352000
+    },
+    {
+     "period": "Sep 2026",
+     "value": 361000
+    },
+    {
+     "period": "Oct 2026",
+     "value": 392000
+    },
+    {
+     "period": "Nov 2026",
+     "value": 437000
+    },
+    {
+     "period": "Dec 2026",
+     "value": 452000
+    }
+   ],
+   "currentValue": [
+    {
+     "period": "2026-01",
+     "value": 1850000
+    },
+    {
+     "period": "2026-02",
+     "value": 1880000
+    },
+    {
+     "period": "2026-03",
+     "value": 1835000
+    },
+    {
+     "period": "2026-04",
+     "value": 1902000
+    },
+    {
+     "period": "2026-05",
+     "value": 1960000
+    },
+    {
+     "period": "2026-06",
+     "value": 1990000
+    },
+    {
+     "period": "2026-07",
+     "value": 2010000
+    },
+    {
+     "period": "2026-08",
+     "value": 2075000
+    },
+    {
+     "period": "2026-09",
+     "value": 2101000
+    },
+    {
+     "period": "2026-10",
+     "value": 2150000
+    },
+    {
+     "period": "2026-11",
+     "value": 2215000
+    },
+    {
+     "period": "2026-12",
+     "value": 2237000
+    }
+   ]
+  }
+ },
+ "meta": {
+  "apiVersion": "v1"
+ },
+ "requestId": "req_fixture"
+}

@@ -1,0 +1,132 @@
+[
+ {
+  "entity_id": "person.owner",
+  "state": "home",
+  "attributes": {
+   "friendly_name": "Owner"
+  },
+  "last_changed": "2026-12-01T03:00:00+00:00",
+  "last_updated": "2026-12-01T03:00:00+00:00"
+ },
+ {
+  "entity_id": "person.guest",
+  "state": "not_home",
+  "attributes": {
+   "friendly_name": "Guest"
+  },
+  "last_changed": "2026-12-01T03:00:00+00:00",
+  "last_updated": "2026-12-01T03:00:00+00:00"
+ },
+ {
+  "entity_id": "sensor.living_temperature",
+  "state": "23.4",
+  "attributes": {
+   "friendly_name": "Living room temperature",
+   "unit_of_measurement": "°C",
+   "device_class": "temperature"
+  },
+  "last_changed": "2026-12-01T03:00:00+00:00",
+  "last_updated": "2026-12-01T03:00:00+00:00"
+ },
+ {
+  "entity_id": "sensor.living_humidity",
+  "state": "48",
+  "attributes": {
+   "friendly_name": "Living room humidity",
+   "unit_of_measurement": "%",
+   "device_class": "humidity"
+  },
+  "last_changed": "2026-12-01T03:00:00+00:00",
+  "last_updated": "2026-12-01T03:00:00+00:00"
+ },
+ {
+  "entity_id": "sensor.outdoor_temperature",
+  "state": "17.9",
+  "attributes": {
+   "friendly_name": "Outdoor temperature",
+   "unit_of_measurement": "°C",
+   "device_class": "temperature"
+  },
+  "last_changed": "2026-12-01T03:00:00+00:00",
+  "last_updated": "2026-12-01T03:00:00+00:00"
+ },
+ {
+  "entity_id": "media_player.living_tv",
+  "state": "playing",
+  "attributes": {
+   "friendly_name": "Living room TV",
+   "media_title": "Evening News",
+   "volume_level": 0.35
+  },
+  "last_changed": "2026-12-01T03:00:00+00:00",
+  "last_updated": "2026-12-01T03:00:00+00:00"
+ },
+ {
+  "entity_id": "update.home_assistant_core_update",
+  "state": "on",
+  "attributes": {
+   "friendly_name": "Home Assistant Core update"
+  },
+  "last_changed": "2026-12-01T03:00:00+00:00",
+  "last_updated": "2026-12-01T03:00:00+00:00"
+ },
+ {
+  "entity_id": "update.esphome_update",
+  "state": "off",
+  "attributes": {
+   "friendly_name": "ESPHome update"
+  },
+  "last_changed": "2026-12-01T03:00:00+00:00",
+  "last_updated": "2026-12-01T03:00:00+00:00"
+ },
+ {
+  "entity_id": "sensor.door_sensor_battery",
+  "state": "12",
+  "attributes": {
+   "friendly_name": "Front door sensor battery",
+   "unit_of_measurement": "%",
+   "device_class": "battery"
+  },
+  "last_changed": "2026-12-01T03:00:00+00:00",
+  "last_updated": "2026-12-01T03:00:00+00:00"
+ },
+ {
+  "entity_id": "sensor.remote_battery",
+  "state": "64",
+  "attributes": {
+   "friendly_name": "Remote battery",
+   "unit_of_measurement": "%",
+   "device_class": "battery"
+  },
+  "last_changed": "2026-12-01T03:00:00+00:00",
+  "last_updated": "2026-12-01T03:00:00+00:00"
+ },
+ {
+  "entity_id": "light.balcony",
+  "state": "unavailable",
+  "attributes": {
+   "friendly_name": "Balcony light"
+  },
+  "last_changed": "2026-12-01T03:00:00+00:00",
+  "last_updated": "2026-12-01T03:00:00+00:00"
+ },
+ {
+  "entity_id": "switch.heater",
+  "state": "unavailable",
+  "attributes": {
+   "friendly_name": "Heater plug"
+  },
+  "last_changed": "2026-12-01T03:00:00+00:00",
+  "last_updated": "2026-12-01T03:00:00+00:00"
+ },
+ {
+  "entity_id": "sensor.backup_last_successful_automatic_backup",
+  "state": "2026-11-30T21:30:00+00:00",
+  "attributes": {
+   "friendly_name": "Backup Last successful automatic backup",
+   "device_class": "timestamp"
+  },
+  "last_changed": "2026-12-01T03:00:00+00:00",
+  "last_updated": "2026-12-01T03:00:00+00:00"
+ }
+]

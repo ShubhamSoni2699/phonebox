@@ -68,12 +68,23 @@ separate write keys, request ids, a fresh read afterwards and an audit line.
 | `trackit-cash` | same key | same | same | `/cash/dashboard`, `/cash/categories`, `/cash/transactions`, `/accounts`, `/me` | 15 min |
 | `aidev` | AI dev platform local pilot | `https://home-server.<tailnet>.ts.net:8443` | full dashboard token (Bearer) | `/api/state?view=dashboard`, `/api/usage` | state 10 s, usage 60 s |
 | `cadence` | Cadence MCP | `https://home-server.<tailnet>.ts.net:8452/mcp` | `cadence token create --name "PhoneBox" --access read` | tools `get_today`, `get_agenda`, `get_goals`, `get_scorecard` | today 60 s, rest 5 min |
-| `itsaplan` | It's a Plan 1.11 | `https://home-server.<tailnet>.ts.net:8450/api` | API key (`x-api-key`), full permissions, 365 days | `/me`, `/projects`, `/issues`, `/notifications`, `/notifications/unread`, `/projects/{key}/initiatives`, cycle route (settled in Task 1 of the projects plan) | 60 s |
+| `itsaplan` | It's a Plan 1.11 | `https://home-server.<tailnet>.ts.net:8450/api` | API key (`x-api-key`), full permissions, 365 days | `/me`, `/projects`, `/issues`, `/notifications`, `/notifications/unread`, `/projects/{key}/initiatives`, `/cycles?status=planned` | 60 s |
 | `ha` | Home Assistant (existing connection) | existing `homeAssistant.url` | existing long-lived token, non-admin user | `/api/states`, `/api/history/period` | states 60 s, history 10 min |
-| `invoice` | Export Invoice | `https://api.exportinvoice.in` | `ek_live_` key, Read reports only | `/v1/dashboard/facts?from&to` (April–March) | 15 min; no calls while its page is off |
+| `invoice` | Export Invoice | `https://api.exportinvoice.in` | `ek_live_` key, Read reports only (`Authorization: Bearer`) | `/v1/dashboard/facts?from&to` (April–March) | 15 min; no calls while its page is off |
 
 The key's expiry comes from `/me` (Track-IT) or is typed in Settings (It's a Plan, Cadence, Export Invoice). The agent
 warns 14 days before.
+
+### Facts settled from each service's source (2026-12-01)
+
+- It's a Plan 1.11 rows carry no state: open issues are read as two calls, `stateTypes=started` and
+  `stateTypes=backlog,unstarted`. The active cycle comes from `/cycles?status=planned` (status `active`), with
+  `progress {completed, canceled, total}`. `/me` answers `{ authenticated, user { id, name } }`.
+- Track-IT's per-holding `todaysChange` is the position's change in ₹ today.
+- Export Invoice's ageing has three buckets, 0–30, 31–60 and 60+ days, so the Ageing bar shows those three and
+  "overdue" means older than 30 days. There is no due-date ageing in its API.
+- Cadence's read tools return `structuredContent { ok, data, summary }`. None of the four reports a waiting review,
+  so the Today card does not show one.
 
 ### Derived figures
 
@@ -107,7 +118,7 @@ Sizes are landscape cells on the 12 × 6 grid; every template also carries an up
 | | `ad-queue` + `ad-shipped` | Smart Stack: ready/blocked/done-today counts and next tasks; today's finished tasks | 4 × 3 |
 | | `ad-subs` | Each account's 5-hour and weekly use with resets; runs in 24 h when no usage is reported | 4 × 6 |
 | Cadence (#e76624) | `cd-top3` | Today's three focus items, ticked when done, with source | 5 × 3 |
-| | `cd-today` | Progress ring, tonight's check-in, streak, review waiting | 3 × 3 |
+| | `cd-today` | Progress ring, tonight's check-in, streak | 3 × 3 |
 | | `cd-week` | Next 7 days: todos and It's a Plan due dates; empty days say so | 4 × 6 |
 | | `cd-plate` | Must do, in progress, leftovers with how often they moved | 5 × 3 |
 | | `cd-goals` + `cd-scorecard` | Smart Stack: goals with pace mark, behind first; check-in averages by week | 3 × 3 |
@@ -124,7 +135,7 @@ Sizes are landscape cells on the 12 × 6 grid; every template also carries an up
 | | `ha-attention` | Updates, low batteries, unavailable devices, last backup | 4 × 4 |
 | Export Invoice (#e24d8b, hidden) | `ei-month` | The month's total and change on last month; FY so far | 4 × 3 |
 | | `ei-receivables` | Outstanding and overdue, amount and count | 4 × 3 |
-| | `ei-ageing` | Not due, 1–30, 31–90, 90+ as one share bar | 4 × 3 |
+| | `ei-ageing` | 0–30, 31–60 and 60+ days as one share bar | 4 × 3 |
 | | `ei-year` | Invoiced each month since April, GST and export stacked | 6 × 3 |
 | | `ei-recent` | Number, customer (shortened), amount, paid state | 6 × 3 |
 

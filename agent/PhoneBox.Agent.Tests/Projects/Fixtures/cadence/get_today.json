@@ -1,0 +1,91 @@
+{
+ "jsonrpc": "2.0",
+ "id": 1,
+ "result": {
+  "content": [
+   {
+    "type": "text",
+    "text": "summary"
+   }
+  ],
+  "structuredContent": {
+   "ok": true,
+   "data": {
+    "date": "2026-12-01",
+    "week": "W49",
+    "focus": [
+     {
+      "id": "w:APP-341",
+      "kind": "work",
+      "title": "Fix invoice PDF footer on A5",
+      "project": "Export Invoice",
+      "done": true
+     },
+     {
+      "id": "t:12",
+      "kind": "todo",
+      "title": "Call the CA about advance tax",
+      "area": "Money"
+     },
+     {
+      "id": "w:TRK-88",
+      "kind": "work",
+      "title": "Monthly returns check",
+      "project": "Track-IT"
+     }
+    ],
+    "focusSuggestions": [],
+    "mustDo": [
+     {
+      "id": "w:TRK-90",
+      "kind": "work",
+      "title": "Renew the Track-IT API key",
+      "project": "Track-IT",
+      "dueLabel": "today"
+     },
+     {
+      "id": "t:15",
+      "kind": "todo",
+      "title": "Pay electricity bill",
+      "area": "Home",
+      "daysLate": 2
+     }
+    ],
+    "inProgress": [
+     {
+      "id": "w:CAD-12",
+      "kind": "work",
+      "title": "Agenda rollover at midnight",
+      "project": "Cadence",
+      "state": "In progress"
+     }
+    ],
+    "planned": [
+     {
+      "id": "t:16",
+      "kind": "todo",
+      "title": "Book train tickets",
+      "plannedOn": "2026-12-01"
+     }
+    ],
+    "fromYesterday": [
+     {
+      "id": "t:9",
+      "kind": "todo",
+      "title": "Clean the desk",
+      "moved": 4
+     }
+    ],
+    "plan": {
+     "done": 3,
+     "total": 8
+    },
+    "inboxUnread": 2,
+    "hiddenCount": 0
+   },
+   "summary": [
+    "summary"
+   ]
+  }
+ }
+}

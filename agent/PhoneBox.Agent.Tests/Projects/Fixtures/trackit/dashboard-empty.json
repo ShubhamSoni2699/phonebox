@@ -1,0 +1,22 @@
+{
+ "data": {
+  "range": {
+   "from": "2026-07-01",
+   "to": "2026-12-01"
+  },
+  "summary": {
+   "income": 0,
+   "expense": 0,
+   "netSavings": 0,
+   "cashBalance": 0,
+   "transactionCount": 0
+  },
+  "monthly": [],
+  "daily": [],
+  "topCategories": []
+ },
+ "meta": {
+  "apiVersion": "v1"
+ },
+ "requestId": "req_fixture"
+}

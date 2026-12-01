@@ -1,0 +1,63 @@
+{
+ "data": [
+  {
+   "id": "a_sav",
+   "memberId": "m_1",
+   "name": "Savings",
+   "type": "savings",
+   "bank": "HDFC Bank",
+   "numberLast4": "4821",
+   "openingBalance": 100000,
+   "currentBalance": 342000,
+   "isActive": true
+  },
+  {
+   "id": "a_cur",
+   "memberId": "m_1",
+   "name": "Current",
+   "type": "current",
+   "bank": "ICICI Bank",
+   "numberLast4": "0937",
+   "openingBalance": 50000,
+   "currentBalance": 129500,
+   "isActive": true
+  },
+  {
+   "id": "a_wallet",
+   "memberId": "m_1",
+   "name": "Wallet",
+   "type": "wallet",
+   "bank": "Paytm",
+   "numberLast4": null,
+   "openingBalance": 0,
+   "currentBalance": 15500,
+   "isActive": true
+  },
+  {
+   "id": "a_card",
+   "memberId": "m_1",
+   "name": "Credit card",
+   "type": "credit",
+   "bank": "HDFC Bank",
+   "numberLast4": "7712",
+   "openingBalance": 0,
+   "currentBalance": -18400,
+   "isActive": true
+  },
+  {
+   "id": "a_old",
+   "memberId": "m_1",
+   "name": "Old savings",
+   "type": "savings",
+   "bank": "SBI",
+   "numberLast4": "1188",
+   "openingBalance": 0,
+   "currentBalance": 900,
+   "isActive": false
+  }
+ ],
+ "meta": {
+  "apiVersion": "v1"
+ },
+ "requestId": "req_fixture"
+}

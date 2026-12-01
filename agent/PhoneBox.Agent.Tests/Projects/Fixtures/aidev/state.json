@@ -1,0 +1,192 @@
+{
+ "accounts": [
+  {
+   "id": "claude-01",
+   "provider": "claude",
+   "label": "Claude Max"
+  },
+  {
+   "id": "codex-01",
+   "provider": "codex",
+   "label": "Codex Pro"
+  }
+ ],
+ "workspaces": [
+  {
+   "id": "ws1",
+   "workflow_id": "wf1"
+  },
+  {
+   "id": "ws2",
+   "workflow_id": "wf2"
+  }
+ ],
+ "jobs": [
+  {
+   "id": "job1",
+   "account_id": "claude-01",
+   "workspace_id": "ws1",
+   "workflow_id": "wf1",
+   "workflow_role": "builder",
+   "state": "running",
+   "started": 1796100360.0,
+   "prompt": "Build the widget…",
+   "model": "opus"
+  },
+  {
+   "id": "job2",
+   "account_id": "codex-01",
+   "workspace_id": "ws2",
+   "workflow_id": "wf2",
+   "workflow_role": "reviewer",
+   "state": "running",
+   "started": 1796100900.0,
+   "prompt": "Review…",
+   "model": "gpt"
+  },
+  {
+   "id": "job0",
+   "account_id": "claude-01",
+   "workspace_id": "ws1",
+   "workflow_id": "wf0",
+   "workflow_role": "builder",
+   "state": "succeeded",
+   "started": 1796094000.0,
+   "prompt": "Old…",
+   "model": "opus"
+  }
+ ],
+ "workflows": [
+  {
+   "id": "wf1",
+   "task": "Add ETag cache to the reader",
+   "coordination_task_id": "t1",
+   "state": "running"
+  },
+  {
+   "id": "wf2",
+   "task": "Fix invoice PDF footer on A5",
+   "coordination_task_id": "t2",
+   "state": "running"
+  }
+ ],
+ "parallelism": 3,
+ "running": 2,
+ "coordination": {
+  "projects": [
+   {
+    "id": "p1",
+    "name": "track-it",
+    "mode": "running"
+   },
+   {
+    "id": "p2",
+    "name": "export-invoice",
+    "mode": "running"
+   },
+   {
+    "id": "p3",
+    "name": "cadence",
+    "mode": "paused"
+   },
+   {
+    "id": "p4",
+    "name": "phonebox",
+    "mode": "draining"
+   }
+  ],
+  "tasks": [
+   {
+    "id": "t1",
+    "project_id": "p1",
+    "title": "Add ETag cache to the reader",
+    "state": "running",
+    "display_state": "running",
+    "updated": 1796100360.0,
+    "publication": null
+   },
+   {
+    "id": "t2",
+    "project_id": "p2",
+    "title": "Fix invoice PDF footer on A5",
+    "state": "running",
+    "display_state": "running",
+    "updated": 1796100900.0,
+    "publication": null
+   },
+   {
+    "id": "t3",
+    "project_id": "p1",
+    "title": "Monthly report export",
+    "state": "ready",
+    "display_state": "ready",
+    "updated": 1796097200.0,
+    "publication": null
+   },
+   {
+    "id": "t4",
+    "project_id": "p3",
+    "title": "Agenda rollover at midnight",
+    "state": "ready",
+    "display_state": "blocked",
+    "updated": 1796096200.0,
+    "publication": null
+   },
+   {
+    "id": "t5",
+    "project_id": "p1",
+    "title": "Holdings sort by day change",
+    "state": "done",
+    "display_state": "done",
+    "updated": 1796097600.0,
+    "publication": {
+     "state": "published",
+     "commit_sha": "9f3c2a1d4b5e6f708192a3b4c5d6e7f8091a2b3c",
+     "error": null
+    }
+   },
+   {
+    "id": "t6",
+    "project_id": "p2",
+    "title": "GST rounding on credit notes",
+    "state": "done",
+    "display_state": "done",
+    "updated": 1796011200.0,
+    "publication": {
+     "state": "published",
+     "commit_sha": "1111111aaaaaaa",
+     "error": null
+    }
+   }
+  ],
+  "decisions": [
+   {
+    "id": "d1",
+    "task_id": "t3",
+    "urgency": "normal",
+    "question": "Should the export include closed accounts?",
+    "state": "pending",
+    "due": 1796108400.0,
+    "overdue": false
+   },
+   {
+    "id": "d2",
+    "task_id": "t4",
+    "urgency": "high",
+    "question": "Roll unfinished todos into today or leave them?",
+    "state": "pending",
+    "due": 1796099400.0,
+    "overdue": true
+   },
+   {
+    "id": "d3",
+    "task_id": "t5",
+    "urgency": "normal",
+    "question": "Answered already",
+    "state": "answered",
+    "due": 1796092200.0,
+    "overdue": false
+   }
+  ]
+ }
+}

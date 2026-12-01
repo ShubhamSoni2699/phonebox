@@ -1,0 +1,59 @@
+{
+ "jsonrpc": "2.0",
+ "id": 1,
+ "result": {
+  "content": [
+   {
+    "type": "text",
+    "text": "summary"
+   }
+  ],
+  "structuredContent": {
+   "ok": true,
+   "data": {
+    "periods": {
+     "year": "2026",
+     "quarter": "2026-Q4",
+     "month": "2026-12",
+     "week": "2026-11-30"
+    },
+    "goals": [
+     {
+      "id": "g1",
+      "horizon": "year",
+      "period": "2026",
+      "title": "Ship Track-IT 3.0",
+      "status": "active",
+      "progress": 0.9,
+      "progressText": "90%",
+      "pace": 0.92
+     },
+     {
+      "id": "g2",
+      "horizon": "quarter",
+      "period": "Q4",
+      "title": "Read 6 books",
+      "status": "active",
+      "progress": 0.33,
+      "progressText": "2 of 6",
+      "pace": 0.68,
+      "behind": true
+     },
+     {
+      "id": "g3",
+      "horizon": "week",
+      "period": "W49",
+      "title": "Exercise 4 times",
+      "status": "active",
+      "progress": 0.25,
+      "progressText": "1 of 4",
+      "pace": 0.14
+     }
+    ]
+   },
+   "summary": [
+    "summary"
+   ]
+  }
+ }
+}

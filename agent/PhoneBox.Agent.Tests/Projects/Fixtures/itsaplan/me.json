@@ -1,0 +1,14 @@
+{
+ "authenticated": true,
+ "user": {
+  "id": "u_me",
+  "name": "Owner",
+  "email": "owner@example.test",
+  "emailVerified": true,
+  "image": null,
+  "createdAt": "2026-01-01T00:00:00Z",
+  "updatedAt": "2026-01-01T00:00:00Z",
+  "username": null,
+  "displayUsername": null
+ }
+}

@@ -16,6 +16,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- made-up answers from the project services (Projects/Fixtures/make-fixtures.py) -->
+    <None Include="Projects/Fixtures/**/*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- the agent is an ASP.NET Core app (PathString, HttpRequest…) -->
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
