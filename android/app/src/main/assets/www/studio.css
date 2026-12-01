@@ -32,6 +32,25 @@ body[data-theme="studio"]::before { display: none; }
 body[data-theme="studio"] .s-label { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 600; color: var(--ink2); }
 body[data-theme="studio"] .card { border: 1px solid var(--line); box-shadow: none; }
 
+/* ---------------------------------------------------------------- existing widgets in Studio
+   Labels lose their spaced capitals (titles are sentence case; acronyms the widgets write in capitals stay), text
+   shadows go, and metric colours move from the label text to a small mark beside it. */
+body[data-theme="studio"] :is(.w-title, .m-app, .gh-sec, .session-cell span, .conv-h, .conv-who, .wc-n, .cd-l, .an-l,
+  .ag-day, .ac-title, .nu-when, .dc-kind, .dcf-cap, .ls-mini .ls-k, .stale-badge, .dcf-badge) {
+  text-transform: none; letter-spacing: 0;
+}
+body[data-theme="studio"] :is(.w-title, .gh-sec, .ag-day, .ac-title, .conv-h) { font-size: 12px; font-weight: 600; color: var(--ink2); }
+body[data-theme="studio"] .m-app { font-weight: 600; }
+body[data-theme="studio"] .t-label { letter-spacing: 0; font-weight: 600; color: var(--ink2); display: inline-flex; align-items: center; gap: 6px; }
+body[data-theme="studio"] .t-label::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c); flex: none; }
+body[data-theme="studio"] :is(.w-stat .t-val, .w-stat .t-sub) { text-shadow: none; }
+body[data-theme="studio"] .w-stat canvas { opacity: .35; }
+/* list rows: hairlines instead of tinted boxes */
+body[data-theme="studio"] .gh-pr { border-top: 1px solid var(--line); }
+body[data-theme="studio"] .gh-list .gh-pr:first-child { border-top: 0; }
+/* the media card keeps its album art but not the tinted glow behind it */
+body[data-theme="studio"] .w-media { background: var(--card); }
+
 /* ---------------------------------------------------------------- components (from the reviewed mock-up) */
 .st-card { --acc: var(--pa, var(--ink2)); color: var(--ink); font-variant-numeric: tabular-nums; line-height: 1.3; }
 .st-card{position:relative;display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:9px 11px 10px;background:var(--s1);border:1px solid var(--line);border-radius:14px;container-type:size}

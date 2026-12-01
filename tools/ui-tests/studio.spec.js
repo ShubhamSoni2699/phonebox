@@ -124,3 +124,38 @@ test('the Studio preset resolves to 14 px corners and 8 px gaps, and a page pres
   expect(r.g).toMatchObject({ style: 'studio', radius: 14, gap: 8, padding: 10, border: true, shadow: false });
   expect(r.p).toMatchObject({ style: 'flat', radius: 12, border: false });
 });
+
+const POLISHED = [
+  { id: 'c', type: 'clock', x: 0, y: 0, w: 6, h: 3 },
+  { id: 'm', type: 'media', x: 6, y: 0, w: 6, h: 3 },
+  { id: 's', type: 'stat', x: 0, y: 3, w: 3, h: 3, options: { metric: 'net' } },
+  { id: 'g', type: 'github', x: 3, y: 3, w: 5, h: 3 },
+  { id: 'q', type: 'sessions', x: 8, y: 3, w: 4, h: 3 },
+];
+
+test('Studio drops spaced capitals and text shadows from existing widgets', async ({ page }) => {
+  await usePanel(page, { display: { theme: 'studio' }, pages: [{ id: 'studio-test', title: 'Studio', widgets: POLISHED }] });
+  await expect(page.locator('.w-media .m-app')).toBeVisible();
+  const r = await page.evaluate(() => {
+    const css = (sel) => { const e = document.querySelector(sel); const s = getComputedStyle(e); return { t: s.textTransform, ls: s.letterSpacing, sh: s.textShadow }; };
+    return { gh: css('.w-github .gh-sec'), app: css('.w-media .m-app'), label: css('.w-stat .t-label'), val: css('.w-stat .t-val') };
+  });
+  for (const k of ['gh', 'app']) expect(r[k].t, k).toBe('none');
+  for (const k of ['gh', 'app', 'label']) expect(['normal', '0px']).toContain(r[k].ls);
+  expect(r.val.sh).toBe('none');
+});
+
+for (const viewport of [{ width: 780, height: 360 }, { width: 360, height: 780 }]) {
+  test(`Studio keeps the most-seen widgets inside their boxes at ${viewport.width} × ${viewport.height}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    const widgets = [...POLISHED,
+      { id: 'w', type: 'weather', x: 0, y: 0, w: 3, h: 2 }, { id: 'a', type: 'quotas', x: 0, y: 0, w: 6, h: 6 },
+      { id: 'k', type: 'calendar', x: 0, y: 0, w: 4, h: 4 }, { id: 'd', type: 'shortcuts', x: 0, y: 0, w: 6, h: 3 },
+      { id: 'p', type: 'push', x: 0, y: 0, w: 3, h: 2, options: { key: 'demo' } }];
+    // one widget per page, so each gets the size it has on a real page
+    const pages = widgets.map((w) => ({ id: 'p-' + w.id, title: w.type, widgets: [{ ...w, x: 0, y: 0 }] }));
+    await usePanel(page, { display: { theme: 'studio', orientation: 'auto', appearance: { style: 'studio' } }, pages: [{ id: 'studio-test', title: 'Studio', widgets: [{ id: 'g', type: 'github', x: 0, y: 0, w: 6, h: 6 }] }, ...pages] });
+    const over = await page.evaluate(() => [...document.querySelectorAll('.w')].filter((b) => b.offsetParent && (b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1)).map((b) => b.className));
+    expect(over).toEqual([]);
+  });
+}
