@@ -11,6 +11,13 @@ MIT License, Copyright (c) .NET Foundation and Contributors / Microsoft Corporat
 
 --------------------------------------------------------------------------------
 
+Instrument Sans (the panel's Studio theme font, android/app/src/main/assets/www/fonts/InstrumentSans.woff2)
+https://github.com/Instrument/instrument-sans
+SIL Open Font License 1.1, Copyright 2022 The Instrument Sans Project Authors
+(the full licence is android/app/src/main/assets/www/fonts/OFL.txt; the bundled file is a subset of the original font)
+
+--------------------------------------------------------------------------------
+
 QRCoder 1.8.1
 https://github.com/Shane32/QRCoder
 MIT License, Copyright (c) 2013-2025 Raffael Herrmann; Copyright (c) 2024-2025 Shane Krueger
