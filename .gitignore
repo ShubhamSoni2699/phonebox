@@ -55,4 +55,6 @@ tools/ui-tests/test-results/
 
 
 *.log
-*.txtui-shots/
+*.txt
+!/android/app/src/main/assets/www/fonts/OFL.txt
+/ui-shots/
