@@ -40,7 +40,7 @@
     for (const sheet of document.styleSheets) {
       if (scaledSheets.has(sheet)) continue;
       const href = sheet.href || '';
-      if (!/\/(?:style|controls)\.css(?:[?#]|$)/i.test(href)) continue;
+      if (!/\/(?:style|controls|studio)\.css(?:[?#]|$)/i.test(href)) continue;
       try {
         scaleRuleList(sheet.cssRules);
         scaledSheets.add(sheet);
