@@ -169,10 +169,19 @@ public sealed class ProjectClientTests
         var (body, headers) = await c.PostRpcAsync("""{"jsonrpc":"2.0","id":1,"method":"initialize"}""", null, default);
         using (body)
         {
-            Assert.True(body.RootElement.GetProperty("result").GetProperty("ok").GetBoolean());
+            Assert.True(body!.RootElement.GetProperty("result").GetProperty("ok").GetBoolean());
             Assert.Equal("s1", headers.GetValues("Mcp-Session-Id").Single());
         }
         Assert.Equal(HttpMethod.Post, stub.Requests[0].Method);
         Assert.Equal("https://cadence.example/mcp", stub.Requests[0].RequestUri!.ToString());
+    }
+
+    [Fact]
+    public async Task RpcNotificationAcceptsAnEmptyAcknowledgement()
+    {
+        using var stub = new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.Accepted));
+        var client = Client(stub);
+        var (body, _) = await client.PostRpcAsync("""{"jsonrpc":"2.0","method":"notifications/initialized"}""", null, default);
+        Assert.Null(body);
     }
 }

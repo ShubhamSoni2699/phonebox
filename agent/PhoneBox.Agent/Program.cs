@@ -3,6 +3,7 @@ using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using PhoneBox.Agent;
+using PhoneBox.Agent.Projects;
 
 var endpoint = AgentEndpoint.FromArgs(args);
 var Port = endpoint.Port;
@@ -139,7 +140,10 @@ builder.Services.AddSingleton<CameraFeeds>();
 AddMonitor<GitHubMonitor>(builder.Services);
 // project pages (Settings › Projects): each source is read only while a phone shows one of its widgets
 builder.Services.AddSingleton(TimeProvider.System);
-AddMonitor<PhoneBox.Agent.Projects.ProjectsHub>(builder.Services);
+AddMonitor<ProjectsHub>(builder.Services);
+builder.Services.AddSingleton<TrackItKeyExpiry>();
+builder.Services.AddSingleton<IProjectReader, TrackItStocksReader>();
+builder.Services.AddSingleton<IProjectReader, TrackItCashReader>();
 AddMonitor<PingMonitor>(builder.Services);
 AddMonitor<AdbReverse>(builder.Services);
 AddMonitor<SessionLockMonitor>(builder.Services);
