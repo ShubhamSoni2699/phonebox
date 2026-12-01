@@ -13,6 +13,16 @@ public sealed class AppearanceTests
     }
 
     [Fact]
+    public void StudioStyleSurvivesNormalisation() => WithConfig("""
+        {"display":{"appearance":{"style":"studio"}},"pages":[{"id":"p","title":"P","appearance":{"style":"studio"},"widgets":[]}]}
+        """, store =>
+    {
+        var config = store.Get();
+        Assert.Equal("studio", config.Display.Appearance!.Style);
+        Assert.Equal("studio", config.Pages.Single().Appearance!.Style);
+    });
+
+    [Fact]
     public void ExistingLayoutsDoNotAcquireAppearanceOverrides() => WithConfig("{}", store =>
     {
         var config = store.Get();

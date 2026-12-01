@@ -1687,6 +1687,7 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "Scrolling": "滾動",
       "Seamless panel": "沒有縫隙的面板",
       "Glass": "玻璃",
+      "Studio": "Studio",
       "Second (weekly)": "第二次",
       "Second GPU (e.g. integrated)": "第二 GPU 例如",
       "Second hand": "二手",

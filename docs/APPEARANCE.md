@@ -40,6 +40,8 @@ children inherit their stack's appearance.
   widget around them. Note, Image and the Discord bar keep their own colours. It does not blur what is behind the
   cards, so it stays smooth on older phones. Glass draws its own rim and shadow: a border or shadow switched off by a
   parent's preset (Flat, Content only) does not carry over, while one set on the same scope or below still applies.
+- **Studio** uses 14px corners, 8px spacing, 10px padding, hairline borders and no shadow. It is meant for the Studio
+  theme (Display › Theme), which draws calm solid cards in Instrument Sans, but works under any theme.
 
 Choosing a preset replaces overrides at that scope. Individual adjustments then override its defaults. **Inherit**
 on an individual control removes only that explicit adjustment, restoring the preset/parent value.
@@ -86,7 +88,7 @@ The same optional object is supported at `display.appearance`, `pages[].appearan
 }
 ```
 
-Supported style values are `default`, `cards`, `flat`, `borderless`, `seamless` and `glass`. Supported font values are
+Supported style values are `default`, `cards`, `flat`, `borderless`, `seamless`, `glass` and `studio`. Supported font values are
 `default`, `sans`, `rounded`, `condensed`, `serif` and `mono`, and `fontScale` is clamped between `50` and `200`.
 Omitted/null properties inherit. Zero and false are explicit choices. Imported numeric values are bounded;
 unknown style or font names are discarded, and appearance does not accept arbitrary CSS.

@@ -114,3 +114,13 @@ test('Studio components keep to old WebViews and stay still', () => {
   expect(css).not.toContain('backdrop-filter');
   expect(css).not.toMatch(/\binfinite\b/);
 });
+
+test('the Studio preset resolves to 14 px corners and 8 px gaps, and a page preset still wins', async ({ page }) => {
+  await usePanel(page, { display: { theme: 'studio', appearance: { style: 'studio' } } });
+  const r = await page.evaluate(() => ({
+    g: PhoneBoxAppearance.resolve({ style: 'studio' }),
+    p: PhoneBoxAppearance.resolve({ style: 'studio' }, { style: 'flat' }),
+  }));
+  expect(r.g).toMatchObject({ style: 'studio', radius: 14, gap: 8, padding: 10, border: true, shadow: false });
+  expect(r.p).toMatchObject({ style: 'flat', radius: 12, border: false });
+});

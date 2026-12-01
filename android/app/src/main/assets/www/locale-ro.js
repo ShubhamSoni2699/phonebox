@@ -1682,6 +1682,7 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "Scrolling": "Derulare",
       "Seamless panel": "Panou continuu",
       "Glass": "Sticlă",
+      "Studio": "Studio",
       "Second (weekly)": "A doua (săptămânală)",
       "Second GPU (e.g. integrated)": "Al doilea GPU (de ex. integrat)",
       "Second hand": "Secundar",

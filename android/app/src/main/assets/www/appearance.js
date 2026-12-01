@@ -10,6 +10,8 @@
     // border and shadow stay unset: the glass surface draws its own rim and depth (appearance.css), and resolve()
     // drops a border or shadow inherited from an earlier layer
     glass: { radius: 20, gap: 10, padding: 12 },
+    // Studio (studio.css): 14 px corners, 8 px gaps, hairline borders, no shadows
+    studio: { radius: 14, gap: 8, padding: 10, border: true, shadow: false },
   });
   const fonts = Object.freeze({
     default: '',
