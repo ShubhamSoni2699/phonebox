@@ -438,6 +438,8 @@ app.MapGet("/api/settings", (HttpRequest req, ConfigStore cfg, HttpResponse res)
     if (req.HttpContext.Connection.LocalPort == Port && !desktopSettingsFetch && settings["steam"] is JsonObject steam) steam.Remove("apiKey");
     // the MQTT password is write-only for everyone, the desktop settings page included: it gets "passwordSet" instead
     MqttConfig.Redact(settings);
+    // the project keys are write-only too: the page gets "keySet" and the last four characters
+    PhoneBox.Agent.Projects.ProjectsConfig.Redact(settings);
     res.Headers["X-Config-Version"] = cfg.Version.ToString();
     return Results.Text(settings.ToJsonString(ConfigStore.WriteOpts), "application/json; charset=utf-8");
 });
@@ -461,6 +463,9 @@ app.MapPut("/api/settings", async (HttpRequest req, ConfigStore cfg, ControlDeck
         body = JsonSerializer.Serialize(proposed, ConfigStore.WriteOpts);
     // the page never has the MQTT password: a save without one keeps it, an empty one removes it
     if (MqttConfig.KeepPassword(proposed, cfg.Get().Mqtt))
+        body = JsonSerializer.Serialize(proposed, ConfigStore.WriteOpts);
+    // likewise the project keys: a save without one keeps the stored key for the same address, "" removes it
+    if (PhoneBox.Agent.Projects.ProjectsConfig.KeepKeys(proposed, cfg.Get().Projects))
         body = JsonSerializer.Serialize(proposed, ConfigStore.WriteOpts);
     if (proposed?.Steam is { } steam)
     {
