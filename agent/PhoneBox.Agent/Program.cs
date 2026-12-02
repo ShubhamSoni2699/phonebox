@@ -144,6 +144,11 @@ AddMonitor<ProjectsHub>(builder.Services);
 builder.Services.AddSingleton<TrackItKeyExpiry>();
 builder.Services.AddSingleton<IProjectReader, TrackItStocksReader>();
 builder.Services.AddSingleton<IProjectReader, TrackItCashReader>();
+builder.Services.AddSingleton<IProjectReader, AiDevReader>();
+builder.Services.AddSingleton<IProjectReader, CadenceReader>();
+builder.Services.AddSingleton<IProjectReader, ItsAPlanReader>();
+builder.Services.AddSingleton<IProjectReader, HaExtrasReader>();
+builder.Services.AddSingleton<IProjectReader, InvoiceReader>();
 AddMonitor<PingMonitor>(builder.Services);
 AddMonitor<AdbReverse>(builder.Services);
 AddMonitor<SessionLockMonitor>(builder.Services);
@@ -738,8 +743,19 @@ app.MapPost("/api/docker/{id}/{action}", async (string id, string action, Docker
 
 // A project page's data (Track-IT, AI dev platform, Cadence…): the last good view with its time and state. Asking is
 // what keeps a source being read, so a page off screen costs the services nothing. The keys stay on this computer.
-app.MapGet("/api/projects/{id}", (string id, PhoneBox.Agent.Projects.ProjectsHub hub) =>
-    hub.Get(id) is { } snapshot ? Results.Json(snapshot) : Results.NotFound());
+app.MapGet("/api/projects/{id}", (string id, ProjectsHub hub, HttpResponse response) =>
+{
+    response.Headers.CacheControl = "no-store";
+    return hub.Get(id) is { } snapshot ? Results.Json(snapshot) : Results.NotFound();
+});
+app.MapPost("/api/settings/projects/{id}/test", async (string id, ProjectTestInput input, ConfigStore cfg,
+    IEnumerable<IProjectReader> readers, CancellationToken ct) =>
+{
+    var stored = cfg.Get().Projects.All().FirstOrDefault(c => c.Id == id).C;
+    var reader = readers.OfType<ProjectReader>().FirstOrDefault(r => r.Id == (id == "trackit" ? "trackit-stocks" : id));
+    return stored is null || reader is null ? Results.NotFound() :
+        Results.Json(await reader.TestAsync(ProjectsConfig.ForTest(stored, input), ct));
+});
 
 // Home Assistant (widget): states of the entities the widgets list, and switching those a widget allows.
 app.MapGet("/api/ha/states", async (string? ids, HomeAssistant ha) =>

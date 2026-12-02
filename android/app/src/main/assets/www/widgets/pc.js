@@ -1496,40 +1496,49 @@ export function haState(e) {
   return s.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 }
 
+export function haWidgetItems(o) {
+  // An item without its own control flag follows the widget's setting.
+  const items = [];
+  const seenIds = new Set();
+  const listed = Array.isArray(o.items) ? o.items : [];
+  for (const it of listed) {
+    const id = it && typeof it.id === 'string' ? it.id.trim() : '';
+    if (!id.includes('.') || seenIds.has(id)) continue;
+    if (seenIds.size >= HA_MAX_ITEMS) break;
+    seenIds.add(id);
+    items.push({ id, name: String(it.name || '').trim(), icon: String(it.icon || '').trim(), showName: it.showName !== false, showIcon: it.showIcon !== false,
+      control: typeof it.control === 'boolean' ? it.control : o.control === true });
+  }
+  if (!listed.length) for (const id of String(o.entities || '').split(/[\s,;]+/).filter((x) => x.includes('.')).slice(0, HA_MAX_ITEMS)) {
+    items.push({ id, name: '', icon: '', showName: true, showIcon: true, control: o.control === true });
+  }
+  return items;
+}
+
+export async function readHaStates(ids) {
+  // 200 long ids would outgrow the agent's request line, so ask in batches and merge the answers.
+  const batches = [];
+  for (let cur = [], len = 0, i = 0; i <= ids.length; i++) {
+    const n = i < ids.length ? encodeURIComponent(ids[i]).length + 3 : 0;
+    if (cur.length && (i === ids.length || len + n > HA_BATCH_CHARS)) { batches.push(cur); cur = []; len = 0; }
+    if (i < ids.length) { cur.push(ids[i]); len += n; }
+  }
+  const parts = await Promise.all(batches.map((b) => api('/ha/states?ids=' + encodeURIComponent(b.join(',')))));
+  return parts.length ? { ...parts[0], entities: parts.flatMap((p) => p.entities || []) } : null;
+}
+
 W.ha = {
   needs: ['tick'],
   create(box, { o }) {
-    // "items" (the entity editor) wins over the older comma-separated "entities"; an item without its own
-    // "control" follows the widget's. The agent checks the same rule before it switches anything.
-    const items = [];
-    const seenIds = new Set();
-    const listed = Array.isArray(o.items) ? o.items : [];
-    for (const it of listed) {
-      const id = it && typeof it.id === 'string' ? it.id.trim() : '';
-      if (!id.includes('.') || seenIds.has(id)) continue;
-      if (seenIds.size >= HA_MAX_ITEMS) break; // the cap counts usable rows, like the agent's
-      seenIds.add(id);
-      items.push({ id, name: String(it.name || '').trim(), icon: String(it.icon || '').trim(), showName: it.showName !== false, showIcon: it.showIcon !== false,
-        control: typeof it.control === 'boolean' ? it.control : o.control === true });
-    }
-    // like the agent: a non-empty "items" list is final, even when none of its rows is usable
-    if (!listed.length) for (const id of String(o.entities || '').split(/[\s,;]+/).filter((x) => x.includes('.')).slice(0, HA_MAX_ITEMS)) items.push({ id, name: '', icon: '', showName: true, showIcon: true, control: o.control === true });
+    const items = haWidgetItems(o);
     const ids = items.map((i) => i.id);
     let data = null, lastKey = '', busy = new Set();
     const grid = h('div', 'ha-grid');
     if (o.title) box.append(h('div', 'w-title', o.title));
     box.append(grid);
-    // 200 long ids would outgrow the agent's request line, so ask in batches and merge the answers
-    const batches = [];
-    for (let cur = [], len = 0, i = 0; i <= ids.length; i++) {
-      const n = i < ids.length ? encodeURIComponent(ids[i]).length + 3 : 0;
-      if (cur.length && (i === ids.length || len + n > HA_BATCH_CHARS)) { batches.push(cur); cur = []; len = 0; }
-      if (i < ids.length) { cur.push(ids[i]); len += n; }
-    }
     const load = async () => {
       try {
-        const parts = await Promise.all(batches.map((b) => api('/ha/states?ids=' + encodeURIComponent(b.join(',')))));
-        if (parts.length) data = { ...parts[0], entities: parts.flatMap((p) => p.entities || []) };
+        data = await readHaStates(ids);
       } catch (_) {}
     };
     const toggle = async (e) => {

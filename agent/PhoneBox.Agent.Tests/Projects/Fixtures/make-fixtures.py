@@ -229,7 +229,7 @@ write('itsaplan', 'issues-open', [issue(13, 'TRK-90', 'Renew the Track-IT API ke
                                   issue(16, 'TRK-95', 'Dark mode for charts', 'urgent', None, 'TRK', 'Track-IT'),
                                   issue(17, 'TRK-99', 'Tax report polish', 'low', '2026-12-20', 'TRK', 'Track-IT')])
 write('itsaplan', 'issues-empty', [])
-write('itsaplan', 'projects', [{'id': 1, 'key': 'APP', 'name': 'Export Invoice'}, {'id': 2, 'key': 'TRK', 'name': 'Track-IT'}])
+write('itsaplan', 'projects', [{'id': 1, 'key': 'APP', 'ref': 'app', 'name': 'Export Invoice'}, {'id': 2, 'key': 'TRK', 'ref': 'trk', 'name': 'Track-IT'}])
 
 
 def note(i, typ, actor, title, seq, key, read, at):
@@ -241,16 +241,16 @@ def note(i, typ, actor, title, seq, key, read, at):
 notes = [note(1, 'mentioned', 'Asha', 'Credit note numbering', 338, 'APP', None, '2026-12-01T04:10:00Z'),
          note(2, 'assigned', 'Ravi', 'Ship ageing report', 350, 'APP', None, '2026-11-30T12:00:00Z'),
          note(3, 'commented', 'Asha', 'Fix invoice PDF footer on A5', 341, 'APP', '2026-11-30T09:00:00Z', '2026-11-30T08:00:00Z')]
-write('itsaplan', 'notifications', notes)
-write('itsaplan', 'unread', [n for n in notes if n['readAt'] is None])
-write('itsaplan', 'initiatives', [
+write('itsaplan', 'notifications', {'items': notes, 'nextCursor': None})
+write('itsaplan', 'unread', {'unread': sum(n['readAt'] is None for n in notes)})
+write('itsaplan', 'initiatives', {'items': [
     {'id': 1, 'projectId': 1, 'title': 'GST e-invoicing', 'description': '', 'status': 'active', 'ownerUserId': 'u_me', 'priority': 'high',
      'startDate': '2026-11-01', 'targetDate': '2026-12-10', 'position': 1, 'createdAt': '2026-11-01T00:00:00Z', 'updatedAt': '2026-11-30T00:00:00Z',
      'labelIds': [], 'progress': {'completed': 6, 'canceled': 1, 'total': 10}, 'health': 'at_risk'},
     {'id': 2, 'projectId': 1, 'title': 'Year-end reports', 'description': '', 'status': 'active', 'ownerUserId': 'u_me', 'priority': None,
      'startDate': '2026-12-01', 'targetDate': '2027-02-01', 'position': 2, 'createdAt': '2026-11-01T00:00:00Z', 'updatedAt': '2026-11-30T00:00:00Z',
      'labelIds': [], 'progress': {'completed': 0, 'canceled': 0, 'total': 4}, 'health': None},
-])
+], 'nextCursor': None})
 write('itsaplan', 'cycles', [
     {'id': 14, 'projectId': 1, 'name': 'Cycle 14', 'goal': '', 'startDate': '2026-11-23', 'endDate': '2026-12-05', 'completedAt': None, 'status': 'active',
      'createdAt': '2026-11-20T00:00:00Z', 'updatedAt': '2026-11-30T00:00:00Z', 'progress': {'completed': 7, 'canceled': 1, 'total': 12},
@@ -289,7 +289,7 @@ write('ha', 'history', hist)
 
 # ------------------------------------------------------------------ Export Invoice
 fy = ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-write('invoice', 'facts', {'data': {
+invoice = {'data': {
     'period': {'from': '2026-04-01', 'to': '2026-12-01'}, 'comparisonPeriod': None, 'currency': 'INR', 'generatedAt': NOW.isoformat(),
     'sourceRevision': '2026-11-30T18:00:00+00:00', 'completeness': {'state': 'SOURCE_MODEL_LOADED', 'blockers': [], 'source': 'get_dashboard_analytics'},
     'facts': {
@@ -305,7 +305,17 @@ write('invoice', 'facts', {'data': {
             {'id': 'i3', 'invoiceNumber': 'EI/26-27/0069', 'type': 'TAX_INVOICE', 'status': 'verified', 'paymentStatus': 'paid', 'buyerName': 'Shree Exports', 'total': 52000, 'date': '2026-11-21'},
         ],
     },
-    'comparison': None}})
+    'comparison': None}}
+write('invoice', 'facts', invoice)
+invoice['data']['facts']['aging'] = [
+    {'bucket': 'CURRENT', 'count': 2, 'amount': 106000},
+    {'bucket': '1-30', 'count': 1, 'amount': 80000},
+    {'bucket': '31-60', 'count': 2, 'amount': 94000},
+    {'bucket': '61-90', 'count': 1, 'amount': 30000},
+    {'bucket': '90+', 'count': 1, 'amount': 11500},
+]
+invoice['data']['facts']['receivables'] = {'outstandingTotal': 321500, 'outstandingCount': 7, 'overdueTotal': 215500, 'overdueCount': 5}
+write('invoice', 'facts-current', invoice)
 write('invoice', 'facts-empty', {'data': {
     'period': {'from': '2026-04-01', 'to': '2026-12-01'}, 'comparisonPeriod': None, 'currency': 'INR', 'generatedAt': NOW.isoformat(), 'sourceRevision': None,
     'completeness': {'state': 'SOURCE_MODEL_LOADED', 'blockers': [], 'source': 'get_dashboard_analytics'},

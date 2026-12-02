@@ -23,6 +23,8 @@ public sealed class TrackItTests
         Assert.Equal(11, view.Months.Count);
         Assert.True(view.Months[^1].Partial);
         Assert.Equal("2026-11", view.LastMonth!.Period);
+        Assert.Equal(54200m, view.LastMonth.Pnl);
+        Assert.Equal(2.52m, decimal.Round(view.LastMonth.Pct!.Value, 2));
         Assert.All(handler.Requests, r => Assert.Equal(HttpMethod.Get, r.Method));
     }
 

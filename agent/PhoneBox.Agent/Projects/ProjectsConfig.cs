@@ -13,6 +13,8 @@ public sealed class ProjectConnection
     public string? KeyEnds { get; set; }
 }
 
+internal sealed record ProjectTestInput(string? Url, string? Key);
+
 /// <summary>The project pages' connections (Settings › Projects). Home Assistant keeps its own section.</summary>
 public sealed class ProjectsConfig
 {
@@ -67,11 +69,33 @@ public sealed class ProjectsConfig
         foreach (var ((_, next), (_, old)) in p.All().Zip(stored.All()))
         {
             if (next is null || next.Key is not null || old.Key is null) continue;
-            if (!string.Equals(Trimmed(next.Url), Trimmed(old.Url), StringComparison.OrdinalIgnoreCase)) continue;
+            if (!SameAddress(next.Url, old.Url)) continue;
             next.Key = old.Key;
             kept = true;
         }
         return kept;
+    }
+
+    internal static ProjectConnection ForTest(ProjectConnection stored, ProjectTestInput proposed)
+    {
+        var url = Trimmed(proposed.Url ?? stored.Url);
+        return new()
+        {
+            Url = url,
+            Key = proposed.Key?.Trim() ?? (SameAddress(url, stored.Url) ? stored.Key : null),
+        };
+    }
+
+    private static bool SameAddress(string? a, string? b)
+    {
+        a = Trimmed(a);
+        b = Trimmed(b);
+        if (string.Equals(a, b, StringComparison.Ordinal)) return true;
+        return Uri.TryCreate(a, UriKind.Absolute, out var first) &&
+            Uri.TryCreate(b, UriKind.Absolute, out var second) &&
+            string.Equals(first.GetLeftPart(UriPartial.Authority), second.GetLeftPart(UriPartial.Authority), StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(first.PathAndQuery, second.PathAndQuery, StringComparison.Ordinal) &&
+            string.Equals(first.Fragment, second.Fragment, StringComparison.Ordinal);
     }
 
     private static string? Trimmed(string? url) => string.IsNullOrWhiteSpace(url) ? null : url.Trim().TrimEnd('/');

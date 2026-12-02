@@ -81,8 +81,9 @@ warns 14 days before.
   `stateTypes=backlog,unstarted`. The active cycle comes from `/cycles?status=planned` (status `active`), with
   `progress {completed, canceled, total}`. `/me` answers `{ authenticated, user { id, name } }`.
 - Track-IT's per-holding `todaysChange` is the position's change in ₹ today.
-- Export Invoice's ageing has three buckets, 0–30, 31–60 and 60+ days, so the Ageing bar shows those three and
-  "overdue" means older than 30 days. There is no due-date ageing in its API.
+- Current Export Invoice facts include due-date ageing and a `receivables` summary. The panel uses the five
+  due-date buckets and the reported overdue total. It also supports the older three-bucket report and labels
+  its older balance as "Over 30 days".
 - Cadence's read tools return `structuredContent { ok, data, summary }`. None of the four reports a waiting review,
   so the Today card does not show one.
 
@@ -135,7 +136,7 @@ Sizes are landscape cells on the 12 × 6 grid; every template also carries an up
 | | `ha-attention` | Updates, low batteries, unavailable devices, last backup | 4 × 4 |
 | Export Invoice (#e24d8b, hidden) | `ei-month` | The month's total and change on last month; FY so far | 4 × 3 |
 | | `ei-receivables` | Outstanding and overdue, amount and count | 4 × 3 |
-| | `ei-ageing` | 0–30, 31–60 and 60+ days as one share bar | 4 × 3 |
+| | `ei-ageing` | Due-date ageing or invoice-age buckets as one share bar | 4 × 3 |
 | | `ei-year` | Invoiced each month since April, GST and export stacked | 6 × 3 |
 | | `ei-recent` | Number, customer (shortened), amount, paid state | 6 × 3 |
 

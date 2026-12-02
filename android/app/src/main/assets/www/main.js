@@ -20,6 +20,8 @@ import './widgets/spectrum.js';
 import './widgets/steam-library.js';
 import './widgets/lyrics.js';
 import './widgets/prayer-times.js';
+import './widgets/projects.js';
+import { pollProjects, reveal as projectAmounts } from './widgets/projects-kit.js';
 
 // PhoneBox desk panel. Pages are grids of widgets, designed in the agent's settings page.
 // A phone is 12 × 6. A tablet keeps the 12 columns and adds rows, so the page holds more widgets.
@@ -1818,7 +1820,15 @@ export function handleEvent(e) {
 export const WIDGET_ICONS = { camera: '📹', dictate: '🎙️', spectrum: '📶', 'app-console': '🎛️', discord: '💬', 'discord-bar': '🔊', steam: '👥', 'steam-activity': '🔔', rules: '⚡', chargecare: '🔋', nextup: '⏭️', moon: '🌙', wordclock: '🔤', clock: '🕒', weather: '⛅', forecast: '🌦️', media: '🎵', lyrics: '🎤', stat: '📈', gauge: '⏲️', chart: '📊', meters: '💾', gpu: '🎮', quotas: '✳️', sessions: '🤖', 'llama-swap': '🦙',
   github: '🐙', processes: '⚙️', shortcuts: '🎛️', button: '🔘', worldclock: '🌍', calendar: '📅', pomodoro: '🍅', focushistory: '📈', countdown: '⏳', note: '📝', command: '💻',
   push: '📡', mqtt: '🛰️', inbox: '📬', label: '🔤', analog: '🕰️', progress: '📆', stopwatch: '⏱️', timer: '⏲️', counter: '🔢', breathe: '🫁', quote: '💬',
-  checklist: '✅', battery: '🔋', topprocs: '🔥', quotaring: '🎯', volume: '🔊', sun: '🌅', air: '🍃', 'prayer-times': '🕌', hackernews: '📰', hadash: '🏡', feeds: '🗞️', photos: '🖼️', exchange: '💱', crypto: '🪙', image: '🖼️', pcswitch: '🖥️', pagebuttons: '🧭', 'plex-queue': '🎛️', 'plex-playlists': '🎶' };
+  checklist: '✅', battery: '🔋', topprocs: '🔥', quotaring: '🎯', volume: '🔊', sun: '🌅', air: '🍃', 'prayer-times': '🕌', hackernews: '📰', hadash: '🏡', feeds: '🗞️', photos: '🖼️', exchange: '💱', crypto: '🪙', image: '🖼️', pcswitch: '🖥️', pagebuttons: '🧭', 'plex-queue': '🎛️', 'plex-playlists': '🎶',
+  'tk-today': '📈', 'tk-returns': '📈', 'tk-movers': '📈', 'tk-monthly': '📈', 'tk-holdings': '📈',
+  'tk-spend': '🪙', 'tk-categories': '🪙', 'tk-recent': '🪙', 'tk-balance': '🪙', 'tk-months': '🪙',
+  'ad-autopilot': '🤖', 'ad-waiting': '🤖', 'ad-running': '🤖', 'ad-queue': '🤖', 'ad-shipped': '🤖',
+  'ad-subs': '🤖', 'cd-top3': '☀️', 'cd-today': '☀️', 'cd-week': '☀️', 'cd-plate': '☀️',
+  'cd-goals': '☀️', 'cd-scorecard': '☀️', 'ip-counts': '📋', 'ip-today': '📋', 'ip-cycle': '📋',
+  'ip-inbox': '📋', 'ip-projects': '📋', 'ip-initiatives': '📋', 'ha-people': '🏠', 'ha-climate': '🏠',
+  'ha-media': '🏠', 'ha-attention': '🏠', 'ei-month': '🧾', 'ei-receivables': '🧾', 'ei-ageing': '🧾',
+  'ei-year': '🧾', 'ei-recent': '🧾' };
 
 // ================================================================= pages
 export const pager = $('pager');
@@ -2187,6 +2197,7 @@ export function reflowPage(pi) {
 export function updateDots() {
   $('dots').querySelectorAll('i').forEach((d, i) => d.classList.toggle('on', i === curPage));
   $('dots').querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('on', i === curPage));
+  document.body.dataset.proj = pager.children[curPage]?.querySelector('[data-proj]')?.dataset.proj || '';
 }
 
 export let snapTimer = 0;
@@ -2998,6 +3009,7 @@ export function setNight(on) {
   if (on === nightOn) return;
   nightOn = on;
   document.body.classList.toggle('night', on);
+  if (on) projectAmounts.hide();
   applyBrightness(true);
 }
 
@@ -3480,11 +3492,11 @@ export const idle = () => appPaused || document.hidden;
 window.onAppPause = (paused) => {
   const was = idle();
   appPaused = !!paused;
-  if (appPaused) clearActiveInput();
+  if (appPaused) { clearActiveInput(); projectAmounts.hide(); }
   if (was && !idle()) wokeUp();
 };
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) clearActiveInput();
+  if (document.hidden) { clearActiveInput(); projectAmounts.hide(); }
   else if (!appPaused) wokeUp();
 });
 // what the paused panel skipped is fetched at once, not at the next interval
@@ -3548,6 +3560,7 @@ setInterval(() => { if (online && !idle() && anyNeeds('work') && !streaming()) l
 setInterval(() => { if (idle()) return; if (online && pageOf('procs')) loadProcs(); if (online && sheet) loadSheet(); }, 2000);
 setInterval(() => { if (online && !idle()) loadConfig(); }, 60_000);
 setInterval(watchMedia, 5000);
+setInterval(pollProjects, 2000);
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && lastHour12 !== null && hour12() !== lastHour12) {
     buildLayout();

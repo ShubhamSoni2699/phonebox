@@ -27,7 +27,16 @@
     ['screenoff', 'Screen Off', '🌙', '#8b5cf6'], ['lock', 'Lock', '🔒', '#ef4444'], ['settings', 'Settings', '⚙️', '#94a3b8'],
   ].map(([id, label, icon, color]) => ({ id, label, icon, color, cmd: id === 'mute' ? 'builtin:mute' : 'demo', args: null, toggle: false }));
   const PAGES = ['home', 'dashboard', 'ai', 'work', 'system', 'procs', 'deck', 'music', 'status', 'ambient', 'world', 'daily', 'markets', 'feeds', 'focus', 'calm', 'clock', 'automation', 'planner', 'nightstand', 'weekend', 'focuswork',
-    'codexbar', 'devops', 'audio-deck', 'stream-deck', 'meeting-deck', 'development-deck', 'music-deck', 'system-deck'];
+    'codexbar', 'devops', 'audio-deck', 'stream-deck', 'meeting-deck', 'development-deck', 'music-deck', 'system-deck',
+    'trackit-stocks', 'trackit-cash', 'aidev', 'cadence', 'itsaplan', 'home-assistant', 'export-invoice'];
+
+  const PROJECT_HA_PICKS = {
+    'ha-people': ['person.asha', 'person.ravi'],
+    'ha-climate': ['sensor.office_temperature', 'sensor.office_humidity', 'sensor.outdoor_temperature'],
+    'ha-media': ['media_player.living_room'],
+    'Lights and switches': ['light.desk', 'light.ceiling', 'switch.coffee'],
+    Sensors: ['binary_sensor.front_door', 'sensor.window_battery'],
+  };
 
   let catalog = null;
   async function loadCatalog() {
@@ -79,10 +88,11 @@
       opencode: { phoneApprovals: false, sessions: false, timeoutSec: 90, onlyWhenAway: false, alwaysCountdownSec: 10, watchWsl: false, shareSessionTitles: false },
       pages: PAGES.filter((id) => byId[id]).map((id) => {
         const t = byId[id], seen = {};
-        return { appearance: null, id, title: t.title, icon: t.icon, enabled: true, idleSec: null, widgets: t.widgets.map((w) => {
+        return { appearance: null, id, title: t.title, icon: t.icon, enabled: t.enabled !== false, upright: t.upright, idleSec: null, widgets: t.widgets.map((w) => {
           const n = (seen[w.type] = (seen[w.type] || 0) + 1);
           const control = w.type === 'docker' || /^obs(-|$)/.test(w.type) ? { control: true } : {};
-          return { ...w, id: n === 1 ? w.type : `${w.type}-${n}`, options: { ...(w.options || {}), ...control } };
+          const items = id === 'home-assistant' ? PROJECT_HA_PICKS[w.type] || PROJECT_HA_PICKS[w.options?.title] : null;
+          return { ...w, id: n === 1 ? w.type : `${w.type}-${n}`, options: { ...(w.options || {}), ...control, ...(items ? { items: items.map((id) => ({ id, control: false })) } : {}) } };
         }) };
       }),
       shortcuts: SHORTCUTS,
@@ -96,6 +106,8 @@
       charge: { enabled: true, min: 50, max: 80, method: 'ha', entity: 'switch.phone_charger', onShortcut: null, offShortcut: null },
       phones: [], calendars: [],
       homeAssistant: { url: null, token: null },
+      projects: { trackIt: { url: 'https://track-it-3-0.vercel.app/api/v1' }, aiDev: {}, cadence: {}, itsAPlan: {},
+        invoice: { url: 'https://api.exportinvoice.in' } },
       obs: { enabled: true, url: 'ws://127.0.0.1:4455', password: null },
     };
     c = JSON.parse(JSON.stringify(c, (_, v) => v === null ? undefined : v)); // the agent leaves unset (null) settings out
@@ -362,6 +374,10 @@
     'switch.coffee': { name: 'Coffee machine', state: 'off' }, 'sensor.office_temperature': { name: 'Office', state: '21.4', unit: '°C', deviceClass: 'temperature' },
     'sensor.office_humidity': { name: 'Humidity', state: '43', unit: '%', deviceClass: 'humidity' }, 'binary_sensor.front_door': { name: 'Front door', state: 'off', deviceClass: 'door' },
     'lock.front_door': { name: 'Door lock', state: 'locked' }, 'scene.movie': { name: 'Movie night', state: 'scening' },
+    'person.asha': { name: 'Asha', state: 'home' }, 'person.ravi': { name: 'Ravi', state: 'not_home' },
+    'sensor.outdoor_temperature': { name: 'Outside', state: '25.8', unit: '°C', deviceClass: 'temperature' },
+    'sensor.window_battery': { name: 'Window sensor', state: '12', unit: '%', deviceClass: 'battery' },
+    'media_player.living_room': { name: 'Living room', state: 'playing', media: { title: 'Night Drive', artist: 'Sam Rivera', volume: 0.28 } },
   };
   function haStates(ids) {
     const list = (ids.length ? ids : Object.keys(ha)).filter((id) => ha[id]).map((id) => ({ id, unit: null, deviceClass: null, icon: null, changed: now() - 6e5, ...ha[id] }));
@@ -372,6 +388,138 @@
     if (!e) return;
     if (id.startsWith('lock.')) e.state = e.state === 'locked' ? 'unlocked' : 'locked';
     else if (/^(light|switch)\./.test(id)) e.state = e.state === 'on' ? 'off' : 'on';
+  }
+
+  const projectMode = new URLSearchParams(location.search).get('sample');
+  const projectDay = (offset) => new Date(Date.UTC(2026, 11, 1 + offset)).toISOString().slice(0, 10);
+  const projectMonths = Array.from({ length: 12 }, (_, i) => new Date(Date.UTC(2026, i, 1)).toISOString().slice(0, 7));
+  const holdings = [
+    { ticker: 'TATAMOTORS', value: 261000, dayPct: 3.42, dayPnl: 6120, totalPct: 34.2 },
+    { ticker: 'BEL', value: 137000, dayPct: 2.65, dayPnl: 2980, totalPct: 58.1 },
+    { ticker: 'INFY', value: 218000, dayPct: -2.11, dayPnl: -3280, totalPct: -6.3 },
+    { ticker: 'HDFCBANK', value: 296000, dayPct: 1.86, dayPnl: 4410, totalPct: 21.8 },
+    { ticker: 'RELIANCE', value: 342000, dayPct: -.84, dayPnl: -1610, totalPct: 12.4 },
+    { ticker: 'ITC', value: 194000, dayPct: 1.12, dayPnl: 1940, totalPct: 9.7 },
+  ];
+  const returns = [-1.8, 2.4, -4.2, 5.6, 1.2, -.6, 2.9, -2.3, 4.1, -1.1, 2.1].map((pct, i) =>
+    ({ period: projectMonths[i + 1], pct, pnl: Math.round(pct * 20000), partial: i === 10 }));
+  const agenda = (entries) => Array.from({ length: 7 }, (_, i) => ({
+    date: projectDay(i), todos: entries[i]?.todos || [], due: entries[i]?.due || [],
+  }));
+  const PROJECT_SAMPLES = {
+    'trackit-stocks': {
+      value: 2237000, invested: 1785000, todayPnl: 20390, todayPct: .92, xirrPct: 18.4, totalPnl: 452000,
+      totalPct: 25.3, lastMonth: returns[9], months: returns, marketOpen: true, asOfDate: projectDay(0),
+      line: [179, 184, 181, 189, 182, 196, 201, 203, 210, 206, 219.5, 223.7].map((v, i) =>
+        ({ period: projectMonths[i], value: v * 10000 })),
+      movers: holdings, biggest: holdings.slice().sort((a, b) => b.value - a.value).slice(0, 5),
+    },
+    'trackit-cash': {
+      today: 1240, week: 14960, month: 114780, categoryTotal: 114780,
+      days: [1980, 2860, 1640, 3420, 1560, 2260, 1240].map((spent, i) => ({ date: projectDay(i - 6), spent })),
+      categories: [['Rent', 38000, 33], ['Groceries', 17860, 16], ['EMI', 14800, 13], ['Dining out', 9920, 9],
+        ['Fuel and travel', 7320, 6], ['Utilities', 5630, 5], ['Everything else', 21250, 18]].map(([name, total, pct]) => ({ name, total, pct })),
+      categoriesThisMonth: [{ name: 'Groceries', total: 1240, pct: 100 }],
+      recent: [['Groceries', 1240, 'expense', '••4821'], ['Fuel', 2000, 'expense', '••0937'], ['Dining out', 860, 'expense', '••4821'],
+        ['Salary', 184000, 'income', '••4821'], ['Electricity', 2340, 'expense', '••4821'], ['Shopping', 3120, 'expense', '••0937']]
+        .map(([category, amount, kind, account], i) => ({ date: projectDay(-Math.ceil(i / 2)), category, amount, kind, account })),
+      balance: 632000, accounts: [{ name: 'Savings', last4: '4821', balance: 410000 }, { name: 'Current', last4: '0937', balance: 186000 },
+        { name: 'Wallet', last4: null, balance: 36000 }],
+      months: [121, 136, 109, 127, 148, 113].map((expense, i) =>
+        ({ period: projectMonths[5 + i], income: (i === 3 ? 210 : 184) * 1000, expense: expense * 1000 })),
+      savingPct: 38.6,
+    },
+    aidev: {
+      projects: [{ project: 'phonebox', mode: 'running', now: 'Studio cards' }, { project: 'cadence', mode: 'running', now: 'Agenda rollover' },
+        { project: 'export-invoice', mode: 'paused' }, { project: 'track-it', mode: 'draining', now: 'Holdings cache' }],
+      waiting: [{ project: 'phonebox', title: 'Should Export Invoice start disabled?', overdue: true },
+        { project: 'cadence', title: 'Carry unfinished todos into today?', dueAt: now() + 6e5, overdue: false }],
+      running: [{ project: 'track-it', role: 'Builder', task: 'Track-IT ETag cache', account: 'claude-01', startedAt: now() - 84e4 },
+        { project: 'cadence', role: 'Reviewer', task: 'Agenda rollover', account: 'codex-02', startedAt: now() - 18e4 }],
+      slots: 3, queue: { ready: 4, blocked: 1, doneToday: 3, next: ['Spending categories', 'Monthly report export'] },
+      shipped: [{ project: 'track-it', task: 'Holdings sort by day change', commit: '9f3c2a1', at: now() - 66e4 }],
+      accounts: [{ label: 'Claude Max', fiveHourPct: 62, weekPct: 41, fiveHourResetAt: now() + 32e5, weekResetAt: now() + 86e6 },
+        { label: 'Codex Pro', fiveHourPct: 92, fiveHourResetAt: now() + 16e5, weekPct: null }, { label: 'Gemini', runs24h: 6 }],
+    },
+    cadence: {
+      top3: [{ title: 'Fix invoice footer', done: true, source: "It's a Plan" }, { title: 'Review monthly returns', source: 'Track-IT' },
+        { title: 'Call the accountant', source: 'Cadence' }],
+      today: { done: 3, total: 8, checkinDone: false, streak: 5 },
+      week: agenda([{ todos: ['Book train tickets'], due: ['APP-338'] }, { todos: ['Dentist'] }, { due: ['Cycle ends'] }, {}, { todos: ['Weekly review'] }]),
+      plate: [{ title: 'Pay the electricity bill', bucket: 'must' }, { title: 'Finish the agenda view', bucket: 'doing' },
+        { title: 'Book the car service', bucket: 'leftover', moved: 4 }],
+      goals: [{ title: 'Read six books', horizon: 'Quarter', progress: .33, pace: 'behind', paceTarget: .68 },
+        { title: 'Ship Studio', horizon: 'Month', progress: .72, pace: 'ahead', paceTarget: .50 }],
+      scorecard: [6.8, 7.1, 6.5, 7.4, 7.9, 7.2, 7.6, 7.4].map((average, i) => ({ week: 'W' + (42 + i), average })),
+    },
+    itsaplan: {
+      counts: { late: 2, today: 3, urgent: 1, inProgress: 4, next7: 7 },
+      today: [{ key: 'APP-212', title: 'Fix invoice PDF footer', priority: 3, bucket: 'late', due: projectDay(-2) },
+        { key: 'TRK-90', title: 'Renew the API key', priority: 4, bucket: 'today', due: projectDay(0) },
+        { key: 'APP-338', title: 'Finish the Cadence reader', priority: 2, bucket: 'doing', due: projectDay(2) }],
+      cycle: { name: 'Cycle 14', daysLeft: 4, completed: 7, total: 12 },
+      unread: 2, inbox: [{ kind: 'mention', text: 'Asha mentioned you on APP-212', at: now() - 720000, unread: true },
+        { kind: 'comment', text: 'Ravi commented on APP-338', at: now() - 36e5, unread: true }],
+      projects: [{ key: 'APP', name: 'Export Invoice', open: 12, late: 1 }, { key: 'TRK', name: 'Track-IT', open: 9, late: 1 }],
+      initiatives: [{ name: 'GST e-invoicing', due: projectDay(9), health: 'at-risk', progress: 60 }],
+    },
+    ha: {
+      climate: ['sensor.office_temperature', 'sensor.office_humidity', 'sensor.outdoor_temperature'].map((entity, i) =>
+        ({ entity, hourly: Array.from({ length: 24 }, (_, hour) => [22, 44, 25][i] + Math.sin(hour / 4) * (i + 1)) })),
+      attention: { updates: ['Home Assistant Core'], lowBattery: [{ name: 'Window sensor', pct: 12 }], unavailable: 1,
+        unavailableNames: ['Porch light'], lastBackupAt: now() - 22 * 36e5 },
+    },
+    invoice: {
+      monthTotal: 842000, fyTotal: 4185000, monthChangePct: 12.5, outstanding: 321500, outstandingCount: 7, overdue: 215500,
+      overdueCount: 5, overdueBasis: 'due', currency: 'INR',
+      ageing: [['CURRENT', 2, 106000], ['1-30', 1, 80000], ['31-60', 2, 94000], ['61-90', 1, 30000], ['90+', 1, 11500]]
+        .map(([bucket, count, amount]) => ({ bucket, count, amount })),
+      year: [360, 390, 430, 490, 470, 560, 520, 630, 842].map((total, i) =>
+        ({ period: projectMonths[i + 3], gst: total * 425, export: total * 575 })),
+      recent: [['0071', 'Nordlicht Trading', 84000, 'unpaid'], ['0070', 'Kiran Traders', 36500, 'part'], ['0069', 'Shree Exports', 52000, 'paid']]
+        .map(([number, customer, amount, paid], i) => ({ number, customer, amount, paid, date: projectDay(-i - 1) })),
+    },
+  };
+  const PROJECT_EMPTY = {
+    'trackit-stocks': { invested: 0, value: 0, months: [], movers: [], biggest: [] },
+    'trackit-cash': { days: [], categories: [], categoriesThisMonth: [], recent: [], accounts: [], months: [] },
+    aidev: { projects: [], waiting: [], running: [], queue: {}, shipped: [], accounts: [] },
+    cadence: { top3: [], today: {}, week: agenda([]), plate: [], goals: [], scorecard: [] },
+    itsaplan: { counts: {}, today: [], cycle: null, unread: 0, inbox: [], projects: [], initiatives: [] },
+    ha: { climate: [], attention: { updates: [], lowBattery: [], unavailable: 0, unavailableNames: [], lastBackupAt: null } },
+    invoice: { fyTotal: 0, outstanding: 0, outstandingCount: 0, ageing: [], year: [], recent: [] },
+  };
+
+  function demoProject(id) {
+    if (!Object.prototype.hasOwnProperty.call(PROJECT_SAMPLES, id)) return { id, state: 'off' };
+    if (projectMode === 'refused') return { id, state: 'refused', note: 'The service refused the key', data: null };
+    if (projectMode === 'stale') return { id, state: 'unreachable', at: now() - 4 * 60000, data: PROJECT_SAMPLES[id] };
+    return { id, state: 'ok', at: now(), data: projectMode === 'empty' ? PROJECT_EMPTY[id] : PROJECT_SAMPLES[id] };
+  }
+
+  const projectKeys = { trackit: 'trackIt', aidev: 'aiDev', cadence: 'cadence', itsaplan: 'itsAPlan', invoice: 'invoice' };
+  const address = (url) => {
+    try { return new URL(url).href.replace(/\/+$/, ''); }
+    catch (_) { return String(url || '').trim().replace(/\/+$/, ''); }
+  };
+
+  function demoProjectSettings(config, saved) {
+    for (const name of Object.values(projectKeys)) {
+      const current = config.projects?.[name];
+      if (!current) continue;
+      const previous = saved?.projects?.[name];
+      if (typeof current.key === 'string') {
+        const key = current.key.trim();
+        current.keySet = !!key;
+        current.keyHint = key ? '…' + (key.length > 4 ? key.slice(-4) : '') : null;
+      } else if (previous) {
+        const same = address(current.url) === address(previous.url);
+        current.keySet = same && previous.keySet === true;
+        current.keyHint = current.keySet ? previous.keyHint : null;
+      }
+      delete current.key;
+    }
+    return config;
   }
 
   // made-up containers; start / stop / restart change them
@@ -1058,7 +1206,12 @@
     if (path === '/api/ha/entities') return json({ configured: true, error: null, entities: Object.keys(ha).sort().map((id) => ({ id, name: ha[id].name, switchable: /^(light|switch|lock|scene)\./.test(id) })) });
     if (path === '/api/ha/dashboards') return json({ configured: true, error: null, phoneUrl: (await config()).homeAssistant?.url || 'http://192.168.1.10:8123', views: [
       { path: 'lovelace/0', name: 'Overview › Home' }, { path: 'desk-panel/home', name: 'Desk panel › Home' }, { path: 'desk-panel/climate', name: 'Desk panel › Climate' }] });
-    if (path === '/api/ha/states') return json(haStates((q.get('ids') || '').split(',').filter(Boolean)));
+    if (path === '/api/ha/states') {
+      if (projectMode === 'empty') return json({ configured: true, error: null, entities: [] });
+      if (projectMode === 'refused') return json({ configured: true, error: 'The service refused the key', entities: [] });
+      return json(haStates((q.get('ids') || '').split(',').filter(Boolean)));
+    }
+    if (method === 'GET' && /^\/api\/projects\/[^/]+$/.test(path)) return json(demoProject(path.split('/')[3]));
     if (path.startsWith('/api/ha/toggle/') && method === 'POST') { haToggle(decodeURIComponent(path.slice(15))); return json({ ok: true }); }
     if (path.startsWith('/api/docker/') && method === 'POST') {
       const [, , , id, action] = path.split('/');
@@ -1144,6 +1297,17 @@
     if (path === '/api/refresh' && method === 'POST') return json(emit('refresh'));
     // settings page
     if (path === '/api/catalog') return json(await loadCatalog());
+    const projectTest = /^\/api\/settings\/projects\/([^/]+)\/test$/.exec(path);
+    if (method === 'POST' && projectTest) {
+      const id = projectTest[1], key = projectKeys[id];
+      if (!Object.prototype.hasOwnProperty.call(projectKeys, id)) return json({ error: 'Unknown project' }, 404);
+      const proposed = parse(body) || {};
+      const saved = demoProjectSettings(await config()).projects?.[key] || {};
+      const url = proposed.url ?? saved.url;
+      const keySet = typeof proposed.key === 'string' ? !!proposed.key.trim() : address(url) === address(saved.url) && saved.keySet;
+      if (!url || !keySet) return json({ ok: false, note: 'Enter an address and key.' });
+      return json({ ok: true, note: 'Connected', ...(id === 'trackit' ? { keyEnds: '2027-11-30', scopes: ['stocks', 'cash'] } : {}) });
+    }
     if (path === '/api/settings') {
       if (method === 'PUT') {
         // a save over settings that changed since this page loaded them is refused, as by the agent (X-Config-Version)
@@ -1153,11 +1317,11 @@
         if (!c || typeof c !== 'object') return json({ error: 'the settings are not valid JSON' }, 400);
         (c.pages || []).forEach((p, i) => { p.id ||= `page-${i + 1}`; p.title ||= 'Page'; const seen = {}; (p.widgets || []).forEach((w) => { if (!w.id) { const n = (seen[w.type] = (seen[w.type] || 0) + 1); w.id = `${w.type}-${Date.now() % 100000}-${n}`; } }); });
         (c.shortcuts || []).forEach((s, i) => { s.id ||= `shortcut-${i + 1}`; });
-        store.set('pb-demo-config', c);
+        store.set('pb-demo-config', demoProjectSettings(c, demoProjectSettings(await config())));
         store.set('pb-demo-version', cfgVersion() + 1);
         return json({ version: cfgVersion() });
       }
-      return json(await config(), 200, { 'X-Config-Version': String(cfgVersion()) });
+      return json(demoProjectSettings(await config()), 200, { 'X-Config-Version': String(cfgVersion()) });
     }
     if (path === '/api/info') return json({ version: VERSION, os: 'windows', sensors: { lhm: 'connected' }, configPath: 'browser storage (demo)', logPath: '—', adb: 'demo', connected: true, devices: ['DEMO0001'], appMissing: [], usbProblem: null, webviewProblem: null });
     // Pairing over Wi-Fi: a placeholder pattern instead of real QR codes (the demo has no agent to pair with)

@@ -33,6 +33,13 @@
 - Number formatting at the edges: 0, 99,999 → 1 lakh, 99.99 L → 1 crore, negatives, null. Test: Task 11 (`inr` cases).
 - An account with nothing in it (no holdings, no spending in 30 days, no decisions, no issues): every card shows its empty line, never blank or `NaN`. Test: each page task renders its `empty` sample.
 
+## Implementation notes
+
+- The hub tracks each source’s address and key. A change clears that source’s snapshot and retry state. Unrelated settings saves preserve the refresh interval and `Retry-After`. Hub fixtures use a catalogued widget and a second enabled page to exercise the normal config loader.
+- Cadence accepts the empty MCP notification acknowledgement and keeps the negotiated session and protocol headers. The four allowed tools do not report a waiting review. It’s a Plan reads started and unstarted issues separately. Its notification and initiative responses use paged objects, and the initiatives route uses the project ref.
+- The new Home Assistant widget types participate in the state read list. The existing `ha` type authorizes switching. Export Invoice uses the receivables summary and five due-date buckets when present, with a three-bucket invoice-age fallback.
+- The panel uses Studio’s `.amt` and `st-hd` components. It retains the last view on agent disconnect and stops polling on the night screen. Both page creation paths preserve upright placement and the Invoice template’s disabled default. The Playwright page coverage lives in `tools/ui-tests/projects.spec.js`.
+
 ---
 
 ### Task 1: Toolchain, keys and fixtures
@@ -622,7 +629,7 @@ Settings block, per connection (Track-IT, AI dev platform, Cadence, It's a Plan,
 This task is run with the owner; each step's result goes in the task report.
 
 - [ ] **Step 1: Build and install on the laptop** (`shubham-soni`): `./scripts/build.sh linux-x64` (or `dotnet run --project agent/PhoneBox.Agent -f net10.0 -- --config <test config> --port 18765` first, per docs/DEVELOPMENT.md "Isolated agent runs"). Enter the keys from Task 1 Step 3 in Settings › Projects; every Test connection says Connected. Set Display › Theme Studio and Appearance › Studio.
-- [ ] **Step 2: Live check per source.** `curl -s http://127.0.0.1:<port>/api/projects/<id>` for each id with its page on screen: `state` is `ok`. Compare Track-IT's monthly returns for two past months with Track-IT's own screens; if they differ, fix `MonthlyReturns` with a test pinning the real numbers.
+- [ ] **Step 2: Live check per source.** With each page on screen, check `GET /api/projects/<id>` on the isolated agent for `state: ok`. Temporarily enable Export Invoice for this check and turn it off again afterward. Compare Track-IT's monthly returns for two past months with Track-IT’s own screens. If they differ, fix `MonthlyReturns` with a test pinning the real numbers.
 - [ ] **Step 3: Replace the hand-written fixtures** whose live answers differ in shape with scrubbed live captures (invented names and amounts, same shape); `dotnet test` passes.
 - [ ] **Step 4: Phones.** OnePlus 15R and OnePlus Pad 4 over Wi-Fi and over Tailscale: all six visible pages render in both orientations; swiping stays smooth (Chrome remote inspector performance trace, no long frames above 50 ms on a swipe).
 - [ ] **Step 5: Overnight soak.** Leave a project page on screen; the laptop sleeps overnight; in the morning cards show "as of" times, then recover within one interval of the laptop waking, with no reload. Track-IT's `/me`-reported usage stays near 600 calls for the day.

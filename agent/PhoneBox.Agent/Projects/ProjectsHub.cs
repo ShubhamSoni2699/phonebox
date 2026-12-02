@@ -45,7 +45,7 @@ public sealed class ProjectsHub(ConfigStore config, IEnumerable<IProjectReader> 
         public DateTimeOffset RetryAt = DateTimeOffset.MinValue;
         public DateTimeOffset? LastAttempt;
         public TimeSpan Backoff = TimeSpan.Zero;
-        public bool Reading;
+        public Task? ActiveRead;
     }
 
     private readonly Dictionary<string, IProjectReader> _readers = readers.ToDictionary(r => r.Id);
@@ -98,12 +98,12 @@ public sealed class ProjectsHub(ConfigStore config, IEnumerable<IProjectReader> 
             foreach (var (id, reader) in _readers)
             {
                 var e = _entries[id];
-                if (e.Reading || now >= e.WantedUntil) continue;
+                if (e.ActiveRead is { IsCompleted: false } || now >= e.WantedUntil) continue;
                 if (!UpdateConnection(e, reader, cfg) || !OnPage(cfg, reader)) continue;
                 if (now < e.RetryAt || (e.Failure is null && e.LastAttempt is { } last && now - last < reader.Interval(now))) continue;
-                e.Reading = true;
                 e.LastAttempt = now;
-                started.Add(ReadOne(reader, e, cfg, ct));
+                e.ActiveRead = ReadOne(reader, e, cfg, ct);
+                started.Add(e.ActiveRead);
             }
         }
         return Task.WhenAll(started);
@@ -115,7 +115,7 @@ public sealed class ProjectsHub(ConfigStore config, IEnumerable<IProjectReader> 
         object? data = null;
         ProjectFailure? failure = null;
         try { data = await reader.ReadAsync(cfg, ct); }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested) { lock (_lock) e.Reading = false; return; }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
         catch (ProjectFailure f) { failure = f; }
         catch (Exception ex)
         {
@@ -125,7 +125,6 @@ public sealed class ProjectsHub(ConfigStore config, IEnumerable<IProjectReader> 
         var now = time.GetUtcNow();
         lock (_lock)
         {
-            e.Reading = false;
             UpdateConnection(e, reader, config.Get());
             if (e.Connection != connection) return;
             if (failure is null)
@@ -151,11 +150,21 @@ public sealed class ProjectsHub(ConfigStore config, IEnumerable<IProjectReader> 
 
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
-        while (!ct.IsCancellationRequested)
+        try
         {
-            // reads run on their own; a slow service does not hold up the others' next tick
-            _ = TickAsync(ct);
-            await Wake.Delay(TimeSpan.FromSeconds(1), ct);
+            while (!ct.IsCancellationRequested)
+            {
+                // A slow connection must not hold up the other readers' next tick.
+                _ = TickAsync(ct);
+                await Wake.Delay(TimeSpan.FromSeconds(1), ct);
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+        finally
+        {
+            Task[] running;
+            lock (_lock) running = _entries.Values.Select(e => e.ActiveRead).OfType<Task>().ToArray();
+            await Task.WhenAll(running);
         }
     }
 }

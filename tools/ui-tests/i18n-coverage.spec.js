@@ -109,6 +109,8 @@ test('the settings page shows no English left in Vietnamese, with every section 
     'Windows Terminal', 'File Explorer (args: folder)', 'Task Manager', 'AppID', 'PowerShell',
     'JSON', 'HTTPS', 'USB', 'Wi-Fi', 'MIDI', 'OSC', 'SPA', 'CodexBar', 'radio-browser.info',
     'SoundVolumeView', 'xdotool', 'wtype', 'soffice', 'POWERPNT', 'VS Code', 'Strip[0].Gain',
+    // project pages are named after the products they read, and a page added from one of their templates keeps that name
+    'Track-IT Stocks', 'Track-IT Cash', 'AI dev platform', 'Export Invoice', "It's a Plan", '🧾 Export Invoice',
     // Wi-Fi and Tailscale are product names, so the section title stays the same in every language
     'Wi-Fi & Tailscale',
     // Open-Meteo forecast model names (and the agencies that run them) are proper names in every language

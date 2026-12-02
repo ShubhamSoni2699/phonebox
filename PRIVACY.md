@@ -268,6 +268,21 @@ prompt details (session ID, workspace, working directory, tool, action details a
 agent. The paired phone receives the prompt and replies over USB or pinned TLS over Wi-Fi. Turn off **Ask on
 the phone** in WorkBuddy's settings section, disable the widget's approval option or remove the hook to stop it.
 
+### Project pages
+
+The agent keeps project addresses and keys in its local settings. The desktop settings page shows whether a key is saved and a short suffix. The panel receives a display snapshot and optional expiry date. External reads occur while a phone requests a source with widgets on an enabled page. A connection test also runs a read when requested in desktop settings.
+
+| Source | Data sent to the panel |
+|---|---|
+| Track-IT | Values, returns, tickers, categories and recent transactions with account suffixes. |
+| AI dev platform | Project names, short task titles, account labels and usage. |
+| Cadence | Titles of non-private todos and goals, counts and check-in scores. |
+| It’s a Plan | Issue keys, short titles, due dates and notification lines. |
+| Home Assistant | Selected entity states and climate history. Attention includes counts and short labels for devices that need attention. |
+| Export Invoice | Totals, ageing and recent invoices with shortened customer names. |
+
+The agent and panel keep the most recent successful display snapshot in memory so a connection interruption can show the previous view with its timestamp. Track-IT and Export Invoice send amounts to the paired panel, where they are visually masked by default.
+
 ## Connections made by default
 
 Each of these servers sees your IP address, like any web request. PhoneBox sends none of them an identifier for you

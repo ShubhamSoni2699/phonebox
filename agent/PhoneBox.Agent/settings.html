@@ -69,6 +69,10 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 .check input { accent-color: var(--accent); width: 16px; height: 16px; }
 .ha-row { padding: 8px 0; border-bottom: 1px solid var(--line, rgba(255,255,255,.08)); }
 .ha-row input[type=text] { min-width: 0; }
+.project-connection { border-top: 1px solid var(--line); padding: 14px 0; }
+.project-connection h4 { margin: 0 0 8px; }
+.project-connection .row { flex-wrap: wrap; gap: 8px; }
+.project-connection > .hint:not(:empty) { display: block; margin-top: 8px; }
 #mqttSubs input[aria-invalid="true"] { border-color: var(--danger); }
 
 /* switch */
@@ -706,6 +710,11 @@ nav a.on::before { color: var(--accent); }
         <div class="row"><button class="btn sm" id="haTest" data-i18n="s.test">Test</button><span class="hint" id="haState"></span></div>
       </div>
 
+      <div class="card" id="projectsCard">
+        <h3 id="projectsTitle">Projects</h3>
+        <div id="projectConnections"></div>
+      </div>
+
       <div class="card" id="mqttCard">
         <h3>MQTT</h3>
         <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="mqtt.enabled" aria-labelledby="mqttEnabledLabel"><span></span></label> <span id="mqttEnabledLabel" data-i18n="s.mqtt.enable">Connect to an MQTT broker</span></div>
@@ -1154,6 +1163,7 @@ nav a.on::before { color: var(--accent); }
 <script src="../panel/locale-zh-Hant.js"></script>
 <script src="../panel/locale-zz-night.js"></script>
 <script src="../panel/locale-zz-prayer.js"></script>
+<script src="../panel/locale-zz-projects.js"></script>
 <script src="../panel/i18n.js"></script>
 <script src="../panel/appearance.js"></script>
 <script>
@@ -1396,6 +1406,7 @@ const PRESETS = [
 
 let cfg = null;        // settings being edited
 let saved = '';        // last saved JSON (dirty check)
+const projectKeyEdits = new Map();
 let cfgVersion = null; // version of the settings file this page loaded; a save over a newer one is refused
 let spotifyOpen = false; // the Spotify connection section stays open across the re-render a save does
 let selKey = 0;
@@ -1419,7 +1430,7 @@ function setPath(o, p, v) {
 function changed() {
   const page = cfg.pages?.[selPage];
   if (page) fitLandscapeFallbacks(page);
-  const dirty = JSON.stringify(cfg) !== saved;
+  const dirty = JSON.stringify(cfg) !== saved || projectKeyEdits.size !== 0;
   $('save').disabled = !dirty;
   $('revert').disabled = !dirty;
   $('hdr').classList.toggle('is-dirty', dirty);
@@ -2660,7 +2671,8 @@ function haItemsEditor(w, o, set) {
   const legacy = () => String(w.options?.entities || '').split(/[\s,;]+/).filter((x) => x.includes('.')).map((id) => ({ id }));
   const stored = () => { const x = optVal(w, o); return Array.isArray(x) && x.length ? x : legacy(); };
   // What a row without a switching flag of its own does: it follows the widget's flag, and the agent reads a missing flag as off.
-  const widgetOn = () => w.options?.control === true;
+  const allowControls = w.type === 'ha';
+  const widgetOn = () => allowControls && w.options?.control === true;
   let rows = stored().filter((x) => x && typeof x === 'object').map((x) => ({ ...x }));
   const list = h('datalist', { id: 'ha-entities-' + Math.random().toString(36).slice(2) });
   haLoadPicker(list);
@@ -2681,7 +2693,7 @@ function haItemsEditor(w, o, set) {
       if (icon) item.icon = icon;
       if (r.showName === false) item.showName = false;
       if (r.showIcon === false) item.showIcon = false;
-      item.control = typeof r.control === 'boolean' ? r.control : widgetOn();
+      item.control = allowControls && (typeof r.control === 'boolean' ? r.control : widgetOn());
       r.control = item.control;
       out.push(item);
     }
@@ -2706,7 +2718,7 @@ function haItemsEditor(w, o, set) {
         picking === i ? h('div', { class: 'emojis' }, h('button', { title: t('s.ha.defaultIconTitle'), style: { width: 'auto', padding: '0 8px', fontSize: '12px' }, onclick: () => pick('') }, t('s.ha.defaultIcon')),
           ...HA_EMOJIS.map((em) => h('button', { 'data-emoji': em, title: em, 'aria-label': em, onclick: () => pick(em) }, rich(em)))) : null,
         h('div', { class: 'row', style: { gap: '4px', marginTop: '4px' } }, check('showIcon', t('s.ha.showIcon'), r.showIcon !== false), check('showName', t('s.ha.showName'), r.showName !== false),
-          check('control', t('s.ha.allowSwitch'), typeof r.control === 'boolean' ? r.control : widgetOn())));
+          allowControls ? check('control', t('s.ha.allowSwitch'), typeof r.control === 'boolean' ? r.control : widgetOn()) : null));
     }), ...(rows.length ? [] : [h('div', { class: 'hint' }, t('s.ha.none'))]));
   };
   render();
@@ -2793,18 +2805,28 @@ function miniMap(widgets) {
   }));
 }
 
+function templateWidgets(t) {
+  const widgets = JSON.parse(JSON.stringify(t?.widgets || []));
+  for (const w of widgets) w.options = { ...defaultOptions(w.type), ...(w.options || {}) };
+  return widgets;
+}
+
+function addTemplatePage(t) {
+  cfg.pages.push({ id: '', title: t?.title || 'New page', icon: t?.icon || '◻',
+    enabled: t?.enabled !== false, upright: t?.upright === true ? true : undefined, widgets: templateWidgets(t) });
+  selPage = cfg.pages.length - 1;
+  selWidget = -1;
+}
+
 function openTemplates(index) {
   const pick = (t) => {
-    const widgets = JSON.parse(JSON.stringify(t ? t.widgets : []));
-    // a template lists only what differs from the defaults; the rest is written out like for a widget added by hand
-    for (const w of widgets) w.options = { ...defaultOptions(w.type), ...(w.options || {}) };
     if (index == null) {
-      cfg.pages.push({ id: '', title: t ? t.title : 'New page', icon: t ? t.icon : '◻', enabled: true, widgets });
-      selPage = cfg.pages.length - 1;
+      addTemplatePage(t);
     } else {
-      // the new widgets have no upright places: the page goes back to the automatic upright layout
-      cfg.pages[index].widgets = widgets;
-      dropUpright(cfg.pages[index]);
+      const page = cfg.pages[index];
+      page.widgets = templateWidgets(t);
+      if (t?.upright === true) page.upright = true;
+      else dropUpright(page);
     }
     selWidget = -1;
     closeModal(); renderPages(); changed();
@@ -2815,6 +2837,90 @@ function openTemplates(index) {
       h('button', { class: 'tpl', onclick: () => pick(null) }, h('div', { class: 'mini empty-mini' }, icon('plus')), h('b', {}, t('s.js.blankPage')), h('small', {}, t('s.js.blankPageHint'))),
       ...catalog.templates.map((t) => h('button', { class: 'tpl', onclick: () => pick(t) }, miniMap(t.widgets), h('b', {}, rich(`${t.icon} ${t.title}`)), h('small', {}, t.desc)))));
   $('modal').hidden = false;
+}
+
+const projectConnections = [
+  { key: 'trackIt', id: 'trackit', title: 'Track-IT', pages: [['trackit-stocks', 'Add Stocks page'], ['trackit-cash', 'Add Cash page']] },
+  { key: 'aiDev', id: 'aidev', title: 'AI dev platform', pages: [['aidev', 'Add page']], tailnet: ':8443' },
+  { key: 'cadence', id: 'cadence', title: 'Cadence', pages: [['cadence', 'Add page']], tailnet: ':8452/mcp', expiry: true },
+  { key: 'itsAPlan', id: 'itsaplan', title: "It's a Plan", pages: [['itsaplan', 'Add page']], tailnet: ':8450/api', expiry: true },
+  { key: 'invoice', id: 'invoice', title: 'Export Invoice', pages: [['export-invoice', 'Add page']], expiry: true },
+];
+
+function projectTailnetHost() {
+  try {
+    const { hostname } = new URL(cfg.homeAssistant?.url);
+    return hostname.endsWith('.ts.net') ? hostname : '';
+  } catch (_) { return ''; }
+}
+
+function projectPageButton(id, label) {
+  return h('button', { class: 'btn sm', type: 'button', 'data-project-page': id, onclick: () => {
+    const template = catalog.templates.find((t) => t.id === id);
+    if (!template) return;
+    addTemplatePage(template);
+    renderPages();
+    changed();
+    toast(tcv('Added {title}', { title: template.title }));
+  } }, tc(label));
+}
+
+function renderProjects() {
+  $('projectsTitle').textContent = tc('Projects');
+  cfg.projects ??= {};
+  const host = projectTailnetHost();
+  const connections = projectConnections.map(({ key, id, title, pages, tailnet, expiry }) => {
+    const c = cfg.projects[key] ??= {};
+    const prefilling = tailnet && host ? 'https://' + host + tailnet : '';
+    const url = h('input', { id: 'project-' + id + '-url', type: 'url', value: c.url ?? prefilling,
+      placeholder: tailnet ? 'https://home-server.example.ts.net' + tailnet : '', spellcheck: 'false',
+      oninput: (e) => { c.url = e.target.value; changed(); } });
+    const hint = h('span', { class: 'hint' }, c.keySet ? tc('Saved') + (c.keyHint ? ' · ' + c.keyHint : '') : '');
+    const input = h('input', { id: 'project-' + id + '-key', type: 'password', autocomplete: 'new-password',
+      value: projectKeyEdits.get(key) || '', placeholder: c.keySet ? '••••••••' : '',
+      oninput: (e) => {
+        if (e.target.value) {
+          projectKeyEdits.set(key, e.target.value);
+          if (c.url == null && url.value) c.url = url.value;
+        } else projectKeyEdits.delete(key);
+        changed();
+      } });
+    const status = h('span', { class: 'hint', role: 'status' });
+    const clear = h('button', { class: 'btn sm', type: 'button', onclick: () => {
+      projectKeyEdits.set(key, '');
+      input.value = input.placeholder = '';
+      hint.textContent = tc('Key will be cleared when you save');
+      changed();
+    } }, tc('Clear key'));
+    const end = h('input', { type: 'date', id: 'project-' + id + '-ends', value: c.keyEnds || '',
+      oninput: (e) => { c.keyEnds = e.target.value; changed(); } });
+    const test = h('button', { class: 'btn sm', type: 'button', onclick: async () => {
+      test.disabled = true;
+      status.textContent = t('panel.connecting');
+      try {
+        const res = await fetch('/api/settings/projects/' + id + '/test', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: url.value, key: projectKeyEdits.get(key) }) });
+        const result = await res.json();
+        status.textContent = result.note || tc('Connection test failed');
+        if (id === 'trackit' && result.ok && result.keyEnds) {
+          c.keyEnds = result.keyEnds;
+          end.value = result.keyEnds;
+          changed();
+        }
+      } catch (_) { status.textContent = tc('Connection test failed'); }
+      finally { test.disabled = false; }
+    } }, tc('Test connection'));
+    if (id === 'trackit') end.readOnly = true;
+    const field = (child, label) => h('div', { class: 'field' }, h('label', { for: child.id }, tc(label)), child);
+    return h('div', { class: 'project-connection', 'data-project-connection': id },
+      h('h4', {}, tc(title)), h('div', { class: 'grid2' }, field(url, 'Address'),
+        h('div', { class: 'field' }, h('label', { for: input.id }, tc('Key')), input, hint),
+        expiry || id === 'trackit' ? field(end, 'Key ends') : null),
+      h('div', { class: 'row' }, test, clear, ...pages.map(([template, label]) => projectPageButton(template, label))),
+      status);
+  });
+  $('projectConnections').replaceChildren(...connections, h('div', { class: 'project-connection row' }, h('h4', {}, tc('Home Assistant')),
+    projectPageButton('home-assistant', 'Add page')));
 }
 let onModalClose = null; // a dialog that has to clean up (the pairing code) sets this
 function closeModal() {
@@ -4882,13 +4988,14 @@ async function load() {
   const res = await fetch('/api/settings');
   cfgVersion = res.headers.get('X-Config-Version');
   cfg = await res.json();
+  projectKeyEdits.clear();
   fillDefaults();
   // the saved language must be active before the first render: the settings page is built in JavaScript, so a browser
   // in English that has display.language = "vi" would otherwise render every editor in English and never rebuild them
   if (window.PhoneBoxI18n) applyLanguageUi(cfg.display?.language || 'auto');
   else localizeCatalog();
   forgetDeckPics(); // the settings were just re-read: an icon may have been uploaded or removed elsewhere
-  renderPages(); renderDeck(); renderRules(); renderCalendars(); renderFeeds(); renderCameras(); renderConsole(); renderNetAdapters(); renderCharge(); bindForm();
+  renderPages(); renderDeck(); renderRules(); renderCalendars(); renderFeeds(); renderCameras(); renderConsole(); renderNetAdapters(); renderCharge(); bindForm(); renderProjects();
   // the editors fill in the sections and fields they own (feeds, cameras, an action's "enabled", ...), so the
   // baseline is taken after they ran: otherwise a freshly loaded page already counts as unsaved, and Revert can never
   // get back to a clean state
@@ -4920,7 +5027,9 @@ async function doSave() {
   if (cfgVersion) headers['X-Config-Version'] = cfgVersion;
   let r;
   try {
-    r = await fetch('/api/settings', { method: 'PUT', headers, body: JSON.stringify(cfg) });
+    const payload = JSON.parse(JSON.stringify(cfg));
+    for (const [id, key] of projectKeyEdits) ((payload.projects ??= {})[id] ??= {}).key = key;
+    r = await fetch('/api/settings', { method: 'PUT', headers, body: JSON.stringify(payload) });
   } catch (_) {
     toast(t('s.couldNotSave'), true);
     return false;
@@ -4933,7 +5042,7 @@ async function doSave() {
 }
 
 $('save').onclick = save;
-$('revert').onclick = () => { cfg = JSON.parse(saved); forgetDeckPics(); renderPages(); renderDeck(); renderRules(); renderCalendars(); renderFeeds(); renderCameras(); renderConsole(); renderNetAdapters(); renderPhones(); renderCharge(); bindForm(); changed(); };
+$('revert').onclick = () => { cfg = JSON.parse(saved); projectKeyEdits.clear(); forgetDeckPics(); renderPages(); renderDeck(); renderRules(); renderCalendars(); renderFeeds(); renderCameras(); renderConsole(); renderNetAdapters(); renderPhones(); renderCharge(); bindForm(); renderProjects(); changed(); };
 // Over USB this also wakes the phone and brings the panel to the front (adb); over Wi-Fi the phone switches to the
 // page selected in the editor through the live stream.
 $('openPhone').onclick = async () => {

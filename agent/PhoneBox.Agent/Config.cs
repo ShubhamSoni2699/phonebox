@@ -567,12 +567,14 @@ public sealed class BridgeConfig
 
 public sealed class PageConfig
 {
+    private bool? _enabled;
+
     public AppearanceConfig? Appearance { get; set; }
     public string Id { get; set; } = "";
     public string Title { get; set; } = "";
     [JsonConverter(typeof(IconJsonConverter))]
     public string Icon { get; set; } = "";
-    public bool Enabled { get; set; } = true;
+    public bool Enabled { get => _enabled ?? true; set => _enabled = value; }
     /// <summary>Return home after this many idle seconds on this page; null = the display setting, 0 = stay.</summary>
     public int? IdleSec { get; set; }
     /// <summary>Widgets on a 12-column grid: 6 rows on a phone, more on a tablet (up to <see cref="Catalog.MaxRows"/>).</summary>
@@ -592,6 +594,12 @@ public sealed class PageConfig
     public string? Type { get; set; }
     /// <summary>Pre-0.6.2 page options; migrated to widget options on load.</summary>
     public Dictionary<string, JsonElement>? Options { get; set; }
+
+    internal void ApplyTemplateDefaults(TemplateDef template)
+    {
+        _enabled ??= template.Enabled;
+        Upright ??= template.Upright;
+    }
 }
 
 /// <summary>
@@ -1300,6 +1308,7 @@ public sealed partial class ConfigStore(string path)
             if ((p.Widgets is null || p.Widgets.Count == 0) && tpl is not null)
             {
                 p.Widgets = tpl.Widgets.Select(w => w.Clone()).ToList();
+                p.ApplyTemplateDefaults(tpl);
                 if (p.Type is not null) MigrateLegacy(p);
             }
             if (string.IsNullOrWhiteSpace(p.Title)) p.Title = tpl?.Title ?? "Page";

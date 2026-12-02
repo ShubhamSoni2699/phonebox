@@ -1,12 +1,16 @@
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace PhoneBox.Agent;
 
 public sealed record HaListing(string Id, string Name, bool Switchable);
 
-public sealed record HaEntity(string Id, string State, string Name, string? Unit, string? DeviceClass, string? Icon, long Changed);
+public sealed record HaMediaDetails(string? Title, string? Artist, double? Volume);
+
+public sealed record HaEntity(string Id, string State, string Name, string? Unit, string? DeviceClass, string? Icon, long Changed,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] HaMediaDetails? Media = null);
 
 /// <summary>
 /// Other addresses the phone may try for Home Assistant (Home Assistant dashboard widget). A ".local" name
@@ -74,10 +78,8 @@ public sealed class HomeAssistant(ConfigStore config, ILogger<HomeAssistant> log
     private string? _error;
     private readonly SemaphoreSlim _lock = new(1, 1);
 
-    // only widgets on enabled pages count, for reading states as for switching: hiding the page or removing the widget turns both off
-    private static IEnumerable<WidgetConfig> Widgets(AgentConfig cfg) => cfg.Widgets(enabledPagesOnly: true).Where(w => w.Type == "ha");
-
-    private static bool ControlAllowed(AgentConfig cfg, string id) => Widgets(cfg).Any(w => ItemsOf(w).Any(i => i.Control && i.Id == id));
+    private static bool ControlAllowed(AgentConfig cfg, string id) => cfg.Widgets(enabledPagesOnly: true)
+        .Any(w => w.Type == "ha" && ItemsOf(w).Any(i => i.Control && i.Id == id));
 
     private const int MaxItems = 200;
 
@@ -133,9 +135,11 @@ public sealed class HomeAssistant(ConfigStore config, ILogger<HomeAssistant> log
     private async Task<(string? Error, List<(string Id, HaEntity? Entity)> States)> ReadStatesAsync(AgentConfig cfg, IEnumerable<string> ids, bool fresh = false)
     {
         var ha = cfg.HomeAssistant;
-        var allowed = Widgets(cfg).SelectMany(EntitiesOf).ToHashSet();
+        var widgets = cfg.Widgets(enabledPagesOnly: true).ToArray();
+        var allowed = widgets.Where(w => w.Type is "ha" or "ha-people" or "ha-climate" or "ha-media").SelectMany(EntitiesOf).ToHashSet();
+        var media = widgets.Where(w => w.Type == "ha-media").SelectMany(EntitiesOf).ToHashSet();
         var server = $"{ha.Url!.TrimEnd('/')}\n{ha.Token}";
-        var key = $"{server}\n{string.Join(',', allowed.OrderBy(x => x, StringComparer.Ordinal))}";
+        var key = $"{server}\n{string.Join(',', allowed.Order(StringComparer.Ordinal))}\n{string.Join(',', media.Order(StringComparer.Ordinal))}";
         await _lock.WaitAsync();
         try
         {
@@ -155,8 +159,11 @@ public sealed class HomeAssistant(ConfigStore config, ILogger<HomeAssistant> log
                         var attrs = e.TryGetProperty("attributes", out var a) ? a : default;
                         string? A(string n) => attrs.ValueKind == JsonValueKind.Object && attrs.TryGetProperty(n, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
                         var changed = e.TryGetProperty("last_changed", out var lc) && DateTimeOffset.TryParse(lc.GetString(), out var dt) ? dt.ToUnixTimeMilliseconds() : 0;
+                        var showMedia = id.StartsWith("media_player.", StringComparison.Ordinal) && media.Contains(id);
+                        var volume = showMedia && attrs.ValueKind == JsonValueKind.Object && attrs.TryGetProperty("volume_level", out var v) &&
+                            v.ValueKind == JsonValueKind.Number && v.TryGetDouble(out var number) && number is >= 0 and <= 1 ? (double?)number : null;
                         map[id] = new HaEntity(id, e.GetProperty("state").GetString() ?? "", A("friendly_name") ?? id, A("unit_of_measurement"),
-                            A("device_class"), A("icon"), changed);
+                            A("device_class"), A("icon"), changed, showMedia ? new HaMediaDetails(A("media_title"), A("media_artist"), volume) : null);
                     }
                     _states = map;
                     _statesServer = server;

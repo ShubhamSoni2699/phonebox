@@ -9,6 +9,8 @@ public sealed class TemplateDef
     public string Title { get; set; } = "";
     public string Icon { get; set; } = "";
     public string Desc { get; set; } = "";
+    public bool? Upright { get; set; }
+    public bool Enabled { get; set; } = true;
     public List<WidgetConfig> Widgets { get; set; } = [];
 }
 
