@@ -70,6 +70,7 @@ public static class HaAddress
 /// </summary>
 public sealed class HomeAssistant(ConfigStore config, ILogger<HomeAssistant> log)
 {
+    private const string TokenRefused = "Home Assistant refused the token";
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(10) };
     private Dictionary<string, HaEntity> _states = [];
     private DateTime _statesAt = DateTime.MinValue;
@@ -124,7 +125,7 @@ public sealed class HomeAssistant(ConfigStore config, ILogger<HomeAssistant> log
             return new { configured = false, error = "Set up Home Assistant in Settings › General", entities = Array.Empty<HaEntity>() };
         var (error, states) = await ReadStatesAsync(cfg, ids);
         var list = states.Select(s => s.Entity ?? new HaEntity(s.Id, "unknown", s.Id, null, null, null, 0)).ToList();
-        return new { configured = true, error, entities = list };
+        return new { configured = true, error, refused = error == TokenRefused, entities = list };
     }
 
     /// <summary>
@@ -149,6 +150,8 @@ public sealed class HomeAssistant(ConfigStore config, ILogger<HomeAssistant> log
                 {
                     using var req = Request(HttpMethod.Get, "/api/states", ha);
                     using var res = await Http.SendAsync(req);
+                    if (res.StatusCode is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden)
+                        throw new HttpRequestException(TokenRefused);
                     if (!res.IsSuccessStatusCode) throw new HttpRequestException($"Home Assistant answered {(int)res.StatusCode} {res.ReasonPhrase}");
                     using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync());
                     var map = new Dictionary<string, HaEntity>();

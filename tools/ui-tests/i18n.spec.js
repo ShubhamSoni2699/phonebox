@@ -624,3 +624,12 @@ test('every MQTT widget string is translated and not copied English', async ({ p
   expect(problems, 'MQTT widget strings not properly translated:\n' + problems.join('\n')).toEqual([]);
 });
 
+
+test('project cards translate their catalog title and keep a custom title verbatim', async ({ page }) => {
+  await show(page, [
+    { id: 'stocks', type: 'tk-today', x: 0, y: 0, w: 6, h: 3 },
+    { id: 'people', type: 'ha-people', x: 6, y: 0, w: 6, h: 3, options: { title: 'Stocks today' } },
+  ]);
+  await expect(page.locator('.w-tk-today .st-t')).toHaveText('Aktien heute');
+  await expect(page.locator('.w-ha-people .st-t')).toHaveText('Stocks today');
+});

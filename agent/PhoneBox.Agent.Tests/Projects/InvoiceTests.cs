@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using PhoneBox.Agent.Projects;
 using Xunit;
 
@@ -48,6 +49,30 @@ public sealed class InvoiceTests
         Assert.Equal("due", view.OverdueBasis);
         Assert.Equal(215500m, view.Overdue);
         Assert.Equal(85000m, view.MonthTotal);
+        Assert.Equal(3935000m, view.FyTotal);
+        Assert.Equal(9, view.Year.Count);
+        Assert.Equal("2026-12", view.Year[^1].Period);
+    }
+
+    [Fact]
+    public async Task TheYearIncludesCreditNotesAndZeroMonthsThroughToday()
+    {
+        var response = JsonNode.Parse(Fixtures.Read("invoice", "facts-current"))!;
+        response["data"]!["facts"]!["revenueMonthly"] = JsonNode.Parse("""
+            [
+              {"month":"Jul","gst":0,"export":0},
+              {"month":"Apr","gst":100,"export":50},
+              {"month":"May","gst":0,"export":0},
+              {"month":"Jun","gst":-40,"export":-15}
+            ]
+            """);
+        using var stub = StubHandler.Ok(response.ToJsonString());
+        using var reader = new InvoiceReader(new ManualTime(new DateTimeOffset(2026, 6, 30, 5, 0, 0, TimeSpan.Zero)), stub);
+        var view = Assert.IsType<InvoiceView>(await reader.ReadAsync(Settings(), default));
+
+        Assert.Equal(-55m, view.MonthTotal);
+        Assert.Equal(95m, view.FyTotal);
+        Assert.Equal(new[] { "2026-04", "2026-05", "2026-06" }, view.Year.Select(month => month.Period));
     }
 
     private static AgentConfig Settings() => new()

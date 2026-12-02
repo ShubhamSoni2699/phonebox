@@ -26,9 +26,12 @@ public sealed class InvoiceReader(TimeProvider time, HttpMessageHandler? handler
         if (currency.Length != 3 || !currency.All(char.IsAsciiLetterUpper)) throw new JsonException("Invalid currency");
         var facts = data.GetProperty("facts");
         var kpis = facts.GetProperty("kpis");
+        var firstMonth = start.Month();
+        var currentMonth = today.Month();
         var year = facts.Rows("revenueMonthly").Select(m => new FyMonth(Period(m.Text("month"), start), m.Number("gst"), m.Number("export")))
+            .Where(m => string.CompareOrdinal(m.Period, firstMonth) >= 0 && string.CompareOrdinal(m.Period, currentMonth) <= 0)
             .OrderBy(m => m.Period, StringComparer.Ordinal).ToArray();
-        var month = year.FirstOrDefault(m => m.Period == today.Month());
+        var month = year.FirstOrDefault(m => m.Period == currentMonth);
         var ageing = facts.Rows("aging").Select(a => new AgeingBucket(a.Text("bucket"), a.Count("count"), a.Number("amount")))
             .ToDictionary(a => a.Bucket);
         var receivables = facts.Maybe("receivables");
@@ -42,7 +45,7 @@ public sealed class InvoiceReader(TimeProvider time, HttpMessageHandler? handler
                 _ => "unknown",
             }, i.Text("date"))).OrderByDescending(i => i.Date, StringComparer.Ordinal).Take(8).ToArray();
         var older = ordered.Skip(1).ToArray();
-        return new InvoiceView(month is null ? 0 : month.Gst + month.Export, kpis.Number("momGrowthPercent"), kpis.Number("totalInvoicedPrimary"),
+        return new InvoiceView(month is null ? 0 : month.Gst + month.Export, kpis.Number("momGrowthPercent"), year.Sum(m => m.Gst + m.Export),
             dueDateAgeing ? receivables.Number("outstandingTotal") : ordered.Sum(a => a.Amount),
             dueDateAgeing ? receivables.Count("outstandingCount") : ordered.Sum(a => a.Count),
             dueDateAgeing ? receivables.Number("overdueTotal") : older.Sum(a => a.Amount),

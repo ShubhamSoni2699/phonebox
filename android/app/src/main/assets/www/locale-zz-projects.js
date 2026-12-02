@@ -161,6 +161,7 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "{n} min ago": "{n} dk önce",
       "{n} h ago": "{n} sa önce",
       "{note} · Settings › Projects": "{note} · Ayarlar › Projeler",
+      "Home Assistant refused the token · Settings › General": "Home Assistant belirteci reddetti · Ayarlar › Genel",
       "as of {time}": "{time} itibarıyla",
       "Key expired": "Anahtarın süresi doldu",
       "Key ends in {n} days": "Anahtar {n} gün içinde bitiyor"
@@ -312,6 +313,7 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "{n} min ago": "vor {n} Min.",
       "{n} h ago": "vor {n} Std.",
       "{note} · Settings › Projects": "{note} · Einstellungen › Projekte",
+      "Home Assistant refused the token · Settings › General": "Home Assistant hat den Token abgelehnt · Einstellungen › Allgemein",
       "as of {time}": "Stand {time}",
       "Key expired": "Schlüssel abgelaufen",
       "Key ends in {n} days": "Schlüssel läuft in {n} Tagen ab"
@@ -463,6 +465,7 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "{n} min ago": "il y a {n} min",
       "{n} h ago": "il y a {n} h",
       "{note} · Settings › Projects": "{note} · Paramètres › Projets",
+      "Home Assistant refused the token · Settings › General": "Home Assistant a refusé le jeton · Paramètres › Général",
       "as of {time}": "au {time}",
       "Key expired": "Clé expirée",
       "Key ends in {n} days": "La clé expire dans {n} jours"
@@ -614,6 +617,7 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "{n} min ago": "hace {n} min",
       "{n} h ago": "hace {n} h",
       "{note} · Settings › Projects": "{note} · Ajustes › Proyectos",
+      "Home Assistant refused the token · Settings › General": "Home Assistant rechazó el token · Ajustes › General",
       "as of {time}": "a las {time}",
       "Key expired": "Clave caducada",
       "Key ends in {n} days": "La clave vence en {n} días"
@@ -765,6 +769,7 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "{n} min ago": "{n} min fa",
       "{n} h ago": "{n} h fa",
       "{note} · Settings › Projects": "{note} · Impostazioni › Progetti",
+      "Home Assistant refused the token · Settings › General": "Home Assistant ha rifiutato il token · Impostazioni › Generali",
       "as of {time}": "alle {time}",
       "Key expired": "Chiave scaduta",
       "Key ends in {n} days": "La chiave scade tra {n} giorni"
@@ -916,6 +921,7 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "{n} min ago": "há {n} min",
       "{n} h ago": "há {n} h",
       "{note} · Settings › Projects": "{note} · Definições › Projetos",
+      "Home Assistant refused the token · Settings › General": "O Home Assistant rejeitou o token · Definições › Geral",
       "as of {time}": "às {time}",
       "Key expired": "Chave expirada",
       "Key ends in {n} days": "A chave expira dentro de {n} dias"
@@ -1067,6 +1073,7 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "{n} min ago": "há {n} min",
       "{n} h ago": "há {n} h",
       "{note} · Settings › Projects": "{note} · Configurações › Projetos",
+      "Home Assistant refused the token · Settings › General": "O Home Assistant recusou o token · Configurações › Geral",
       "as of {time}": "às {time}",
       "Key expired": "Chave expirada",
       "Key ends in {n} days": "A chave vence em {n} dias"
@@ -1218,6 +1225,7 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "{n} min ago": "acum {n} min",
       "{n} h ago": "acum {n} h",
       "{note} · Settings › Projects": "{note} · Setări › Proiecte",
+      "Home Assistant refused the token · Settings › General": "Home Assistant a respins tokenul · Setări › General",
       "as of {time}": "la {time}",
       "Key expired": "Cheie expirată",
       "Key ends in {n} days": "Cheia expiră în {n} zile"
@@ -1369,6 +1377,7 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "{n} min ago": "{n} min geleden",
       "{n} h ago": "{n} u geleden",
       "{note} · Settings › Projects": "{note} · Instellingen › Projecten",
+      "Home Assistant refused the token · Settings › General": "Home Assistant heeft het token geweigerd · Instellingen › Algemeen",
       "as of {time}": "per {time}",
       "Key expired": "Sleutel verlopen",
       "Key ends in {n} days": "Sleutel verloopt over {n} dagen"
@@ -1520,6 +1529,7 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "{n} min ago": "{n} min temu",
       "{n} h ago": "{n} h temu",
       "{note} · Settings › Projects": "{note} · Ustawienia › Projekty",
+      "Home Assistant refused the token · Settings › General": "Home Assistant odrzucił token · Ustawienia › Ogólne",
       "as of {time}": "stan na {time}",
       "Key expired": "Klucz wygasł",
       "Key ends in {n} days": "Klucz wygasa za {n} dni"
@@ -1671,6 +1681,7 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "{n} min ago": "{n} мин назад",
       "{n} h ago": "{n} ч назад",
       "{note} · Settings › Projects": "{note} · Настройки › Проекты",
+      "Home Assistant refused the token · Settings › General": "Home Assistant отклонил токен · Настройки › Общие",
       "as of {time}": "на {time}",
       "Key expired": "Срок ключа истёк",
       "Key ends in {n} days": "Ключ истекает через {n} дн."
@@ -1822,6 +1833,7 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "{n} min ago": "πριν από {n} λεπ.",
       "{n} h ago": "πριν από {n} ώρ.",
       "{note} · Settings › Projects": "{note} · Ρυθμίσεις › Έργα",
+      "Home Assistant refused the token · Settings › General": "Το Home Assistant απέρριψε το διακριτικό · Ρυθμίσεις › Γενικά",
       "as of {time}": "στις {time}",
       "Key expired": "Το κλειδί έληξε",
       "Key ends in {n} days": "Το κλειδί λήγει σε {n} ημέρες"
@@ -1973,6 +1985,7 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "{n} min ago": "{n} phút trước",
       "{n} h ago": "{n} giờ trước",
       "{note} · Settings › Projects": "{note} · Cài đặt › Dự án",
+      "Home Assistant refused the token · Settings › General": "Home Assistant đã từ chối mã truy cập · Cài đặt › Chung",
       "as of {time}": "lúc {time}",
       "Key expired": "Khóa đã hết hạn",
       "Key ends in {n} days": "Khóa hết hạn sau {n} ngày"
@@ -2124,6 +2137,7 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "{n} min ago": "{n} 分钟前",
       "{n} h ago": "{n} 小时前",
       "{note} · Settings › Projects": "{note} · 设置 › 项目",
+      "Home Assistant refused the token · Settings › General": "Home Assistant 拒绝了令牌 · 设置 › 常规",
       "as of {time}": "截至 {time}",
       "Key expired": "密钥已过期",
       "Key ends in {n} days": "密钥将在 {n} 天后到期"
@@ -2275,6 +2289,7 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "{n} min ago": "{n} 分前",
       "{n} h ago": "{n} 時間前",
       "{note} · Settings › Projects": "{note} · 設定 › プロジェクト",
+      "Home Assistant refused the token · Settings › General": "Home Assistant がトークンを拒否しました · 設定 › 一般",
       "as of {time}": "{time} 時点",
       "Key expired": "キーの期限切れ",
       "Key ends in {n} days": "キーはあと {n} 日で期限切れ"
@@ -2426,6 +2441,7 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "{n} min ago": "{n}분 전",
       "{n} h ago": "{n}시간 전",
       "{note} · Settings › Projects": "{note} · 설정 › 프로젝트",
+      "Home Assistant refused the token · Settings › General": "Home Assistant가 토큰을 거부했습니다 · 설정 › 일반",
       "as of {time}": "{time} 기준",
       "Key expired": "키 만료됨",
       "Key ends in {n} days": "{n}일 후 키 만료"
@@ -2577,6 +2593,7 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "{n} min ago": "{n} mnt lalu",
       "{n} h ago": "{n} jam lalu",
       "{note} · Settings › Projects": "{note} · Pengaturan › Proyek",
+      "Home Assistant refused the token · Settings › General": "Home Assistant menolak token · Pengaturan › Umum",
       "as of {time}": "per {time}",
       "Key expired": "Kunci kedaluwarsa",
       "Key ends in {n} days": "Kunci berakhir dalam {n} hari"
@@ -2728,6 +2745,7 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "{n} min ago": "{n} นาทีที่แล้ว",
       "{n} h ago": "{n} ชม. ที่แล้ว",
       "{note} · Settings › Projects": "{note} · การตั้งค่า › โปรเจกต์",
+      "Home Assistant refused the token · Settings › General": "Home Assistant ปฏิเสธโทเค็น · การตั้งค่า › ทั่วไป",
       "as of {time}": "ณ {time}",
       "Key expired": "คีย์หมดอายุแล้ว",
       "Key ends in {n} days": "คีย์จะหมดอายุในอีก {n} วัน"
@@ -2879,6 +2897,7 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "{n} min ago": "{n} хв тому",
       "{n} h ago": "{n} год тому",
       "{note} · Settings › Projects": "{note} · Налаштування › Проєкти",
+      "Home Assistant refused the token · Settings › General": "Home Assistant відхилив токен · Налаштування › Загальні",
       "as of {time}": "станом на {time}",
       "Key expired": "Термін ключа минув",
       "Key ends in {n} days": "Ключ спливає через {n} дн."
@@ -3030,6 +3049,7 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "{n} min ago": "{n} मिनट पहले",
       "{n} h ago": "{n} घंटे पहले",
       "{note} · Settings › Projects": "{note} · सेटिंग्स › प्रोजेक्ट",
+      "Home Assistant refused the token · Settings › General": "Home Assistant ने टोकन अस्वीकार कर दिया · सेटिंग्स › सामान्य",
       "as of {time}": "{time} तक",
       "Key expired": "कुंजी की अवधि समाप्त",
       "Key ends in {n} days": "कुंजी {n} दिन में समाप्त होगी"
@@ -3181,6 +3201,7 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "{n} min ago": "před {n} min",
       "{n} h ago": "před {n} h",
       "{note} · Settings › Projects": "{note} · Nastavení › Projekty",
+      "Home Assistant refused the token · Settings › General": "Home Assistant odmítl token · Nastavení › Obecné",
       "as of {time}": "k {time}",
       "Key expired": "Platnost klíče vypršela",
       "Key ends in {n} days": "Klíč vyprší za {n} dní"
@@ -3332,6 +3353,7 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "{n} min ago": "قبل {n} د",
       "{n} h ago": "قبل {n} س",
       "{note} · Settings › Projects": "{note} · الإعدادات › المشاريع",
+      "Home Assistant refused the token · Settings › General": "رفض Home Assistant رمز الوصول · الإعدادات › عام",
       "as of {time}": "حتى {time}",
       "Key expired": "انتهت صلاحية المفتاح",
       "Key ends in {n} days": "ينتهي المفتاح خلال {n} يوم"
@@ -3483,6 +3505,7 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "{n} min ago": "{n} 分鐘前",
       "{n} h ago": "{n} 小時前",
       "{note} · Settings › Projects": "{note} · 設定 › 專案",
+      "Home Assistant refused the token · Settings › General": "Home Assistant 拒絕了權杖 · 設定 › 一般",
       "as of {time}": "截至 {time}",
       "Key expired": "金鑰已過期",
       "Key ends in {n} days": "金鑰將在 {n} 天後到期"

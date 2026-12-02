@@ -1524,6 +1524,8 @@ export async function readHaStates(ids) {
     if (i < ids.length) { cur.push(ids[i]); len += n; }
   }
   const parts = await Promise.all(batches.map((b) => api('/ha/states?ids=' + encodeURIComponent(b.join(',')))));
+  const refused = parts.find(p => p.refused);
+  if (refused) return { ...refused, entities: [] };
   return parts.length ? { ...parts[0], entities: parts.flatMap((p) => p.entities || []) } : null;
 }
 
@@ -1557,6 +1559,7 @@ W.ha = {
       lastKey = key;
       if (!ids.length) { grid.replaceChildren(h('div', 'empty', t('w.ha.empty'))); return; }
       if (!data) { grid.replaceChildren(h('div', 'empty', t('w.loading'))); return; }
+      if (data.refused) { grid.replaceChildren(h('div', 'empty', tp('Home Assistant refused the token · Settings › General'))); return; }
       if (!data.configured) { grid.replaceChildren(h('div', 'empty', data.error)); return; }
       const byId = new Map(data.entities.map((e) => [e.id, e]));
       grid.replaceChildren(...items.map((it) => {

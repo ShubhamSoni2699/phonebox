@@ -35,13 +35,8 @@
       "markers": [],
       "repeats": [],
       "checkin": {
-       "day": "2026-12-01",
-       "logged": false,
-       "values": {},
-       "note": null,
        "total": null,
-       "scored": 0,
-       "of": 6
+       "partial": true
       }
      },
      {

@@ -7,8 +7,8 @@ public interface IProjectReader
     string Id { get; }
     /// <summary>The widget types that show this source; it is read only while one is on an enabled page.</summary>
     IReadOnlySet<string> WidgetTypes { get; }
-    /// <summary>The connection whose display data and failure state the hub may reuse.</summary>
-    (string? Url, string? Key) Connection(AgentConfig cfg);
+    /// <summary>The connection and selection whose display data and failure state the hub may reuse.</summary>
+    (string? Url, string? Key, string? Selection) SnapshotKey(AgentConfig cfg);
     /// <summary>How often to read while a phone shows the source.</summary>
     TimeSpan Interval(DateTimeOffset now);
     /// <summary>The display view. Throws <see cref="ProjectFailure"/> when the service cannot be read.</summary>
@@ -40,7 +40,7 @@ public sealed class ProjectsHub(ConfigStore config, IEnumerable<IProjectReader> 
         public long? At;
         public string? Failure;
         public string? Note;
-        public (string? Url, string? Key) Connection;
+        public (string? Url, string? Key, string? Selection) SnapshotKey;
         public DateTimeOffset WantedUntil = DateTimeOffset.MinValue;
         public DateTimeOffset RetryAt = DateTimeOffset.MinValue;
         public DateTimeOffset? LastAttempt;
@@ -54,12 +54,12 @@ public sealed class ProjectsHub(ConfigStore config, IEnumerable<IProjectReader> 
 
     private static bool OnPage(AgentConfig cfg, IProjectReader r) => cfg.Widgets(enabledPagesOnly: true).Any(w => r.WidgetTypes.Contains(w.Type));
 
-    private static bool UpdateConnection(Entry entry, IProjectReader reader, AgentConfig cfg)
+    private static bool UpdateSnapshotKey(Entry entry, IProjectReader reader, AgentConfig cfg)
     {
-        var connection = reader.Connection(cfg);
-        if (entry.Connection != connection)
+        var key = reader.SnapshotKey(cfg);
+        if (entry.SnapshotKey != key)
         {
-            entry.Connection = connection;
+            entry.SnapshotKey = key;
             entry.Data = null;
             entry.At = null;
             entry.Failure = entry.Note = null;
@@ -67,7 +67,7 @@ public sealed class ProjectsHub(ConfigStore config, IEnumerable<IProjectReader> 
             entry.RetryAt = DateTimeOffset.MinValue;
             entry.Backoff = TimeSpan.Zero;
         }
-        return !string.IsNullOrEmpty(connection.Url) && !string.IsNullOrEmpty(connection.Key);
+        return !string.IsNullOrEmpty(key.Url) && !string.IsNullOrEmpty(key.Key);
     }
 
     /// <summary>The source's snapshot for the phone (null for an unknown id). Asking marks the source wanted.</summary>
@@ -78,7 +78,7 @@ public sealed class ProjectsHub(ConfigStore config, IEnumerable<IProjectReader> 
         {
             var cfg = config.Get();
             var e = _entries[id];
-            if (!UpdateConnection(e, reader, cfg)) return new(id, "off", null, "Add the key in Settings › Projects", null, null);
+            if (!UpdateSnapshotKey(e, reader, cfg)) return new(id, "off", null, "Add the key in Settings › Projects", null, null);
             if (!OnPage(cfg, reader)) return new(id, "off", null, null, null, null);
             e.WantedUntil = time.GetUtcNow() + Wanted;
             var keyEnds = reader.KeyEnds(cfg);
@@ -99,7 +99,7 @@ public sealed class ProjectsHub(ConfigStore config, IEnumerable<IProjectReader> 
             {
                 var e = _entries[id];
                 if (e.ActiveRead is { IsCompleted: false } || now >= e.WantedUntil) continue;
-                if (!UpdateConnection(e, reader, cfg) || !OnPage(cfg, reader)) continue;
+                if (!UpdateSnapshotKey(e, reader, cfg) || !OnPage(cfg, reader)) continue;
                 if (now < e.RetryAt || (e.Failure is null && e.LastAttempt is { } last && now - last < reader.Interval(now))) continue;
                 e.LastAttempt = now;
                 e.ActiveRead = ReadOne(reader, e, cfg, ct);
@@ -111,7 +111,7 @@ public sealed class ProjectsHub(ConfigStore config, IEnumerable<IProjectReader> 
 
     private async Task ReadOne(IProjectReader reader, Entry e, AgentConfig cfg, CancellationToken ct)
     {
-        var connection = e.Connection;
+        var key = e.SnapshotKey;
         object? data = null;
         ProjectFailure? failure = null;
         try { data = await reader.ReadAsync(cfg, ct); }
@@ -125,8 +125,8 @@ public sealed class ProjectsHub(ConfigStore config, IEnumerable<IProjectReader> 
         var now = time.GetUtcNow();
         lock (_lock)
         {
-            UpdateConnection(e, reader, config.Get());
-            if (e.Connection != connection) return;
+            UpdateSnapshotKey(e, reader, config.Get());
+            if (e.SnapshotKey != key) return;
             if (failure is null)
             {
                 e.Data = data;

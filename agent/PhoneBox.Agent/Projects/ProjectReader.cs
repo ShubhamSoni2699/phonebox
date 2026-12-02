@@ -24,7 +24,15 @@ public abstract class ProjectReader(TimeProvider time, string id, string name, s
     public abstract TimeSpan Interval(DateTimeOffset now);
     public virtual string? KeyEnds(AgentConfig cfg) => Settings(cfg).KeyEnds;
 
-    public (string? Url, string? Key) Connection(AgentConfig cfg)
+    protected virtual string? SelectionKey(AgentConfig cfg) => null;
+
+    public (string? Url, string? Key, string? Selection) SnapshotKey(AgentConfig cfg)
+    {
+        var (url, key) = Connection(cfg);
+        return (url, key, SelectionKey(cfg));
+    }
+
+    protected (string? Url, string? Key) Connection(AgentConfig cfg)
     {
         var settings = Settings(cfg);
         return (settings.Url, settings.Key);

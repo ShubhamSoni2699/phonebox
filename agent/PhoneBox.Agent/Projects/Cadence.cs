@@ -55,14 +55,15 @@ public sealed class CadenceReader(TimeProvider time, HttpMessageHandler? handler
         }).ToArray();
         var goals = (await DataAsync(rpc, "get_goals", new { at = date.Iso() }, ct)).Rows("goals").Select(g =>
         {
-            var progress = g.OptionalNumber("progress");
-            var target = g.OptionalNumber("pace");
+            // The panel represents goal progress as fractions. Cadence reports percentages.
+            var progress = g.OptionalNumber("progress") / 100m;
+            var target = g.OptionalNumber("pace") / 100m;
             var pace = g.IsTrue("behind") ? "behind" : progress > target ? "ahead" : "on";
             return new GoalRow(ProjectJson.Short(g.Text("title")), g.Text("horizon"), progress, pace, target);
         }).OrderByDescending(g => g.Pace == "behind").ToArray();
         var scores = await DataAsync(rpc, "get_scorecard", new { to = date.Iso(), groupBy = "week" }, ct);
         var weeks = scores.Rows("rows").Select(r => new ScoreWeek(r.Text("label"), r.OptionalNumber("total"))).TakeLast(8).ToArray();
-        var checkedIn = days.GetValueOrDefault(date.Iso()).Maybe("checkin").IsTrue("logged");
+        var checkedIn = days.GetValueOrDefault(date.Iso()).Maybe("checkin").ValueKind == JsonValueKind.Object;
         return new Extras(date, Time.GetUtcNow(), week, checkedIn, goals, scores.Count("streak"), weeks);
     }
 

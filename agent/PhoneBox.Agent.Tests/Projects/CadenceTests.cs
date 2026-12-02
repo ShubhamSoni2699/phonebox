@@ -39,9 +39,12 @@ public sealed class CadenceTests
         var cfg = new AgentConfig { Projects = new() { Cadence = new() { Url = "https://cadence.example/mcp", Key = "fixture" } } };
         var view = Assert.IsType<CadenceView>(await reader.ReadAsync(cfg, default));
         Assert.Equal(3, view.Today.Done);
+        Assert.True(view.Today.CheckinDone);
         Assert.Equal(7, view.Week.Count);
         Assert.Empty(view.Week[1].Todos);
         Assert.Equal("Read 6 books", view.Goals[0].Title);
+        Assert.Equal(0.33m, view.Goals[0].Progress);
+        Assert.Equal(0.68m, view.Goals[0].PaceTarget);
 
         time.Advance(TimeSpan.FromMinutes(1));
         await reader.ReadAsync(cfg, default);

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using PhoneBox.Agent.Projects;
 using Xunit;
 
@@ -6,6 +7,27 @@ namespace PhoneBox.Agent.Tests.Projects;
 
 public sealed class AiDevTests
 {
+    [Fact]
+    public async Task RunningAndAutopilotShowTaskTitlesWithoutWorkflowInstructions()
+    {
+        var state = JsonNode.Parse(Fixtures.Read("aidev", "state"))!;
+        var workflows = state["workflows"]!.AsArray();
+        workflows[0]!["task"] = "Private instructions for the linked workflow";
+        workflows[1]!["task"] = "Private instructions for the standalone workflow";
+        workflows[1]!.AsObject().Remove("coordination_task_id");
+        using var stub = new StubHandler(r => StubHandler.Json(r.RequestUri!.AbsolutePath == "/api/state"
+            ? state.ToJsonString() : Fixtures.Read("aidev", "usage")));
+        using var reader = new AiDevReader(TimeProvider.System, stub);
+        var cfg = new AgentConfig { Projects = new() { AiDev = new() { Url = "https://pilot.example", Key = "fixture" } } };
+
+        var view = Assert.IsType<AiDevView>(await reader.ReadAsync(cfg, default));
+
+        Assert.Equal("Add ETag cache to the reader", Assert.Single(view.Running, j => j.Role == "builder").Task);
+        Assert.Equal("Add ETag cache to the reader", Assert.Single(view.Projects, p => p.Project == "track-it").Now);
+        Assert.Equal("Standalone job", Assert.Single(view.Running, j => j.Role == "reviewer").Task);
+        Assert.DoesNotContain("Private instructions", JsonSerializer.Serialize(view));
+    }
+
     [Fact]
     public async Task DashboardShowsOverdueDecisionsFirstAndReusesTheUsageView()
     {

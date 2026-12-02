@@ -196,13 +196,13 @@ for i in range(7):
              5: [item('t:20', 'todo', 'Weekly review')]}.get(i, [])
     day = {'date': d, 'items': items, 'markers': [{'label': 'Cycle 14 ends', 'project': 'APP'}] if i == 4 else [], 'repeats': []}
     if i == 0:
-        day['checkin'] = {'day': d, 'logged': False, 'values': {}, 'note': None, 'total': None, 'scored': 0, 'of': 6}
+        day['checkin'] = {'total': None, 'partial': True}
     days.append(day)
 write('cadence', 'get_agenda', tool({'week': {'label': 'W49', 'range': '30 Nov – 6 Dec'}, 'days': days, 'unscheduled': []}))
 write('cadence', 'get_goals', tool({'periods': {'year': '2026', 'quarter': '2026-Q4', 'month': '2026-12', 'week': '2026-11-30'}, 'goals': [
-    {'id': 'g1', 'horizon': 'year', 'period': '2026', 'title': 'Ship Track-IT 3.0', 'status': 'active', 'progress': 0.9, 'progressText': '90%', 'pace': 0.92},
-    {'id': 'g2', 'horizon': 'quarter', 'period': 'Q4', 'title': 'Read 6 books', 'status': 'active', 'progress': 0.33, 'progressText': '2 of 6', 'pace': 0.68, 'behind': True},
-    {'id': 'g3', 'horizon': 'week', 'period': 'W49', 'title': 'Exercise 4 times', 'status': 'active', 'progress': 0.25, 'progressText': '1 of 4', 'pace': 0.14},
+    {'id': 'g1', 'horizon': 'year', 'period': '2026', 'title': 'Ship Track-IT 3.0', 'status': 'active', 'progress': 90, 'progressText': '90%', 'pace': 92},
+    {'id': 'g2', 'horizon': 'quarter', 'period': 'Q4', 'title': 'Read 6 books', 'status': 'active', 'progress': 33, 'progressText': '2 of 6', 'pace': 68, 'behind': True},
+    {'id': 'g3', 'horizon': 'week', 'period': 'W49', 'title': 'Exercise 4 times', 'status': 'active', 'progress': 25, 'progressText': '1 of 4', 'pace': 14},
 ]}))
 write('cadence', 'get_scorecard', tool({'from': '2026-10-06', 'to': '2026-12-01', 'groupBy': 'week', 'streak': 6, 'total': {'total': 64},
                                         'rows': [{'period': f'2026-W{w}', 'label': f'W{w}', 'from': '', 'to': '', 'days': 7, 'logged': 5, 'total': t, 'averages': {}, 'missed': 2}
@@ -288,16 +288,16 @@ for e, base in (('sensor.living_temperature', 22.0), ('sensor.living_humidity', 
 write('ha', 'history', hist)
 
 # ------------------------------------------------------------------ Export Invoice
-fy = ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+calendar_months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 invoice = {'data': {
     'period': {'from': '2026-04-01', 'to': '2026-12-01'}, 'comparisonPeriod': None, 'currency': 'INR', 'generatedAt': NOW.isoformat(),
     'sourceRevision': '2026-11-30T18:00:00+00:00', 'completeness': {'state': 'SOURCE_MODEL_LOADED', 'blockers': [], 'source': 'get_dashboard_analytics'},
     'facts': {
-        'kpis': {'totalInvoicedPrimary': 4185000, 'totalInvoicedSecondary': 0, 'totalIgstMtd': 0, 'totalIgstYtd': 198000, 'totalCgstSgstMtd': 0,
+        'kpis': {'totalInvoicedPrimary': 85000, 'totalInvoicedSecondary': 0, 'totalIgstMtd': 0, 'totalIgstYtd': 198000, 'totalCgstSgstMtd': 0,
                  'totalCgstSgstYtd': 126000, 'statusCounts': {'draft': 2, 'verified': 4, 'paid': 61, 'outstanding': 7}, 'averageInvoiceValue': 56000,
-                 'momGrowthPercent': 12.5, 'notes': {'count': 1, 'netAmount': -12000}},
-        'revenueMonthly': [{'month': m, 'gst': g, 'export': x} for m, g, x in zip(fy, [210000, 180000, 240000, 260000, 220000, 300000, 280000, 320000, 45000],
-                                                                                  [150000, 210000, 190000, 230000, 250000, 260000, 240000, 310000, 40000])],
+                 'momGrowthPercent': (85 - 630) / 630 * 100, 'notes': {'count': 1, 'netAmount': -12000}},
+        'revenueMonthly': [{'month': m, 'gst': g, 'export': x} for m, g, x in zip(calendar_months, [0, 0, 0, 210000, 180000, 240000, 260000, 220000, 300000, 280000, 320000, 45000],
+                                                                                  [0, 0, 0, 150000, 210000, 190000, 230000, 250000, 260000, 240000, 310000, 40000])],
         'aging': [{'bucket': '0-30', 'count': 3, 'amount': 186000}, {'bucket': '31-60', 'count': 2, 'amount': 94000}, {'bucket': '60+', 'count': 2, 'amount': 41500}],
         'recentInvoices': [
             {'id': 'i1', 'invoiceNumber': 'EI/26-27/0071', 'type': 'EXPWP', 'status': 'verified', 'paymentStatus': 'unpaid', 'buyerName': 'Nordlicht Handelsgesellschaft mbH', 'total': 84000, 'date': '2026-11-30'},
@@ -322,7 +322,7 @@ write('invoice', 'facts-empty', {'data': {
     'facts': {'kpis': {'totalInvoicedPrimary': 0, 'totalInvoicedSecondary': 0, 'totalIgstMtd': 0, 'totalIgstYtd': 0, 'totalCgstSgstMtd': 0, 'totalCgstSgstYtd': 0,
                        'statusCounts': {'draft': 0, 'verified': 0, 'paid': 0, 'outstanding': 0}, 'averageInvoiceValue': 0, 'momGrowthPercent': 0,
                        'notes': {'count': 0, 'netAmount': 0}},
-              'revenueMonthly': [], 'aging': [{'bucket': '0-30', 'count': 0, 'amount': 0}, {'bucket': '31-60', 'count': 0, 'amount': 0}, {'bucket': '60+', 'count': 0, 'amount': 0}],
+              'revenueMonthly': [{'month': m, 'gst': 0, 'export': 0} for m in calendar_months], 'aging': [{'bucket': '0-30', 'count': 0, 'amount': 0}, {'bucket': '31-60', 'count': 0, 'amount': 0}, {'bucket': '60+', 'count': 0, 'amount': 0}],
               'recentInvoices': []},
     'comparison': None}})
 

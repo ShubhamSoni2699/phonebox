@@ -119,6 +119,7 @@ public sealed class HomeAssistantStateTests : IDisposable
         Assert.Equal("21.43", before.GetProperty("entities")[0].GetProperty("State").GetString());
         Configure(_b, token: "rejected"); // the new server refuses this token
         var after = JsonSerializer.SerializeToElement(await ha.StatesAsync(["sensor.temp"]).WaitAsync(TimeSpan.FromSeconds(15)));
+        Assert.True(after.GetProperty("refused").GetBoolean());
         Assert.NotEqual(JsonValueKind.Null, after.GetProperty("error").ValueKind);
         Assert.Equal("unknown", after.GetProperty("entities")[0].GetProperty("State").GetString());
     }

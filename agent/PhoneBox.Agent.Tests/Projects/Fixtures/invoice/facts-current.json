@@ -15,7 +15,7 @@
   },
   "facts": {
    "kpis": {
-    "totalInvoicedPrimary": 4185000,
+    "totalInvoicedPrimary": 85000,
     "totalInvoicedSecondary": 0,
     "totalIgstMtd": 0,
     "totalIgstYtd": 198000,
@@ -28,13 +28,28 @@
      "outstanding": 7
     },
     "averageInvoiceValue": 56000,
-    "momGrowthPercent": 12.5,
+    "momGrowthPercent": -86.5079365079365,
     "notes": {
      "count": 1,
      "netAmount": -12000
     }
    },
    "revenueMonthly": [
+    {
+     "month": "Jan",
+     "gst": 0,
+     "export": 0
+    },
+    {
+     "month": "Feb",
+     "gst": 0,
+     "export": 0
+    },
+    {
+     "month": "Mar",
+     "gst": 0,
+     "export": 0
+    },
     {
      "month": "Apr",
      "gst": 210000,

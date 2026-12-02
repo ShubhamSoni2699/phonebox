@@ -74,21 +74,37 @@ for (const [id, [selector, text]] of Object.entries(examples)) {
             await expect(page.locator('.w-ha .ha-tile.can')).toHaveCount(0);
           }
         }
-        if (mode === 'empty') {
-          if (id === 'cadence') {
-            await expect(widget.locator('.ag-d')).toHaveCount(7);
-            await expect(widget).toContainText('Nothing planned');
-          } else await expect(widget).toContainText(id === 'itsaplan' ? 'No active cycle' : /Nothing/);
-        }
-        if (mode === 'refused') {
-          await expect(widget).toContainText('Settings › Projects');
-          await expect(widget.locator('.amt')).toHaveCount(0);
+        if (mode !== 'sample') {
+          const template = templates.find(t => t.id === id);
+          const widgets = template.widgets.flatMap(w => w.type === 'stack' ? w.options.widgets : [w]);
+          const cards = page.locator('.page .card:not(.w-stack)');
+          await expect(cards).toHaveCount(widgets.length);
+          for (const [index, { type }] of widgets.entries()) {
+            const card = cards.nth(index);
+            await expect(card).toHaveClass(new RegExp('\\bw-' + type + '\\b'));
+            if (type === 'ha' && mode === 'empty') {
+              // The two standard HA tiles retain the selected entity when its state is missing.
+              await expect(card.locator('.ha-state')).toHaveText('—');
+              await expect(card.locator('.can')).toHaveCount(0);
+            } else if (mode === 'refused') {
+              const note = id === 'home-assistant' ? 'Settings › General' : 'Settings › Projects';
+              await expect(card).toContainText(note);
+              if (type === 'ha') await expect(card.locator('.ha-tile')).toHaveCount(0);
+              else await expect(card.locator('.project-body')).toBeEmpty();
+            } else if (type === 'cd-week') {
+              await expect(card.locator('.ag-d')).toHaveCount(7);
+              await expect(card.getByText('Nothing planned', { exact: true })).toHaveCount(7);
+            } else {
+              await expect(card.locator('.project-empty')).toHaveText(/Nothing|No active cycle/);
+            }
+          }
+          await expect(cards.locator('.amt')).toHaveCount(0);
         }
         const visible = page.locator('.page .project-widget');
         const fits = await visible.evaluateAll((nodes) => nodes.every((node) =>
           node.scrollWidth <= node.clientWidth + 1 && node.scrollHeight <= node.clientHeight + 1));
         expect(fits).toBeTruthy();
-        expect(await widget.innerText()).not.toMatch(/\b(NaN|undefined|Infinity)\b/);
+        await expect(page.locator('.page').first()).not.toContainText(/\b(NaN|undefined|Infinity)\b/);
       });
     }
   }

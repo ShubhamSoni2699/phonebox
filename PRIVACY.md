@@ -272,6 +272,8 @@ the phone** in WorkBuddy's settings section, disable the widget's approval optio
 
 The agent keeps project addresses and keys in its local settings. The desktop settings page shows whether a key is saved and a short suffix. The panel receives a display snapshot and optional expiry date. External reads occur while a phone requests a source with widgets on an enabled page. A connection test also runs a read when requested in desktop settings.
 
+Each service receives its own key and the agent's IP address. Track-IT defaults to `track-it-3-0.vercel.app` and Export Invoice to `api.exportinvoice.in`. The remaining services use the addresses configured on your computer. The agent requests reports with date ranges, issue and project filters, selected Home Assistant entity IDs, or Cadence’s read-only MCP tool arguments as appropriate. Disable or remove every page using a source to stop automatic reads, or clear its saved key. Home Assistant uses the connection under General.
+
 | Source | Data sent to the panel |
 |---|---|
 | Track-IT | Values, returns, tickers, categories and recent transactions with account suffixes. |

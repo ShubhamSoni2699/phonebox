@@ -24,9 +24,9 @@
       "period": "2026",
       "title": "Ship Track-IT 3.0",
       "status": "active",
-      "progress": 0.9,
+      "progress": 90,
       "progressText": "90%",
-      "pace": 0.92
+      "pace": 92
      },
      {
       "id": "g2",
@@ -34,9 +34,9 @@
       "period": "Q4",
       "title": "Read 6 books",
       "status": "active",
-      "progress": 0.33,
+      "progress": 33,
       "progressText": "2 of 6",
-      "pace": 0.68,
+      "pace": 68,
       "behind": true
      },
      {
@@ -45,9 +45,9 @@
       "period": "W49",
       "title": "Exercise 4 times",
       "status": "active",
-      "progress": 0.25,
+      "progress": 25,
       "progressText": "1 of 4",
-      "pace": 0.14
+      "pace": 14
      }
     ]
    },

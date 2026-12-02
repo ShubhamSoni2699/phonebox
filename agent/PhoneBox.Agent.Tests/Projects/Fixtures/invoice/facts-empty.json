@@ -34,7 +34,68 @@
      "netAmount": 0
     }
    },
-   "revenueMonthly": [],
+   "revenueMonthly": [
+    {
+     "month": "Jan",
+     "gst": 0,
+     "export": 0
+    },
+    {
+     "month": "Feb",
+     "gst": 0,
+     "export": 0
+    },
+    {
+     "month": "Mar",
+     "gst": 0,
+     "export": 0
+    },
+    {
+     "month": "Apr",
+     "gst": 0,
+     "export": 0
+    },
+    {
+     "month": "May",
+     "gst": 0,
+     "export": 0
+    },
+    {
+     "month": "Jun",
+     "gst": 0,
+     "export": 0
+    },
+    {
+     "month": "Jul",
+     "gst": 0,
+     "export": 0
+    },
+    {
+     "month": "Aug",
+     "gst": 0,
+     "export": 0
+    },
+    {
+     "month": "Sep",
+     "gst": 0,
+     "export": 0
+    },
+    {
+     "month": "Oct",
+     "gst": 0,
+     "export": 0
+    },
+    {
+     "month": "Nov",
+     "gst": 0,
+     "export": 0
+    },
+    {
+     "month": "Dec",
+     "gst": 0,
+     "export": 0
+    }
+   ],
    "aging": [
     {
      "bucket": "0-30",

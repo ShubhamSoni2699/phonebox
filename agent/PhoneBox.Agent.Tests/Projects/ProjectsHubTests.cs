@@ -20,7 +20,8 @@ public sealed class FakeReader(string id = "fake", string widget = "clock") : IP
     public bool IsConfigured { get; set; } = true;
     public string Id { get; } = id;
     public IReadOnlySet<string> WidgetTypes { get; } = new HashSet<string> { widget };
-    public (string? Url, string? Key) Connection(AgentConfig cfg) => (cfg.Projects.TrackIt.Url, IsConfigured ? cfg.Projects.TrackIt.Key : null);
+    public (string? Url, string? Key, string? Selection) SnapshotKey(AgentConfig cfg) =>
+        (cfg.Projects.TrackIt.Url, IsConfigured ? cfg.Projects.TrackIt.Key : null, null);
     public TimeSpan Interval(DateTimeOffset now) => TimeSpan.FromMinutes(1);
     public string? KeyEnds(AgentConfig cfg) => "2027-11-30";
 

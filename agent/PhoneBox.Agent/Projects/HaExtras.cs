@@ -12,34 +12,43 @@ public sealed record HaView(IReadOnlyList<ClimateSeries> Climate, Attention Atte
 public sealed class HaExtrasReader(TimeProvider time, HttpMessageHandler? handler = null)
     : ProjectReader(time, "ha", "Home Assistant", ["ha-climate", "ha-attention"], ["/api/states", "/api/history/period/{key}"], handler)
 {
-    private sealed record History(string Ids, DateTimeOffset At, ClimateSeries[] Data);
+    private sealed record History(string[] Ids, DateTimeOffset At, ClimateSeries[] Data);
+    private sealed record Selection(string[] ClimateIds, bool Attention);
     private History? _history;
 
     protected override ProjectConnection Settings(AgentConfig cfg) => new() { Url = cfg.HomeAssistant.Url, Key = cfg.HomeAssistant.Token };
     protected override void ConnectionChanged() => _history = null;
     public override TimeSpan Interval(DateTimeOffset now) => TimeSpan.FromMinutes(1);
 
-    protected override async Task<object> ReadViewAsync(AgentConfig cfg, CancellationToken ct)
+    private static Selection Selected(AgentConfig cfg)
     {
         var widgets = cfg.Widgets(enabledPagesOnly: true).ToArray();
-        var climate = Array.Empty<ClimateSeries>();
         var ids = widgets.Where(w => w.Type == "ha-climate").SelectMany(HomeAssistant.EntitiesOf)
             .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).Take(200).ToArray();
+        return new(ids, widgets.Any(w => w.Type == "ha-attention"));
+    }
+
+    protected override string SelectionKey(AgentConfig cfg) => JsonSerializer.Serialize(Selected(cfg));
+
+    protected override async Task<object> ReadViewAsync(AgentConfig cfg, CancellationToken ct)
+    {
+        var (ids, showAttention) = Selected(cfg);
+        var climate = Array.Empty<ClimateSeries>();
         if (ids.Length != 0)
         {
-            var key = string.Join(',', ids);
             var now = Time.GetUtcNow();
-            if (_history is null || _history.Ids != key || now - _history.At >= TimeSpan.FromMinutes(10))
+            if (_history is null || !_history.Ids.SequenceEqual(ids) || now - _history.At >= TimeSpan.FromMinutes(10))
             {
                 var start = now.AddHours(-24);
                 var stamp = start.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture);
-                var rows = await ReadJsonAsync($"/api/history/period/{stamp}?filter_entity_id={Uri.EscapeDataString(key)}&minimal_response&no_attributes", ct);
-                _history = new(key, now, BucketHistory(rows, ids, start));
+                var filter = Uri.EscapeDataString(string.Join(',', ids));
+                var rows = await ReadJsonAsync($"/api/history/period/{stamp}?filter_entity_id={filter}&minimal_response&no_attributes", ct);
+                _history = new(ids, now, BucketHistory(rows, ids, start));
             }
             climate = _history.Data;
         }
 
-        var attention = widgets.Any(w => w.Type == "ha-attention")
+        var attention = showAttention
             ? ReadAttention(await ReadJsonAsync("/api/states", ct)) : new Attention([], [], 0, [], null);
         return new HaView(climate, attention);
     }

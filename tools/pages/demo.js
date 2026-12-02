@@ -444,7 +444,7 @@
     cadence: {
       top3: [{ title: 'Fix invoice footer', done: true, source: "It's a Plan" }, { title: 'Review monthly returns', source: 'Track-IT' },
         { title: 'Call the accountant', source: 'Cadence' }],
-      today: { done: 3, total: 8, checkinDone: false, streak: 5 },
+      today: { done: 3, total: 8, checkinDone: true, streak: 5 },
       week: agenda([{ todos: ['Book train tickets'], due: ['APP-338'] }, { todos: ['Dentist'] }, { due: ['Cycle ends'] }, {}, { todos: ['Weekly review'] }]),
       plate: [{ title: 'Pay the electricity bill', bucket: 'must' }, { title: 'Finish the agenda view', bucket: 'doing' },
         { title: 'Book the car service', bucket: 'leftover', moved: 4 }],
@@ -470,11 +470,11 @@
         unavailableNames: ['Porch light'], lastBackupAt: now() - 22 * 36e5 },
     },
     invoice: {
-      monthTotal: 842000, fyTotal: 4185000, monthChangePct: 12.5, outstanding: 321500, outstandingCount: 7, overdue: 215500,
+      monthTotal: 85000, fyTotal: 3935000, monthChangePct: (85 - 630) / 630 * 100, outstanding: 321500, outstandingCount: 7, overdue: 215500,
       overdueCount: 5, overdueBasis: 'due', currency: 'INR',
       ageing: [['CURRENT', 2, 106000], ['1-30', 1, 80000], ['31-60', 2, 94000], ['61-90', 1, 30000], ['90+', 1, 11500]]
         .map(([bucket, count, amount]) => ({ bucket, count, amount })),
-      year: [360, 390, 430, 490, 470, 560, 520, 630, 842].map((total, i) =>
+      year: [360, 390, 430, 490, 470, 560, 520, 630, 85].map((total, i) =>
         ({ period: projectMonths[i + 3], gst: total * 425, export: total * 575 })),
       recent: [['0071', 'Nordlicht Trading', 84000, 'unpaid'], ['0070', 'Kiran Traders', 36500, 'part'], ['0069', 'Shree Exports', 52000, 'paid']]
         .map(([number, customer, amount, paid], i) => ({ number, customer, amount, paid, date: projectDay(-i - 1) })),
@@ -1208,7 +1208,7 @@
       { path: 'lovelace/0', name: 'Overview › Home' }, { path: 'desk-panel/home', name: 'Desk panel › Home' }, { path: 'desk-panel/climate', name: 'Desk panel › Climate' }] });
     if (path === '/api/ha/states') {
       if (projectMode === 'empty') return json({ configured: true, error: null, entities: [] });
-      if (projectMode === 'refused') return json({ configured: true, error: 'The service refused the key', entities: [] });
+      if (projectMode === 'refused') return json({ configured: true, refused: true, error: 'Home Assistant refused the token', entities: [] });
       return json(haStates((q.get('ids') || '').split(',').filter(Boolean)));
     }
     if (method === 'GET' && /^\/api\/projects\/[^/]+$/.test(path)) return json(demoProject(path.split('/')[3]));

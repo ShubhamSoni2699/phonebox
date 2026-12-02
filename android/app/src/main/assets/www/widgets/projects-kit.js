@@ -1,4 +1,4 @@
-import { api, D, emit, pageOf, idle, nightOn, h, icon, tp, tpv } from '../main.js';
+import { api, D, I18n, emit, pageOf, idle, nightOn, h, icon, tp, tpv } from '../main.js';
 
 export const ACCENT = {
   trackit: '#0e9fb3', aidev: '#9887ef', cadence: '#e76624', itsaplan: '#338ced', ha: '#d28e05', invoice: '#e24d8b',
@@ -81,14 +81,14 @@ const fallbackNotes = {
   unreadable: 'The response could not be read',
 };
 
-export function projectCard(box, { proj, source, title, glyph, money = false }) {
+export function projectCard(box, { proj, source, title, customTitle, glyph, money = false }) {
   box.dataset.proj = proj;
   box.classList.add('project-widget');
   const meta = h('span', 'project-meta');
   const expires = h('span', 'st-chip project-expiry');
   const status = h('div', 'project-status');
   const body = h('div', 'project-body');
-  const head = h('header', 'st-hd', icon(glyph), h('span', 'st-t', tp(title)), h('span', 'st-m', meta, expires));
+  const head = h('header', 'st-hd', icon(glyph), h('span', 'st-t', customTitle || tp(I18n?.tc(title) || title)), h('span', 'st-m', meta, expires));
   const card = h('section', 'st-card', head, status, body);
   card.style.setProperty('--pa', ACCENT[proj]);
   if (money) {
@@ -112,7 +112,8 @@ export function projectCard(box, { proj, source, title, glyph, money = false }) 
       card.classList.toggle('st-stale', stale);
       const note = s?.note || fallbackNotes[statusName];
       status.textContent = statusName === 'ok' ? '' : statusName === 'refused'
-        ? tpv('{note} · Settings › Projects', { note: tp(note) }) : tp(note || '');
+        ? (source === 'ha' ? tp('Home Assistant refused the token · Settings › General') : tpv('{note} · Settings › Projects', { note: tp(note) }))
+        : tp(note || '');
       if (stale && s.at != null) meta.textContent = tpv('as of {time}', { time: ago(s.at) });
       const now = new Date();
       const days = s?.keyEnds ? (Date.parse(s.keyEnds + 'T00:00:00Z') -
@@ -127,7 +128,7 @@ export function projectWidget(proj, source, title, glyph, render, { money = fals
   return {
     needs: ['proj:' + source],
     create(box, ctx) {
-      const card = projectCard(box, { proj, source, title: ctx.o.title || title, glyph, money });
+      const card = projectCard(box, { proj, source, title, customTitle: ctx.o.title, glyph, money });
       let rendered;
       const update = () => {
         const s = card.snapshot();

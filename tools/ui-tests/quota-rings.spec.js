@@ -80,3 +80,32 @@ for (const { language, left } of [{ language: 'en', left: /in 2 h/ }, { language
     await context.close();
   });
 }
+
+for (const theme of ['default', 'studio']) {
+  test(`Codex quota captions clear session details in ${theme} at 780x360`, async ({ page }) => {
+    await page.setViewportSize({ width: 780, height: 360 });
+    await page.addInitScript(theme => {
+      const cfg = JSON.stringify({
+        display: { theme, appearance: { style: theme === 'studio' ? 'studio' : 'default' } },
+        night: { enabled: false }, pages: [{ id: 'ai', widgets: [
+          { id: 'q', type: 'quotas', x: 0, y: 0, w: 12, h: 6, options: { providers: ['claude', 'codex'] } },
+        ] }],
+      });
+      localStorage.setItem('cfg', cfg);
+      localStorage.setItem('pb-demo-config', cfg);
+    }, theme);
+    await page.goto('/panel/');
+    const card = page.locator('.q-card').filter({ has: page.getByText('Codex', { exact: true }) });
+    const details = card.locator('.q-details');
+    await expect(details).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const bounds = await card.evaluate(el => ({
+      captionsEnd: Math.max(...Array.from(el.querySelectorAll('.q-label, .q-left, .q-reset, .q-pace'), caption => caption.getBoundingClientRect().bottom)),
+      detailsStart: el.querySelector('.q-details').getBoundingClientRect().top,
+      footerEnd: el.querySelector('.q-foot').getBoundingClientRect().bottom,
+      cardEnd: el.getBoundingClientRect().bottom,
+    }));
+    expect(bounds.captionsEnd).toBeLessThanOrEqual(bounds.detailsStart + 1);
+    expect(bounds.footerEnd).toBeLessThanOrEqual(bounds.cardEnd + 1);
+  });
+}

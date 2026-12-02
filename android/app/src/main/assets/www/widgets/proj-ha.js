@@ -8,7 +8,7 @@ function stateWidget(title, glyph, render, history = false) {
   return {
     needs: history ? ['tick', 'proj:ha'] : ['tick'],
     create(box, ctx) {
-      const card = projectCard(box, { proj: 'ha', source: 'ha', title: ctx.o.title || title, glyph });
+      const card = projectCard(box, { proj: 'ha', source: 'ha', title, customTitle: ctx.o.title, glyph });
       const items = haWidgetItems(ctx.o);
       const ids = items.map((i) => i.id);
       const names = new Map(items.filter((i) => i.name).map((i) => [i.id, i.name]));
@@ -37,6 +37,7 @@ function stateWidget(title, glyph, render, history = false) {
         try {
           const result = await readHaStates(ids);
           if (!result.configured) snapshot = { state: 'off', note: 'Set up Home Assistant in Settings › General' };
+          else if (result.refused) snapshot = { ...snapshot, state: 'refused', note: null };
           else if (result.error) snapshot = { ...snapshot, state: 'unreachable', note: 'Home Assistant is not answering' };
           else {
             snapshot = { state: 'ok', at: Date.now(), data: result.entities };

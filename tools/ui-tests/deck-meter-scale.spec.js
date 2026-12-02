@@ -28,7 +28,18 @@ test('the meter maps a peak to dB', async ({ page }) => {
 
 test('each channel bar is clipped to its level and keeps its colours in place', async ({ page }) => {
   await show(page);
-  // the demo's Spotify and Browser sessions peak at 0.55 and 0.25
+  // Hold the state snapshot's peaks steady across polls so the CSS transition can settle.
+  await page.evaluate(() => {
+    const fetchDemo = window.fetch.bind(window);
+    window.fetch = async (input, init) => {
+      const url = new URL(typeof input === 'string' ? input : input.url, location.href);
+      if (!url.pathname.endsWith('/api/controls/levels')) return fetchDemo(input, init);
+      url.pathname = url.pathname.replace(/levels$/, 'state');
+      const { audio } = await (await fetchDemo(url.href, init)).json();
+      const peaks = (channels) => channels.map(({ id, peak }) => ({ id, peak }));
+      return Response.json({ devices: peaks(audio.devices), sessions: peaks(audio.sessions) });
+    };
+  });
   for (const [name, peak] of [['Spotify', 0.55], ['Browser', 0.25]]) {
     const bar = page.locator('.deck-channel', { hasText: name }).locator('.deck-meter i');
     await expect(bar).toBeVisible();

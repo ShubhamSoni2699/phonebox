@@ -41,7 +41,7 @@ public sealed class AiDevReader(TimeProvider time, HttpMessageHandler? handler =
             {
                 var workflow = j.OptionalText("workflow_id") is { } id ? workflows.GetValueOrDefault(id) : default;
                 var task = workflow.OptionalText("coordination_task_id") is { } taskId ? byTask.GetValueOrDefault(taskId) : default;
-                var label = workflow.OptionalText("task") ?? task.OptionalText("title") ?? "Standalone job";
+                var label = task.OptionalText("title") ?? "Standalone job";
                 var account = j.OptionalText("account_id") is { } owner ? accounts.GetValueOrDefault(owner) : null;
                 return new JobRow(Project(task), j.OptionalText("workflow_role") ?? "Job", ProjectJson.Short(label), account, j.UnixSeconds("started"));
             }).OrderBy(j => j.StartedAt).ToArray();
