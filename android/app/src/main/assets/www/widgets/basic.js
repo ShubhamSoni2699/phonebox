@@ -581,6 +581,9 @@ W.quotas = {
         for (const l of p.limits) {
           const pace = paceInfo(l);
           const dial = h('div', 'q-dial');
+          // how full the limit is and how far its window has run, for themes that draw the limit as a bar (Studio)
+          dial.style.setProperty('--pct', Math.max(0, Math.min(100, l.percent)));
+          if (pace) { dial.style.setProperty('--elapsed', pace.elapsed); dial.classList.add('q-paced'); }
           if (compact) {
             dial.style.width = '86px';
             dial.style.height = '86px';

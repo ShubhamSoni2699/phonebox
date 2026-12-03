@@ -40,16 +40,144 @@ body[data-theme="studio"] :is(.w-title, .m-app, .gh-sec, .session-cell span, .co
   text-transform: none; letter-spacing: 0;
 }
 body[data-theme="studio"] :is(.w-title, .gh-sec, .ag-day, .ac-title, .conv-h) { font-size: 12px; font-weight: 600; color: var(--ink2); }
-body[data-theme="studio"] .m-app { font-weight: 600; }
-body[data-theme="studio"] .t-label { letter-spacing: 0; font-weight: 600; color: var(--ink2); display: inline-flex; align-items: center; gap: 6px; }
+body[data-theme="studio"] .t-label { letter-spacing: 0; font-size: 12px; font-weight: 600; color: var(--ink2); display: inline-flex; align-items: center; gap: 6px; }
 body[data-theme="studio"] .t-label::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c); flex: none; }
 body[data-theme="studio"] :is(.w-stat .t-val, .w-stat .t-sub) { text-shadow: none; }
-body[data-theme="studio"] .w-stat canvas { opacity: .35; }
 /* list rows: hairlines instead of tinted boxes */
 body[data-theme="studio"] .gh-pr { border-top: 1px solid var(--line); }
 body[data-theme="studio"] .gh-list .gh-pr:first-child { border-top: 0; }
 /* the media card keeps its album art but not the tinted glow behind it */
 body[data-theme="studio"] .w-media { background: var(--card); }
+
+/* ---------------------------------------------------------------- Home and AI quotas: rows and bars
+   Picked from three directions prototyped on the real panel (December 2026). Things line up in rows: the clock in three,
+   each AI limit a row with its number at the right and a bar under it, the player's times at the two ends of its bar.
+   One level of cards, nothing under 12 px, pace only when it needs you. The bars read --pct and --elapsed, which
+   W.quotas (widgets/basic.js) sets on each dial. Rows are the default, so old WebViews without container queries keep
+   them; the queries only stack cards and tighten short widgets. */
+
+/* clock: the status line (the connection at the start, what is waiting at the end), the time, then the date with the
+   weather on one line. The phone's battery and the AI percentages go: the AI quotas page has them. */
+body[data-theme="studio"] .w-clock.has-widget-padding { padding: 12px 16px 14px !important; }
+body[data-theme="studio"] .w-clock { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto 1fr auto; align-items: end; }
+body[data-theme="studio"] .w-clock .status { grid-column: 1 / 3; grid-row: 1; font-size: 12px; color: var(--muted); }
+body[data-theme="studio"] .w-clock .status .sep,
+body[data-theme="studio"] .w-clock .status .qm,
+body[data-theme="studio"] .w-clock .status .sep + span:not([class]) { display: none; }
+body[data-theme="studio"] .w-clock .status .smini,
+body[data-theme="studio"] .w-clock .status .upd { display: inline-flex; align-items: center; margin-left: auto; color: var(--ink2); font-weight: 600; }
+body[data-theme="studio"] .w-clock .status .smini ~ .upd { margin-left: 14px; }
+body[data-theme="studio"] .w-clock .status .smini::before { content: ""; flex: none; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--warn); }
+body[data-theme="studio"] .w-clock .dot.on { box-shadow: none; }
+body[data-theme="studio"] .w-clock .clock { grid-column: 1 / 3; grid-row: 2; align-self: center; font-size: 92px; letter-spacing: -0.035em; }
+@supports (font-size: 1cqh) {
+  body[data-theme="studio"] .w-clock .clock { font-size: min(56cqh, 30cqw); }
+}
+body[data-theme="studio"] .w-clock .clock .sec { color: var(--dim); }
+body[data-theme="studio"] .w-clock .date { grid-column: 1; grid-row: 3; margin: 0; font-size: 15px; color: var(--ink2); }
+body[data-theme="studio"] .w-clock .wx { grid-column: 2; grid-row: 3; margin: 0 0 0 12px; }
+body[data-theme="studio"] .w-clock .wx-icon,
+body[data-theme="studio"] .w-clock .wx-temp { font-size: 17px; }
+body[data-theme="studio"] .w-clock .wx-temp { font-weight: 500; }
+body[data-theme="studio"] .w-clock .wx-meta { font-size: 13px; color: var(--muted); }
+body[data-theme="studio"] .w-clock .wx-range { display: none; }
+/* a centred clock stacks the date over the weather, both centred */
+body[data-theme="studio"] .w-clock.clock-centered { grid-template-rows: auto 1fr auto auto; justify-items: center; }
+body[data-theme="studio"] .w-clock.clock-centered .date { grid-column: 1 / 3; }
+body[data-theme="studio"] .w-clock.clock-centered .wx { grid-column: 1 / 3; grid-row: 4; margin: 4px 0 0; }
+
+/* media: the app's name is a quiet label, the times sit at the two ends of the bar, the volume number goes */
+body[data-theme="studio"] .w-media .art-wrap { box-shadow: none; }
+body[data-theme="studio"] .m-app { color: var(--muted); font-size: 12px; font-weight: 500; }
+body[data-theme="studio"] .w-media .m-title { font-size: 19px; }
+body[data-theme="studio"] .w-media .m-artist { font-size: 13px; }
+body[data-theme="studio"] .w-media .m-progress { display: grid; grid-template-columns: auto 1fr auto; column-gap: 10px; align-items: center; }
+body[data-theme="studio"] .w-media .m-progress .times { display: contents; }
+body[data-theme="studio"] .w-media .m-progress .bar { grid-column: 2; grid-row: 1; }
+/* the times keep their width as they count, so the bar does not jump at 9:59 → 10:00 */
+body[data-theme="studio"] .w-media .m-progress .m-pos { grid-column: 1; grid-row: 1; min-width: 2.4em; text-align: right; font-size: 12px; color: var(--muted); }
+body[data-theme="studio"] .w-media .m-progress .m-dur { grid-column: 3; grid-row: 1; min-width: 2.4em; font-size: 12px; color: var(--muted); }
+body[data-theme="studio"] .w-media .vol-val { display: none; }
+
+/* metrics: label, number and detail each on a line, the chart a strip along the bottom that never runs under text */
+body[data-theme="studio"] .w-stat.has-widget-padding { padding: 10px 12px !important; }
+body[data-theme="studio"] .w-stat .t-val { margin-top: 4px; }
+body[data-theme="studio"] .w-stat .t-val b { font-size: 30px; }
+body[data-theme="studio"] .w-stat .t-val small { font-size: 13px; }
+body[data-theme="studio"] .w-stat .t-sub { font-size: 12px; color: var(--muted); }
+body[data-theme="studio"] .w-stat canvas { height: 24%; opacity: .5; }
+
+/* AI quotas: each service one card (the widget's own frame goes), each limit a row: name and number, the bar with a
+   tick where the time has got to, the reset time under it. Pace shows only when ahead or over, as a mark; "% left"
+   repeats the number and goes, and so do the Codex session details (credits stay in the footer). */
+body[data-theme="studio"] .w-quotas[data-widget-border] { border-color: transparent !important; }
+body[data-theme="studio"] .w-quotas.has-widget-padding { padding: 0 !important; }
+body[data-theme="studio"] .w-quotas .q-grid { gap: 0; }
+body[data-theme="studio"] .w-quotas .q-card { padding: 14px 18px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--s1); }
+body[data-theme="studio"] .w-quotas .q-card + .q-card { margin-left: 8px; }
+body[data-theme="studio"] .w-quotas .q-head { align-items: center; }
+body[data-theme="studio"] .w-quotas .q-logo { font-size: 15px; }
+body[data-theme="studio"] .w-quotas .q-name { font-size: 16px; font-weight: 600; }
+body[data-theme="studio"] .w-quotas .q-plan { padding: 2px 7px; border-radius: 6px; background: var(--s2); color: var(--ink2); font-size: 12px; font-weight: 500; }
+body[data-theme="studio"] .w-quotas .q-upd { font-size: 12px; color: var(--dim); }
+body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) { flex: 0 0 auto; flex-direction: column; align-items: stretch; justify-content: flex-start; margin: 22px 0 0; }
+body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) .q-ring { flex: 0 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 22px auto; grid-template-areas: "label pct" "bar bar" "reset pace"; align-items: baseline; text-align: left; }
+body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) .q-ring + .q-ring { margin-top: 20px; }
+/* the dial's ring gives way to a bar drawn from --pct, and its pace line to a tick at --elapsed */
+body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) .q-dial { display: contents; }
+body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) .q-dial svg { display: none; }
+body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) .q-dial::before {
+  content: ""; grid-area: bar; align-self: center; height: 6px; border-radius: 3px;
+  background: linear-gradient(to right, var(--qc, var(--q)) calc(var(--pct, 0) * 1%), var(--s3) 0);
+}
+body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) .q-dial::after {
+  content: ""; display: none; grid-area: bar; align-self: center; justify-self: start; width: 2px; height: 14px;
+  margin-left: calc(var(--elapsed, 0) * 100% - 1px); border-radius: 1px; background: var(--ink2);
+}
+body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) .q-dial.q-paced::after { display: block; }
+body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) .q-pct { position: static; grid-area: pct; justify-self: end; display: block; font-size: 22px; line-height: 1.1; text-align: right; }
+body[data-theme="studio"] .w-quotas .q-pct small { font-size: .55em; }
+body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) .q-label { grid-area: label; margin: 0; font-size: 14px; color: var(--ink); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) .q-reset { grid-area: reset; font-size: 12px; color: var(--muted); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body[data-theme="studio"] .w-quotas .q-left { display: none; }
+body[data-theme="studio"] .w-quotas .q-pace { display: none; }
+body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) .q-pace.fast,
+body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) .q-pace.over { grid-area: pace; display: flex; align-items: center; justify-self: end; margin: 0 0 0 12px; color: var(--ink2); font-size: 12px; white-space: nowrap; }
+body[data-theme="studio"] .w-quotas .q-pace.fast::before,
+body[data-theme="studio"] .w-quotas .q-pace.over::before { content: ""; flex: none; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--warn); }
+body[data-theme="studio"] .w-quotas .q-pace.over::before { background: var(--crit); }
+body[data-theme="studio"] .w-quotas .q-details:not(.q-ov-details) { display: none; }
+body[data-theme="studio"] .w-quotas .q-foot { margin-top: auto; padding-right: 44px; font-size: 12px; color: var(--muted); }
+body[data-theme="studio"] .w-quotas .q-alert { display: inline-flex; align-items: center; color: var(--ink); font-weight: 600; }
+body[data-theme="studio"] .w-quotas .q-alert::before { content: ""; flex: none; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--crit); }
+/* page dots: bottom right of the last card, level with its footer; each gets a finger-sized hit area */
+body[data-theme="studio"] .w-quotas .q-dots { top: auto; bottom: 8px; right: 18px; height: 20px; }
+body[data-theme="studio"] .w-quotas .q-dot { position: relative; margin-left: 6px; background: var(--line2); }
+body[data-theme="studio"] .w-quotas .q-dot.active { background: var(--ink2); transform: none; }
+body[data-theme="studio"] .w-quotas .q-dot::after { content: ""; position: absolute; top: -7px; bottom: -7px; left: -6px; right: -6px; }
+/* narrow: the cards stack. A phone held upright says so through the viewport too, for WebViews without container queries. */
+@container (max-width: 420px) {
+  body[data-theme="studio"] .w-quotas .q-card + .q-card { margin-left: 0; margin-top: 8px; }
+}
+@media (orientation: portrait) and (max-width: 440px) {
+  body[data-theme="studio"] .w-quotas .q-grid { flex-direction: column; }
+  body[data-theme="studio"] .w-quotas .q-card + .q-card { margin-left: 0; margin-top: 8px; }
+}
+/* short: the rows tighten and the reset lines go (as everywhere else) */
+@container (max-height: 200px) {
+  body[data-theme="studio"] .w-quotas .q-card { padding: 10px 16px; }
+  body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) { margin-top: 8px; }
+  body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) .q-ring { grid-template-rows: auto 12px; }
+  body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) .q-ring + .q-ring { margin-top: 6px; }
+  body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) .q-pct { font-size: 16px; }
+  body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) .q-label { font-size: 13px; }
+  body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) .q-pace.fast,
+  body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) .q-pace.over { display: none; }
+  body[data-theme="studio"] .w-quotas .q-dots { top: 16px; bottom: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-theme="studio"] .w-quotas .q-dial .fg { transition: none; }
+}
 
 /* ---------------------------------------------------------------- components (from the reviewed mock-up) */
 .st-card { --acc: var(--pa, var(--ink2)); color: var(--ink); font-variant-numeric: tabular-nums; line-height: 1.3; }
