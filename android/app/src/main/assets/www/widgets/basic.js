@@ -551,6 +551,7 @@ W.quotas = {
       const want = getProviders();
       const list = getItems();
       grid.replaceChildren();
+      grid.classList.remove('q-paged');
       if (!list.length) { grid.appendChild(h('div', 'empty', want.length ? tp('Quota data is unavailable for the selected providers') : tp('No quota providers enabled'))); return; }
 
       const ps = getPageSize();
@@ -578,33 +579,55 @@ W.quotas = {
           p.updatedAt ? h('span', 'q-upd', fmtDur(Date.now() - p.updatedAt) + ' ago') : null));
         const compact = p.limits.length >= 4;
         const rings = h('div', 'q-rings' + (compact ? ' q-rings-grid' : ''));
+        const session = p.id === 'codex' && p.codex;
+        const useMeters = session && !compact && p.limits.length > 0;
+        if (useMeters) {
+          card.classList.add('q-session-card');
+          rings.classList.add('q-meters');
+        }
         for (const l of p.limits) {
           const pace = paceInfo(l);
-          const dial = h('div', 'q-dial');
+          const dial = h('div', useMeters ? 'q-meter' : 'q-dial');
           if (compact) {
             dial.style.width = '86px';
             dial.style.height = '86px';
           }
           if (l.percent >= 95 || l.severity === 'critical') dial.style.setProperty('--qc', '#ef4444');
           else if (l.percent >= 80 || l.severity === 'warning') dial.style.setProperty('--qc', '#f59e0b');
-          dial.innerHTML = ringSvg(l.percent, pace?.elapsed); // numbers only
           const pctEl = h('div', 'q-pct', String(Math.round(l.percent)), h('small', null, '%'));
-          if (compact) pctEl.style.fontSize = 'calc(22px * var(--widget-font-scale, 1))';
-          dial.appendChild(pctEl);
-          rings.appendChild(h('div', 'q-ring', dial, h('div', 'q-label', quotaText(l.label)), p.id === 'codex' ? h('div', 'q-left', tpv('{n}% left', { n: Math.max(0, Math.round(100 - l.percent)) })) : null, h('div', 'q-reset', fmtReset(l.resetsAt)),
-            pace ? h('div', 'q-pace ' + pace.cls, pace.text) : null));
+          const label = h('div', 'q-label', quotaText(l.label));
+          const column = h('div', 'q-ring');
+          if (useMeters) {
+            const track = h('div', 'q-meter-track', h('i'));
+            track.style.setProperty('--used', Math.max(0, Math.min(100, l.percent)) + '%');
+            if (pace) {
+              const marker = h('b');
+              marker.style.insetInlineStart = (pace.elapsed * 100) + '%';
+              track.append(marker);
+            }
+            dial.append(pctEl, track);
+            column.append(label, dial);
+          } else {
+            dial.innerHTML = ringSvg(l.percent, pace?.elapsed); // numbers only
+            if (compact) pctEl.style.fontSize = 'calc(22px * var(--widget-font-scale, 1))';
+            dial.appendChild(pctEl);
+            column.append(dial, label);
+          }
+          if (p.id === 'codex') column.append(h('div', 'q-left', tpv('{n}% left', { n: Math.max(0, Math.round(100 - l.percent)) })));
+          column.append(h('div', 'q-reset', fmtReset(l.resetsAt)));
+          if (pace) column.append(h('div', 'q-pace ' + pace.cls, pace.text));
+          rings.append(column);
         }
         if (!p.limits.length) rings.appendChild(h('div', 'q-reset', tp('No data')));
         card.append(rings);
-        if (p.id === 'codex' && p.codex) {
-          const c = p.codex;
+        if (session) {
+          const c = session;
           const details = h('div', 'q-details');
           if (c.model) details.append(h('div', 'q-detail', h('span', null, tp('Latest local session')), h('strong', null, c.model + (c.effort ? ` · ${c.effort}` : ''))));
           if (c.totalTokens != null) details.append(h('div', 'q-detail', h('span', null, tp('Session tokens')), h('strong', null, tokens(c.totalTokens))));
           if (c.totalInput != null || c.totalOutput != null) details.append(h('div', 'q-detail q-breakdown', tpv('In {in} · Out {out} · Cached {cached} · Reasoning {reasoning}', { in: tokens(c.totalInput), out: tokens(c.totalOutput), cached: tokens(c.totalCached), reasoning: tokens(c.totalReasoning) })));
           if (c.lastInput != null && c.contextWindow) details.append(h('div', 'q-detail q-breakdown', tpv('Last input {n} / {max} context window', { n: tokens(c.lastInput), max: tokens(c.contextWindow) })));
           if (details.childNodes.length) {
-            rings.classList.add('q-rings-detailed');
             card.append(details);
           }
         }
@@ -614,6 +637,7 @@ W.quotas = {
       }
 
       if (needsPaging) {
+        grid.classList.add('q-paged');
         const dots = h('div', 'q-dots');
         for (let i = 0; i < list.length; i++) {
           const dot = h('span', 'q-dot' + (i === offset ? ' active' : ''));

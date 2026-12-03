@@ -603,10 +603,32 @@ body.offline .w-media.phone-song .offline-msg { display: none; }
 .q-rings:not(.q-rings-grid) { flex: 0 1 auto; margin-block: auto; align-items: flex-start; }
 .q-rings:not(.q-rings-grid) .q-ring { flex: 1 1 0; }
 .q-rings:not(.q-rings-grid) :is(.q-label, .q-left, .q-reset, .q-pace) { white-space: normal; overflow-wrap: anywhere; max-width: 100%; }
-/* Reserve room for the session details and shrink the dial before its captions. */
-.q-rings-detailed:not(.q-rings-grid) { flex: 1 1 auto; align-items: stretch; }
-.q-rings-detailed:not(.q-rings-grid) .q-ring { justify-content: center; }
-.q-rings-detailed:not(.q-rings-grid) .q-dial { min-height: 0; }
+/* Codex also has session telemetry. Keep the two quota windows together above it. */
+.q-session-card { overflow-y: auto; }
+.q-session-card > * { flex-shrink: 0; }
+.q-session-card .q-meters {
+  flex: 0 0 auto; align-items: stretch; margin-block: auto; padding-block: 10px;
+}
+.q-meters .q-ring {
+  align-items: stretch; padding: 10px; border-radius: 12px;
+  background: var(--line); background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+.q-meters .q-ring > div { text-align: start; }
+.q-meters .q-label { margin: 0; color: var(--muted); }
+.q-meter .q-pct {
+  position: static; justify-content: flex-start; align-items: baseline; font-size: 30px;
+  font-weight: 650; line-height: 1.15; font-variant-numeric: tabular-nums;
+}
+.q-meter-track {
+  position: relative; height: 5px; margin: 7px 0; border-radius: 5px; background: var(--line);
+}
+.q-meter-track i { display: block; width: var(--used); height: 100%; background: var(--qc, var(--q)); border-radius: inherit; }
+.q-meter-track b { position: absolute; top: -2px; width: 2px; height: 9px; background: var(--muted); }
+.q-meters .q-left { color: var(--text); }
+.q-session-card .q-details { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 4px 12px; padding-block: 8px; }
+.q-session-card .q-detail { flex-direction: column; gap: 1px; }
+.q-session-card .q-detail strong { font-size: 13px; white-space: normal; overflow-wrap: anywhere; }
+.q-session-card .q-breakdown { grid-column: 1 / -1; white-space: normal; }
 .q-foot { font-size: 11.5px; color: var(--muted); display: flex; justify-content: space-between; gap: 10px; }
 .q-details { display: grid; gap: 2px; padding: 5px 0; border-top: 1px solid var(--line); font-size: 10.5px; min-width: 0; }
 .q-detail { display: flex; justify-content: space-between; gap: 6px; min-width: 0; color: var(--muted); }
@@ -1887,7 +1909,8 @@ body.waking::after { opacity: 0; pointer-events: auto; transition: opacity .2s e
 
 
 
-.q-dots { position: absolute; top: 10px; right: 14px; display: flex; gap: 5px; align-items: center; z-index: 10; pointer-events: auto; }
+.q-grid.q-paged { padding-bottom: 12px; box-sizing: border-box; }
+.q-dots { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); display: flex; gap: 5px; align-items: center; z-index: 10; pointer-events: auto; }
 .q-dot { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, .25); cursor: pointer; transition: all .2s ease; }
 .q-dot.active { background: var(--accent, #2dd4bf); transform: scale(1.3); }
 .q-card.q-card-compact { padding: 8px 10px; }
