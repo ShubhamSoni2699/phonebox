@@ -1,5 +1,5 @@
-// The owner's pages on their phone: 610 × 320 CSS px in landscape. The tests elsewhere use 780 × 360, where these pages
-// fit; on the phone, text was cut off without an ellipsis, lists ended on a line cut in half and icons covered names.
+// The owner's pages at a compact 610 × 320 CSS px in landscape. At this width text used to be cut off
+// without an ellipsis, lists ended on a line cut in half and icons covered names.
 // Each page here, as its template makes it and with sample data, must show none of that in the Studio theme.
 const { test, expect } = require('@playwright/test');
 const { ownerPage, openOnPhone, layoutFaults } = require('./phone-size.js');
@@ -8,7 +8,7 @@ const PAGES = ['home', 'ai', 'work', 'system', 'procs', 'deck', 'music', 'tracki
   'home-music', 'home-intercom', 'home-alerts', 'home-server', 'home-server-health'];
 
 for (const id of PAGES) {
-  test(`${id} fits the owner's 610 × 320 phone`, async ({ page }) => {
+  test(`${id} fits a compact 610 × 320 phone`, async ({ page }) => {
     await openOnPhone(page, [ownerPage(id)]);
     const dots = page.locator('.stack-dot');
     const count = await dots.count();

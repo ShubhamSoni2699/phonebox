@@ -1,5 +1,5 @@
-// Helpers for the owner's phone: 610 × 320 CSS px in landscape (a 720 × 1480 phone at 360 dpi is 658 px wide, less its
-// navigation bar). See phone-layout.spec.js.
+// The Galaxy J6 panel uses about 658 × 320 CSS px in fullscreen landscape. Keep the narrower
+// 610 × 320 fixture to cover compact panels and windows with a visible navigation bar.
 const { expect } = require('@playwright/test');
 const templates = require('../../agent/PhoneBox.Agent/templates.json');
 // the owner's picks, in the owner's counts: six music keys, three podcast keys, two readings
