@@ -280,7 +280,8 @@ Each service receives its own key and the agent's IP address. Track-IT defaults 
 | AI dev platform | Project names, short task titles, account labels and usage. |
 | Cadence | Titles of non-private todos and goals, counts and check-in scores. |
 | It’s a Plan | Issue keys, short titles, due dates and notification lines. |
-| Home Assistant | Selected entity states and climate history. Attention includes counts and short labels for devices that need attention. |
+| Home Assistant | Selected entity states and climate history. The speaker card adds what each selected speaker plays (title and artist) and its volume; the alerts card adds when each selected automation last ran. Attention includes counts and short labels for devices that need attention. |
+| Home Server | Resource readings (processor, memory, temperature, network), filesystem mount points and capacity, the names and states of services, containers and backups, and application names and health. Unit names, addresses, links, disk devices, image names and container IDs stay on the computer. |
 | Export Invoice | Totals, ageing and recent invoices with shortened customer names. |
 
 The agent and panel keep the most recent successful display snapshot in memory so a connection interruption can show the previous view with its timestamp. Track-IT and Export Invoice send amounts to the paired panel, where they are visually masked by default.
