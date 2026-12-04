@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography.X509Certificates;
@@ -39,13 +40,20 @@ public sealed class HaVolumeGateTests : IAsyncLifetime
     {
         Directory.CreateDirectory(_root);
         var config = Path.Combine(_root, "config.json");
+        File.WriteAllText(config, Settings(_ha.Prefixes.Single().TrimEnd('/')));
+        _store = new ConfigStore(config);
+    }
+
+    /// <summary>The settings every test starts from, with Home Assistant at <paramref name="homeAssistant"/>.</summary>
+    private static string Settings(string homeAssistant)
+    {
         static object Item(string id, bool control) => new { id, control };
         static object Widget(string id, string type, int y, object[] items) =>
             new { id, type, x = 0, y, w = 6, h = 3, options = new { items } };
-        File.WriteAllText(config, JsonSerializer.Serialize(new
+        return JsonSerializer.Serialize(new
         {
             lan = new { enabled = true, token = WifiKey, webhookToken = WebhookKey },
-            homeAssistant = new { url = _ha.Prefixes.Single().TrimEnd('/'), token = "fixture" },
+            homeAssistant = new { url = homeAssistant, token = "fixture" },
             pages = new object[]
             {
                 new { id = "home", title = "Home", enabled = true, widgets = new object[]
@@ -53,7 +61,7 @@ public sealed class HaVolumeGateTests : IAsyncLifetime
                     Widget("speakers", "ha-player", 0, [
                         Item("media_player.wifi", true), Item("media_player.usb", true), Item("media_player.keys", true),
                         Item("media_player.origin", true), Item("media_player.values", true), Item("media_player.burst", true),
-                        Item("media_player.broken", true), Item("media_player.no_control", false)]),
+                        Item("media_player.broken", true), Item("media_player.down", true), Item("media_player.no_control", false)]),
                     Widget("grid", "ha", 3, [Item("media_player.grid_only", true), Item("light.desk", true)]),
                 } },
                 new { id = "hidden", title = "Hidden", enabled = false, widgets = new object[]
@@ -61,8 +69,7 @@ public sealed class HaVolumeGateTests : IAsyncLifetime
                     Widget("hidden-speakers", "ha-player", 0, [Item("media_player.hidden_page", true)]),
                 } },
             },
-        }));
-        _store = new ConfigStore(config);
+        });
     }
 
     public async Task InitializeAsync()
@@ -243,6 +250,19 @@ public sealed class HaVolumeGateTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.BadGateway, status);
         Assert.Equal("{\"error\":\"Home Assistant answered 500\"}", body);
         Assert.Single(Calls());
+    }
+
+    [Fact]
+    public async Task AHomeAssistantThatIsDownReachesThePhoneAsAFixedReason()
+    {
+        // nothing listens on this port, so the call fails with .NET's "Connection refused (127.0.0.1:port)": that text
+        // names Home Assistant's address and stays in the agent log
+        var closed = UsbLink.FreeLoopbackPort();
+        Assert.Null(_store.Save(Settings($"http://127.0.0.1:{closed}")));
+        var (status, body) = await SetVolume("wifi", WifiKey, "media_player.down", "0.5");
+        Assert.Equal(HttpStatusCode.BadGateway, status);
+        Assert.Equal("{\"error\":\"Home Assistant did not answer\"}", body);
+        Assert.DoesNotContain(closed.ToString(CultureInfo.InvariantCulture), body, StringComparison.Ordinal);
     }
 
     [Fact]
