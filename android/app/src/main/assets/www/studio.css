@@ -19,6 +19,7 @@
   --good: #0aac23; --warn: #fbb315; --serious: #f18a59; --crit: #dc3c3d;
   --d1: #338ced; --d2: #e76624; --d3: #00a888;
   --a-trackit: #0e9fb3; --a-aidev: #9887ef; --a-cadence: #e76624; --a-itsaplan: #338ced; --a-ha: #d28e05; --a-invoice: #e24d8b;
+  --a-homeserver: #9ab1ff;
 }
 
 /* ---------------------------------------------------------------- the theme */
@@ -539,3 +540,43 @@ body[data-proj="cadence"] #dots .dot.on i { background: var(--a-cadence); }
 body[data-proj="itsaplan"] #dots .dot.on i { background: var(--a-itsaplan); }
 body[data-proj="ha"] #dots .dot.on i { background: var(--a-ha); }
 body[data-proj="invoice"] #dots .dot.on i { background: var(--a-invoice); }
+body[data-proj="homeserver"] #dots .dot.on i { background: var(--a-homeserver); }
+
+/* ---------------------------------------------------------------- Home Server (widgets/proj-homeserver.js)
+   Vitals: four readings side by side when the card is wide, two by two when it is not (the columns come from the
+   card's own width, so old WebViews get the same). Storage: one bar per filesystem. Status: the overall state in a
+   word, then what needs looking at. The dot beside each name carries the state's colour; words say it as well. */
+.st-card .hs-vitals { flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); grid-auto-rows: minmax(0, 1fr);
+  gap: 8px 18px; min-height: 0; margin-top: 6px; }
+.st-card .hs-v { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+.st-card .hs-vh { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--ink2); white-space: nowrap; }
+.st-card .hs-v .st-num { margin-top: 4px; font-size: 26px; }
+@supports (container-type: size) { .st-card .hs-v .st-num { font-size: clamp(22px, 19cqh, 34px); } }
+.st-card .hs-v .st-sub { margin: 3px 0 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-card .hs-v .st-meter { flex: none; margin-top: auto; }
+.st-card .hs-v .project-spark { margin: 6px 0 0; }
+.st-card .hs-arrow { margin-inline-end: .15em; font-size: .62em; color: var(--muted); vertical-align: .18em; }
+.st-card .hs-d { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 10px; row-gap: 6px;
+  padding: 7px 0; border-top: 1px solid var(--line); }
+.st-card .hs-d:first-child { border-top: 0; padding-top: 2px; }
+.st-card .hs-d .n { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-card .hs-d .n .s { margin-inline-start: 8px; }
+.st-card .hs-d b { font-size: 12.5px; font-weight: 600; }
+.st-card .hs-d .st-meter { grid-column: 1 / -1; }
+.st-card .hs-d.shared { align-items: center; }
+.st-card .hs-col { flex: 1; min-height: 0; }
+.st-card .hs-head { display: flex; align-items: baseline; gap: 8px; min-width: 0; margin-top: 4px; white-space: nowrap; }
+.st-card .hs-head .dot { align-self: center; }
+.st-card .hs-head b { font-size: 19px; font-weight: 500; letter-spacing: -.01em; }
+.st-card .hs-head.warning b { color: var(--warn); }
+.st-card .hs-head.critical b { color: var(--crit); }
+.st-card .hs-head .st-sub { overflow: hidden; text-overflow: ellipsis; }
+.st-card .hs-calm { margin: auto 0; font-size: 12px; color: var(--ink2); }
+.st-card .hs-col .st-list { margin-top: 4px; }
+.st-card .hs-apps .tile { grid-template-rows: auto minmax(0, 1fr) auto; }
+.st-card .hs-apps .tile b { color: var(--ink); font-size: 12.5px; }
+.st-card .hs-apps .hs-as { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* a list longer than its card fades out at the foot instead of ending on a cut line (Chromium 83 needs the prefix) */
+.w-hs-status .project-body, .w-hs-services .project-body, .w-hs-containers .project-body, .w-hs-backups .project-body {
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 16px), transparent);
+  mask-image: linear-gradient(180deg, #000 calc(100% - 16px), transparent); }

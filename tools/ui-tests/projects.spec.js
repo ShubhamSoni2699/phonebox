@@ -9,6 +9,8 @@ const examples = {
   itsaplan: ['.w-ip-cycle', 'Cycle 14'],
   'home-assistant': ['.w-ha-attention', '12%'],
   'export-invoice': ['.w-ei-ageing', 'Not due'],
+  'home-server': ['.w-hs-vitals', '23%'],
+  'home-server-health': ['.w-hs-apps', 'Forgejo'],
 };
 
 function samplePage(id, enabled = true) {
@@ -22,12 +24,13 @@ function samplePage(id, enabled = true) {
   return page;
 }
 
-async function usePanel(page, pages, mode = '') {
-  await page.addInitScript((pages) => {
-    const config = { pages, display: { theme: 'studio', appearance: { style: 'studio' }, pageBar: 'dots' }, night: { enabled: false }, rules: [], shortcuts: [] };
+async function usePanel(page, pages, mode = '', language = null) {
+  await page.addInitScript(([pages, language]) => {
+    const display = { theme: 'studio', appearance: { style: 'studio' }, pageBar: 'dots', ...(language && { language }) };
+    const config = { pages, display, night: { enabled: false }, rules: [], shortcuts: [] };
     localStorage.setItem('cfg', JSON.stringify(config));
     localStorage.setItem('pb-demo-config', JSON.stringify(config));
-  }, pages);
+  }, [pages, language]);
   await page.goto('/panel/' + (mode ? '?sample=' + mode : ''));
 }
 
@@ -73,6 +76,16 @@ for (const [id, [selector, text]] of Object.entries(examples)) {
             await expect(page.locator('.w-ha-media')).toContainText('Night Drive');
             await expect(page.locator('.w-ha .ha-tile.can')).toHaveCount(0);
           }
+          if (id === 'home-server') {
+            await expect(page.locator('.w-hs-storage .hs-d')).toHaveCount(3);
+            await expect(page.locator('.w-hs-storage .hs-d.shared')).toContainText('Shared');
+            await expect(page.locator('.w-hs-status .hs-head')).toContainText('Critical');
+          }
+          if (id === 'home-server-health') {
+            await expect(page.locator('.w-hs-apps .tile')).toHaveCount(6);
+            await expect(page.locator('.w-hs-containers')).toContainText('Missing');
+            await expect(page.locator('.w-hs-backups')).toContainText('Verified');
+          }
         }
         if (mode !== 'sample') {
           const template = templates.find(t => t.id === id);
@@ -109,6 +122,20 @@ for (const [id, [selector, text]] of Object.entries(examples)) {
     }
   }
 }
+
+test('server paths keep their own order in a right-to-left language', async ({ page }) => {
+  await usePanel(page, [samplePage('home-server')], '', 'ar');
+  const mount = page.locator('.w-hs-storage .n bdi').nth(2);
+  await expect(mount).toHaveText('/srv/media');
+  // the leading slash is drawn left of the path, where it belongs, not moved to the path's end
+  const [slash, letter] = await mount.evaluate((node) => [0, 1].map((i) => {
+    const range = document.createRange();
+    range.setStart(node.firstChild, i);
+    range.setEnd(node.firstChild, i + 1);
+    return range.getBoundingClientRect().left;
+  }));
+  expect(slash).toBeLessThan(letter);
+});
 
 test.describe('touch portfolio chart', () => {
   test.use({ hasTouch: true });

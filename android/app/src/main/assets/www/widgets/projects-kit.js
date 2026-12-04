@@ -2,6 +2,7 @@ import { api, D, I18n, emit, pageOf, idle, nightOn, h, icon, tp, tpv } from '../
 
 export const ACCENT = {
   trackit: '#0e9fb3', aidev: '#9887ef', cadence: '#e76624', itsaplan: '#338ced', ha: '#d28e05', invoice: '#e24d8b',
+  homeserver: '#9ab1ff', // the control center's own accent
 };
 
 const dash = '–';

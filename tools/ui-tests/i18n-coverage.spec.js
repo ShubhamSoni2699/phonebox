@@ -29,6 +29,8 @@ const DEMO_NAMES = [
   'Music deck', 'Computer controls', 'Hacker News', 'Smart Stack', 'Workflow GitHub',
   'Radio internet', 'Mixer OBS', 'Screen Off', 'Run tests', 'Web dev server', 'API dev server',
   'Mute in meeting', 'Raise hand',
+  // the demo's Home Server pages, titled like the templates they come from
+  'Server resources', 'App health',
   // placeholder paths shown as example values inside inputs
   'C:\\Users\\you\\Pictures\\Frame', 'C:\\ffmpeg\\bin\\ffmpeg.exe',
 ];
@@ -111,6 +113,7 @@ test('the settings page shows no English left in Vietnamese, with every section 
     'SoundVolumeView', 'xdotool', 'wtype', 'soffice', 'POWERPNT', 'VS Code', 'Strip[0].Gain',
     // project pages are named after the products they read, and a page added from one of their templates keeps that name
     'Track-IT Stocks', 'Track-IT Cash', 'AI dev platform', 'Export Invoice', "It's a Plan", '🧾 Export Invoice',
+    'Home Server',
     // Wi-Fi and Tailscale are product names, so the section title stays the same in every language
     'Wi-Fi & Tailscale',
     // Open-Meteo forecast model names (and the agencies that run them) are proper names in every language

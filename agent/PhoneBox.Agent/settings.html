@@ -2845,6 +2845,8 @@ const projectConnections = [
   { key: 'cadence', id: 'cadence', title: 'Cadence', pages: [['cadence', 'Add page']], tailnet: ':8452/mcp', expiry: true },
   { key: 'itsAPlan', id: 'itsaplan', title: "It's a Plan", pages: [['itsaplan', 'Add page']], tailnet: ':8450/api', expiry: true },
   { key: 'invoice', id: 'invoice', title: 'Export Invoice', pages: [['export-invoice', 'Add page']], expiry: true },
+  { key: 'homeServer', id: 'homeserver', title: 'Home Server',
+    pages: [['home-server', 'Add Resources page'], ['home-server-health', 'Add App health page']], tailnet: ':8449' },
 ];
 
 function projectTailnetHost() {

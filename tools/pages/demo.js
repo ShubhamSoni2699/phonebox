@@ -28,7 +28,8 @@
   ].map(([id, label, icon, color]) => ({ id, label, icon, color, cmd: id === 'mute' ? 'builtin:mute' : 'demo', args: null, toggle: false }));
   const PAGES = ['home', 'dashboard', 'ai', 'work', 'system', 'procs', 'deck', 'music', 'status', 'ambient', 'world', 'daily', 'markets', 'feeds', 'focus', 'calm', 'clock', 'automation', 'planner', 'nightstand', 'weekend', 'focuswork',
     'codexbar', 'devops', 'audio-deck', 'stream-deck', 'meeting-deck', 'development-deck', 'music-deck', 'system-deck',
-    'trackit-stocks', 'trackit-cash', 'aidev', 'cadence', 'itsaplan', 'home-assistant', 'export-invoice'];
+    'trackit-stocks', 'trackit-cash', 'aidev', 'cadence', 'itsaplan', 'home-assistant', 'export-invoice', 'home-server',
+    'home-server-health'];
 
   const PROJECT_HA_PICKS = {
     'ha-people': ['person.asha', 'person.ravi'],
@@ -107,7 +108,7 @@
       phones: [], calendars: [],
       homeAssistant: { url: null, token: null },
       projects: { trackIt: { url: 'https://track-it-3-0.vercel.app/api/v1' }, aiDev: {}, cadence: {}, itsAPlan: {},
-        invoice: { url: 'https://api.exportinvoice.in' } },
+        invoice: { url: 'https://api.exportinvoice.in' }, homeServer: {} },
       obs: { enabled: true, url: 'ws://127.0.0.1:4455', password: null },
     };
     c = JSON.parse(JSON.stringify(c, (_, v) => v === null ? undefined : v)); // the agent leaves unset (null) settings out
@@ -406,6 +407,11 @@
   const agenda = (entries) => Array.from({ length: 7 }, (_, i) => ({
     date: projectDay(i), todos: entries[i]?.todos || [], due: entries[i]?.due || [],
   }));
+  // the home server's control center, as the agent reads it (Projects/HomeServer.cs): names, states and numbers only
+  const gib = 2 ** 30;
+  const hsVitals = (r) => ({ cpuPct: null, cores: null, load1: null, cpuStatus: 'unknown', memPct: null, memUsed: null, memTotal: null,
+    swapUsed: null, swapTotal: null, memStatus: 'unknown', tempC: null, tempWarn: null, tempStatus: 'unknown', rxBps: null, txBps: null,
+    netStatus: 'unknown', uptimeSeconds: null, ...r });
   const PROJECT_SAMPLES = {
     'trackit-stocks': {
       value: 2237000, invested: 1785000, todayPnl: 20390, todayPct: .92, xirrPct: 18.4, totalPnl: 452000,
@@ -479,6 +485,37 @@
       recent: [['0071', 'Nordlicht Trading', 84000, 'unpaid'], ['0070', 'Kiran Traders', 36500, 'part'], ['0069', 'Shree Exports', 52000, 'paid']]
         .map(([number, customer, amount, paid], i) => ({ number, customer, amount, paid, date: projectDay(-i - 1) })),
     },
+    homeserver: {
+      at: now() - 20000, status: 'critical',
+      vitals: hsVitals({ cpuPct: 23.4, cores: 8, load1: 1.12, cpuStatus: 'healthy', memPct: 61.2, memUsed: 10 * gib, memTotal: 16 * gib,
+        swapUsed: gib / 4, swapTotal: 8 * gib, memStatus: 'healthy', tempC: 78, tempWarn: 75, tempStatus: 'warning', rxBps: 182000,
+        txBps: 64000, netStatus: 'healthy', uptimeSeconds: 14 * 86400 + 7 * 3600 }),
+      storageStatus: 'warning',
+      disks: [{ mount: '/', total: 500 * gib, used: 238 * gib, pct: 47.5, status: 'healthy', shared: false },
+        { mount: '/home', total: null, used: null, pct: null, status: 'unknown', shared: true },
+        { mount: '/srv/media', total: 3726 * gib, used: 3205 * gib, pct: 86, status: 'warning', shared: false }],
+      servicesStatus: 'warning',
+      services: [{ name: 'Notes API', status: 'warning', active: 'activating', result: 'exit-code', lastRun: now() - 120000, nextRun: null },
+        { name: 'Forgejo', status: 'healthy', active: 'active', result: 'success', lastRun: now() - 3 * 864e5, nextRun: null },
+        { name: 'Notes sync', status: 'healthy', active: 'active', result: 'success', lastRun: now() - 36e5, nextRun: now() + 18e5 },
+        { name: 'Media scan', status: 'unknown', active: null, result: null, lastRun: null, nextRun: null }],
+      containersStatus: 'critical', running: 3, stopped: 1, unhealthy: 1,
+      containers: [{ name: 'ledger', status: 'critical', state: 'running', text: 'Up 2 hours (unhealthy)', required: true },
+        { name: 'forgejo', status: 'healthy', state: 'running', text: 'Up 3 days (healthy)', required: true },
+        { name: 'jellyfin', status: 'unknown', state: 'running', text: 'Up 3 days', required: true },
+        { name: 'old-test', status: 'unknown', state: 'exited', text: 'Exited (0) 9 months ago', required: false }],
+      missing: ['vault'],
+      backupsStatus: 'critical',
+      backups: [{ name: 'Photos backup', status: 'critical', lastSuccess: now() - 2 * 864e5, verified: null, result: 'failed' },
+        { name: 'Notes backup', status: 'healthy', lastSuccess: now() - 5 * 36e5, verified: true, result: 'success' },
+        { name: 'Forgejo dump', status: 'unknown', lastSuccess: null, verified: null, result: null }],
+      apps: [{ name: 'Forgejo', icon: 'code', status: 'healthy' }, { name: 'Notes', icon: 'notes', status: 'warning' },
+        { name: 'Jellyfin', icon: 'music', status: 'unknown' }, { name: 'Ledger', icon: 'ledger', status: 'critical' },
+        { name: 'Vault', icon: 'home', status: 'critical' }, { name: 'System monitor', icon: 'cpu', status: 'unknown' }],
+      problems: [['container', 'ledger', 'critical'], ['backup', 'Photos backup', 'critical'], ['missing', 'vault', 'critical'],
+        ['storage', '/srv/media', 'warning'], ['service', 'Notes API', 'warning'], ['resource', 'Temperature', 'warning']]
+        .map(([kind, name, status]) => ({ kind, name, status })),
+    },
   };
   const PROJECT_EMPTY = {
     'trackit-stocks': { invested: 0, value: 0, months: [], movers: [], biggest: [] },
@@ -488,6 +525,10 @@
     itsaplan: { counts: {}, today: [], cycle: null, unread: 0, inbox: [], projects: [], initiatives: [] },
     ha: { climate: [], attention: { updates: [], lowBattery: [], unavailable: 0, unavailableNames: [], lastBackupAt: null } },
     invoice: { fyTotal: 0, outstanding: 0, outstandingCount: 0, ageing: [], year: [], recent: [] },
+    // just after the control center wakes: nothing measured yet
+    homeserver: { at: null, status: 'unknown', vitals: hsVitals({}), storageStatus: 'unknown', disks: [], servicesStatus: 'unknown',
+      services: [], containersStatus: 'unknown', running: null, stopped: null, unhealthy: null, containers: [], missing: [],
+      backupsStatus: 'unknown', backups: [], apps: [], problems: [] },
   };
 
   function demoProject(id) {
@@ -497,7 +538,7 @@
     return { id, state: 'ok', at: now(), data: projectMode === 'empty' ? PROJECT_EMPTY[id] : PROJECT_SAMPLES[id] };
   }
 
-  const projectKeys = { trackit: 'trackIt', aidev: 'aiDev', cadence: 'cadence', itsaplan: 'itsAPlan', invoice: 'invoice' };
+  const projectKeys = { trackit: 'trackIt', aidev: 'aiDev', cadence: 'cadence', itsaplan: 'itsAPlan', invoice: 'invoice', homeserver: 'homeServer' };
   const address = (url) => {
     try { return new URL(url).href.replace(/\/+$/, ''); }
     catch (_) { return String(url || '').trim().replace(/\/+$/, ''); }

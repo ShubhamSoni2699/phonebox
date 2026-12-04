@@ -176,5 +176,12 @@
   {"type": "ei-receivables", "category": "Projects", "name": "Receivables", "icon": "\ud83e\uddfe", "desc": "Receivables \u00b7 Export Invoice", "w": 4, "h": 3, "minW": 2, "minH": 1, "options": []},
   {"type": "ei-ageing", "category": "Projects", "name": "Ageing", "icon": "\ud83e\uddfe", "desc": "Ageing \u00b7 Export Invoice", "w": 4, "h": 3, "minW": 2, "minH": 1, "options": []},
   {"type": "ei-year", "category": "Projects", "name": "This financial year", "icon": "\ud83e\uddfe", "desc": "This financial year \u00b7 Export Invoice", "w": 6, "h": 3, "minW": 2, "minH": 1, "options": []},
-  {"type": "ei-recent", "category": "Projects", "name": "Recent invoices", "icon": "\ud83e\uddfe", "desc": "Recent invoices \u00b7 Export Invoice", "w": 6, "h": 3, "minW": 2, "minH": 1, "options": []}
+  {"type": "ei-recent", "category": "Projects", "name": "Recent invoices", "icon": "\ud83e\uddfe", "desc": "Recent invoices \u00b7 Export Invoice", "w": 6, "h": 3, "minW": 2, "minH": 1, "options": []},
+  {"type": "hs-vitals", "category": "Projects", "name": "Server vitals", "icon": "\ud83d\udda5\ufe0f", "desc": "Server vitals \u00b7 Home Server", "w": 12, "h": 3, "minW": 2, "minH": 1, "options": []},
+  {"type": "hs-storage", "category": "Projects", "name": "Storage", "icon": "\ud83d\udda5\ufe0f", "desc": "Storage \u00b7 Home Server", "w": 8, "h": 3, "minW": 2, "minH": 1, "options": []},
+  {"type": "hs-status", "category": "Projects", "name": "Server status", "icon": "\ud83d\udda5\ufe0f", "desc": "Server status \u00b7 Home Server", "w": 4, "h": 3, "minW": 2, "minH": 1, "options": []},
+  {"type": "hs-apps", "category": "Projects", "name": "Apps", "icon": "\ud83d\udda5\ufe0f", "desc": "Apps \u00b7 Home Server", "w": 8, "h": 3, "minW": 2, "minH": 1, "options": []},
+  {"type": "hs-services", "category": "Projects", "name": "Services", "icon": "\ud83d\udda5\ufe0f", "desc": "Services \u00b7 Home Server", "w": 4, "h": 3, "minW": 2, "minH": 1, "options": []},
+  {"type": "hs-containers", "category": "Projects", "name": "Containers", "icon": "\ud83d\udda5\ufe0f", "desc": "Containers \u00b7 Home Server", "w": 4, "h": 3, "minW": 2, "minH": 1, "options": []},
+  {"type": "hs-backups", "category": "Projects", "name": "Backups", "icon": "\ud83d\udda5\ufe0f", "desc": "Backups \u00b7 Home Server", "w": 4, "h": 3, "minW": 2, "minH": 1, "options": []}
 ]
