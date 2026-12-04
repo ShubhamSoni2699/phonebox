@@ -1,0 +1,79 @@
+{
+ "observed_at": 1796101200,
+ "status": "critical",
+ "backups": [
+  {
+   "id": "notes",
+   "name": "Notes backup",
+   "manager": "system",
+   "status": "healthy",
+   "reason": "covered",
+   "evidence": {
+    "last_attempt": 1796083200,
+    "last_success": 1796083500,
+    "result": "success",
+    "verification": "verified",
+    "verified_at": 1796083800,
+    "error_code": null
+   },
+   "execution": {
+    "active": "inactive",
+    "result": "success",
+    "exit_status": 0,
+    "last_attempt": 1796083200,
+    "last_completion": 1796083500
+   },
+   "service": "notes-backup.service",
+   "timer": "notes-backup.timer",
+   "next_run": 1796169600,
+   "actions": {
+    "supported": true,
+    "can_start": false,
+    "running": false,
+    "destination": "cloud"
+   }
+  },
+  {
+   "id": "photos",
+   "name": "Photos backup",
+   "manager": "system",
+   "status": "critical",
+   "reason": "backup_failed",
+   "evidence": {
+    "last_attempt": 1796097600,
+    "last_success": 1795928400,
+    "result": "failed",
+    "verification": null,
+    "verified_at": null,
+    "error_code": "rclone_exit_7"
+   },
+   "execution": {
+    "active": "failed",
+    "result": "exit-code",
+    "exit_status": 7,
+    "last_attempt": 1796097600,
+    "last_completion": 1796097700
+   },
+   "service": "photos-backup.service",
+   "timer": "photos-backup.timer",
+   "next_run": 1796173200
+  }
+ ],
+ "pending_backups": [
+  {
+   "id": "forgejo-dump",
+   "name": "Forgejo dump",
+   "manager": "system",
+   "status": "unknown",
+   "reason": "not_yet_integrated",
+   "integration_note": "not_yet_integrated",
+   "service": null,
+   "timer": null,
+   "schedule": null,
+   "execution": {
+    "status": "unknown"
+   },
+   "next_run": null
+  }
+ ]
+}

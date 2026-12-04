@@ -12,6 +12,8 @@ public sealed class FixturesTests
     [InlineData("itsaplan", "cycles")]
     [InlineData("ha", "states")]
     [InlineData("invoice", "facts")]
+    [InlineData("homeserver", "resources")]
+    [InlineData("homeserver/empty", "docker")]
     public void EachSourceHasReadableAnswers(string source, string name)
     {
         using var doc = JsonDocument.Parse(Fixtures.Read(source, name));

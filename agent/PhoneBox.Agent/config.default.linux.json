@@ -65,7 +65,8 @@
     "aiDev": {},
     "cadence": {},
     "itsAPlan": {},
-    "invoice": { "url": "https://api.exportinvoice.in" }
+    "invoice": { "url": "https://api.exportinvoice.in" },
+    "homeServer": {}
   },
   // MQTT broker (off by default; Settings › General › MQTT, see docs/MQTT.md). The agent connects, the phone never sees any of it.
   // "transport" is "tcp" or "websocket" (then "webSocketPath"). A broker with its own certificate is trusted only through "caFile" or

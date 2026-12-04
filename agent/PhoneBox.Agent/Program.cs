@@ -149,6 +149,7 @@ builder.Services.AddSingleton<IProjectReader, CadenceReader>();
 builder.Services.AddSingleton<IProjectReader, ItsAPlanReader>();
 builder.Services.AddSingleton<IProjectReader, HaExtrasReader>();
 builder.Services.AddSingleton<IProjectReader, InvoiceReader>();
+builder.Services.AddSingleton<IProjectReader, HomeServerReader>();
 AddMonitor<PingMonitor>(builder.Services);
 AddMonitor<AdbReverse>(builder.Services);
 AddMonitor<SessionLockMonitor>(builder.Services);

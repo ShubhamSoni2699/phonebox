@@ -23,7 +23,8 @@ public sealed class ProjectsConfigTests
         Assert.Null(p.AiDev.Url);
         Assert.Null(p.Cadence.Url);
         Assert.Null(p.ItsAPlan.Url);
-        Assert.Equal(["trackit", "aidev", "cadence", "itsaplan", "invoice"], p.All().Select(x => x.Id));
+        Assert.Null(p.HomeServer.Url);
+        Assert.Equal(["trackit", "aidev", "cadence", "itsaplan", "invoice", "homeserver"], p.All().Select(x => x.Id));
     }
 
     [Fact]
@@ -93,5 +94,27 @@ public sealed class ProjectsConfigTests
         var json = JsonSerializer.Serialize(c.ToPublic());
         Assert.DoesNotContain("itp_secret_zz99", json);
         Assert.DoesNotContain("trk_live_secret", json);
+    }
+
+    [Fact]
+    public void TheHomeServerKeyIsWriteOnly()
+    {
+        var c = new AgentConfig();
+        c.Projects.HomeServer.Url = "https://home-server.example.ts.net:8449";
+        c.Projects.HomeServer.Key = "hs-dashboard-key-9z8y";
+        var node = JsonSerializer.SerializeToNode(c, ConfigStore.WriteOpts)!.AsObject();
+        ProjectsConfig.Redact(node);
+        var h = node["projects"]!["homeServer"]!.AsObject();
+        Assert.False(h.ContainsKey("key"));
+        Assert.True((bool)h["keySet"]!);
+        Assert.Equal("…9z8y", (string?)h["keyHint"]);
+        Assert.DoesNotContain("hs-dashboard-key", node.ToJsonString());
+        Assert.DoesNotContain("hs-dashboard-key", JsonSerializer.Serialize(c.ToPublic()));
+
+        // the settings page never has the key, so a save without one keeps it for the same address
+        var proposed = new AgentConfig();
+        proposed.Projects.HomeServer.Url = "https://home-server.example.ts.net:8449";
+        Assert.True(ProjectsConfig.KeepKeys(proposed, c.Projects));
+        Assert.Equal("hs-dashboard-key-9z8y", proposed.Projects.HomeServer.Key);
     }
 }

@@ -23,12 +23,15 @@ public sealed class ProjectsConfig
     public ProjectConnection Cadence { get; set; } = new();
     public ProjectConnection ItsAPlan { get; set; } = new();
     public ProjectConnection Invoice { get; set; } = new() { Url = "https://api.exportinvoice.in" };
+    /// <summary>The home server's control center, read as its "dashboard" user (Basic sign-in with the key as password).</summary>
+    public ProjectConnection HomeServer { get; set; } = new();
 
     /// <summary>Every connection with its id and its property name in config.json.</summary>
     public IEnumerable<(string Id, ProjectConnection C)> All() =>
-        [("trackit", TrackIt), ("aidev", AiDev), ("cadence", Cadence), ("itsaplan", ItsAPlan), ("invoice", Invoice)];
+        [("trackit", TrackIt), ("aidev", AiDev), ("cadence", Cadence), ("itsaplan", ItsAPlan), ("invoice", Invoice),
+         ("homeserver", HomeServer)];
 
-    private static readonly string[] JsonNames = ["trackIt", "aiDev", "cadence", "itsAPlan", "invoice"];
+    private static readonly string[] JsonNames = ["trackIt", "aiDev", "cadence", "itsAPlan", "invoice", "homeServer"];
 
     internal static void Normalize(ProjectsConfig p)
     {
@@ -37,6 +40,7 @@ public sealed class ProjectsConfig
         p.Cadence ??= new();
         p.ItsAPlan ??= new();
         p.Invoice ??= new();
+        p.HomeServer ??= new();
         foreach (var (_, c) in p.All())
         {
             c.Url = string.IsNullOrWhiteSpace(c.Url) ? null : c.Url.Trim().TrimEnd('/');
