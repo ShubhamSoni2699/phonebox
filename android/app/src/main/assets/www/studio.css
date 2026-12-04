@@ -71,9 +71,15 @@ body[data-theme="studio"] .w-clock .status .smini::before { content: ""; flex: n
 body[data-theme="studio"] .w-clock .dot.on { box-shadow: none; }
 body[data-theme="studio"] .w-clock .clock { grid-column: 1 / 3; grid-row: 2; align-self: center; font-size: 92px; letter-spacing: -0.035em; }
 @supports (font-size: 1cqh) {
-  body[data-theme="studio"] .w-clock .clock { font-size: min(56cqh, 30cqw); }
+  body[data-theme="studio"] .w-clock .clock { font-size: min(56cqh, 34cqw); }
 }
-body[data-theme="studio"] .w-clock .clock .sec { color: var(--dim); }
+/* the time in tall, condensed figures; the colon stays quiet, the seconds sit small at the top. The colon dims by
+   colour, not opacity: a translucent colon gets its own layer, which showed as a faint band behind it. */
+body[data-theme="studio"] .w-clock .clock { font-weight: 500; font-stretch: 84%; letter-spacing: -0.02em; line-height: .9; }
+body[data-theme="studio"] .w-clock .clock .colon { color: var(--dim); opacity: 1; margin: 0 .02em; }
+body[data-theme="studio"] .w-clock .clock .colon.dim { color: var(--line2); opacity: 1; }
+body[data-theme="studio"] .w-clock .clock .sec { margin: .1em 0 0 .32em; font-size: .26em; font-weight: 500; font-stretch: 100%; color: var(--dim); }
+body[data-theme="studio"] .w-clock .clock .ap { margin: 0 0 .22em .3em; font-size: .17em; font-weight: 500; font-stretch: 100%; color: var(--dim); }
 body[data-theme="studio"] .w-clock .date { grid-column: 1; grid-row: 3; margin: 0; font-size: 15px; color: var(--ink2); }
 body[data-theme="studio"] .w-clock .wx { grid-column: 2; grid-row: 3; margin: 0 0 0 12px; }
 body[data-theme="studio"] .w-clock .wx-icon,
@@ -85,6 +91,32 @@ body[data-theme="studio"] .w-clock .wx-range { display: none; }
 body[data-theme="studio"] .w-clock.clock-centered { grid-template-rows: auto 1fr auto auto; justify-items: center; }
 body[data-theme="studio"] .w-clock.clock-centered .date { grid-column: 1 / 3; }
 body[data-theme="studio"] .w-clock.clock-centered .wx { grid-column: 1 / 3; grid-row: 4; margin: 4px 0 0; }
+/* a wide clock (the full-width Home clock): the time fills the card's height on the left; the date and the weather
+   share a column on the right, behind a hairline, level with the foot of the figures. Older WebViews keep the rows.
+   The time clips to its 0.9 line height: the figures never reach past it, but the font's taller text box would
+   otherwise make the card scroll. */
+@supports (container-type: size) {
+  @container (min-aspect-ratio: 2/1) {
+    body[data-theme="studio"] .w-clock:not(.clock-centered) .clock {
+      grid-column: 1; grid-row: 2 / 4; align-self: end; overflow: hidden; font-size: min(90cqh, 30cqw);
+    }
+    body[data-theme="studio"] .w-clock:not(.clock-centered) .date,
+    body[data-theme="studio"] .w-clock:not(.clock-centered) .wx {
+      grid-column: 2; align-self: stretch; margin: 0; padding-left: 20px; border-left: 1px solid var(--line);
+    }
+    [dir="rtl"] body[data-theme="studio"] .w-clock:not(.clock-centered) .date,
+    [dir="rtl"] body[data-theme="studio"] .w-clock:not(.clock-centered) .wx {
+      padding-left: 0; padding-right: 20px; border-left: 0; border-right: 1px solid var(--line);
+    }
+    body[data-theme="studio"] .w-clock:not(.clock-centered) .date {
+      grid-row: 2; display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: 6px;
+      font-size: clamp(15px, 10cqh, 22px); color: var(--ink);
+    }
+    body[data-theme="studio"] .w-clock:not(.clock-centered) .wx { grid-row: 3; padding-bottom: 4px; }
+    body[data-theme="studio"] .w-clock:not(.clock-centered) .wx-icon,
+    body[data-theme="studio"] .w-clock:not(.clock-centered) .wx-temp { font-size: clamp(17px, 11cqh, 26px); }
+  }
+}
 
 /* media: the app's name is a quiet label, the times sit at the two ends of the bar, the volume number goes */
 body[data-theme="studio"] .w-media .art-wrap { box-shadow: none; }
