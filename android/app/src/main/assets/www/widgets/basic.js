@@ -619,7 +619,10 @@ W.quotas = {
       if (needsPaging) {
         const dots = h('div', 'q-dots');
         for (let i = 0; i < list.length; i++) {
-          const dot = h('span', 'q-dot' + (i === offset ? ' active' : ''));
+          const dot = h('button', 'q-dot' + (i === offset ? ' active' : ''));
+          dot.type = 'button';
+          dot.setAttribute('aria-label', list[i].isOverview ? tp('Overview') : list[i].name);
+          dot.setAttribute('aria-pressed', String(i === offset));
           dot.onclick = (e) => {
             e.stopPropagation();
             offset = i;
@@ -629,7 +632,8 @@ W.quotas = {
           };
           dots.appendChild(dot);
         }
-        grid.appendChild(dots);
+        const lastCard = grid.lastElementChild;
+        lastCard.append(h('div', 'q-tail', lastCard.querySelector('.q-foot'), dots));
       }
     };
 

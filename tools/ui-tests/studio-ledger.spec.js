@@ -24,6 +24,14 @@ const QUOTAS = [
       { label: 'Weekly', percent: 27, windowSec: 7 * 86400, resetsIn: 5.5 * DAY },     // over
     ] },
 ];
+/** A service with four limits, which the widget lays out as a grid (Antigravity reports a 5-hour and a weekly limit for
+ *  each model group). */
+const FOUR_LIMITS = { id: 'antigravity', name: 'Antigravity', plan: 'Pro', extra: '', limits: [
+  { label: '5-hour (Gemini)', percent: 20, windowSec: 5 * 3600, resetsIn: 3 * H },
+  { label: 'Weekly (Gemini)', percent: 45, windowSec: 7 * 86400, resetsIn: 4 * DAY },
+  { label: '5-hour (Claude)', percent: 62, windowSec: 5 * 3600, resetsIn: 1 * H },
+  { label: 'Weekly (Claude)', percent: 71, windowSec: 7 * 86400, resetsIn: 2 * DAY },
+] };
 
 function configFor(theme, widgets) {
   return {
@@ -43,16 +51,16 @@ async function open(page, theme, widgets) {
   await page.evaluate(() => document.fonts.ready);
 }
 
-async function openQuotas(page, theme) {
-  await open(page, theme, [{ type: 'quotas', x: 0, y: 0, w: 12, h: 6, options: { providers: ['claude', 'codex'] } }]);
+async function openQuotas(page, theme, quotas = QUOTAS) {
+  await open(page, theme, [{ type: 'quotas', x: 0, y: 0, w: 12, h: 6, options: { providers: quotas.map((p) => p.id) } }]);
   await page.evaluate(async (providers) => {
     const { D, emit } = await import('/panel/main.js');
     const now = Date.now();
     D.quotas = { providers: providers.map((p) => ({ ...p, updatedAt: now - 120_000,
       limits: p.limits.map(({ resetsIn, ...l }) => ({ ...l, resetsAt: now + resetsIn })) })) };
     emit('quotas');
-  }, QUOTAS);
-  await expect(page.locator('.w-quotas .q-dial')).toHaveCount(5);
+  }, quotas);
+  await expect(page.locator('.w-quotas .q-dial')).toHaveCount(quotas.reduce((n, p) => n + p.limits.length, 0));
 }
 
 test('Studio draws each AI limit as a bar filled to its percent, with a tick where the time has got to', async ({ page }) => {
@@ -105,6 +113,47 @@ test('Studio shows pace only when it needs you and drops the repeats, keeping ev
   expect(r[1].foot).toBe('Credits: 1,250');
   expect(r[0].alert).toBe(true);
   expect(r.every((c) => c.inside)).toBe(true);
+});
+
+test('Studio draws a service with four or more limits as bars too, two to a line', async ({ page }) => {
+  await openQuotas(page, 'studio', [QUOTAS[0], FOUR_LIMITS]);
+  const rows = await page.locator('.w-quotas .q-card').nth(1).evaluate((card) => {
+    const c = card.getBoundingClientRect();
+    return [...card.querySelectorAll('.q-ring')].map((ring) => {
+      const dial = ring.querySelector('.q-dial');
+      const bar = getComputedStyle(dial, '::before');
+      const b = ring.getBoundingClientRect();
+      return {
+        pct: dial.style.getPropertyValue('--pct').trim(),
+        svg: getComputedStyle(dial.querySelector('svg')).display,
+        bar: bar.backgroundImage, barHeight: parseFloat(bar.height),
+        tick: getComputedStyle(dial, '::after').display,
+        top: b.top, bottom: b.bottom, left: b.left,
+        inside: b.top >= c.top - 1 && b.bottom <= c.bottom + 1 && b.left >= c.left - 1 && b.right <= c.right + 1,
+      };
+    });
+  });
+  expect(rows.map((r) => r.pct)).toEqual(['20', '45', '62', '71']);
+  for (const r of rows) {
+    expect(r.svg).toBe('none'); // no dial
+    expect(r.barHeight).toBe(6);
+    expect(r.bar).toContain(r.pct + '%');
+    expect(r.tick).toBe('block');
+    expect(r.inside).toBe(true);
+  }
+  expect(Math.abs(rows[0].top - rows[1].top)).toBeLessThanOrEqual(1); // the first two share a line
+  expect(rows[1].left).toBeGreaterThan(rows[0].left);
+  expect(rows[2].top).toBeGreaterThanOrEqual(rows[0].bottom); // the next two are under them
+  expect(Math.abs(rows[2].top - rows[3].top)).toBeLessThanOrEqual(1);
+});
+
+test('Studio keeps the text of a four-limit service at 12 px or more', async ({ page }) => {
+  await openQuotas(page, 'studio', [QUOTAS[0], FOUR_LIMITS]);
+  const sizes = await page.locator('.w-quotas .q-card').nth(1).evaluate((card) =>
+    [...card.querySelectorAll('.q-label, .q-reset, .q-pct')].filter((e) => getComputedStyle(e).display !== 'none')
+      .map((e) => parseFloat(getComputedStyle(e).fontSize)));
+  expect(sizes).toHaveLength(12); // a label, a reset line and a percent for each of the four limits
+  expect(Math.min(...sizes)).toBeGreaterThanOrEqual(12);
 });
 
 test('the default theme keeps its rings', async ({ page }) => {

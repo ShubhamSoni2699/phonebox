@@ -37,6 +37,38 @@ test('a full-width Studio clock fills its card with date and weather beside the 
   expect(await fitsIn(card)).toBe(true);
 });
 
+test('a full-width Studio clock keeps its seconds in view on a 610 × 320 panel', async ({ page }) => {
+  // a 720 × 1480 phone at density 360 is 658 CSS px wide, less the 48 dp navigation bar beside the panel
+  await page.setViewportSize({ width: 610, height: 320 });
+  await open(page, configFor([{ id: 'home', title: 'Home', widgets: [
+    { id: 'c', type: 'clock', x: 0, y: 0, w: 12, h: 4, options: { status: true, weather: true } },
+    { id: 's', type: 'stat', x: 0, y: 4, w: 12, h: 2, options: { metric: 'cpu' } },
+  ] }]));
+  const card = page.locator('.w-clock');
+  await expect(card.locator('.wx-temp')).not.toBeEmpty();
+  await expect(card.locator('.clock .sec')).toHaveText(/^\d\d$/);
+  const [time, sec, date] = await boxes(card.locator('.clock'), card.locator('.clock .sec'), card.locator('.date'));
+  expect(sec.x + sec.width, 'the seconds end inside the time, which clips what passes it').toBeLessThanOrEqual(time.x + time.width + 1);
+  expect(date.x, 'the date sits right of the seconds').toBeGreaterThanOrEqual(sec.x + sec.width);
+  expect(await fitsIn(card)).toBe(true);
+});
+
+test('a small wide Studio clock (the Music page) still shows the time, seconds and date', async ({ page }) => {
+  await page.setViewportSize({ width: 610, height: 320 });
+  await open(page, configFor([{ id: 'music', title: 'Music', widgets: [
+    { id: 'm', type: 'media', x: 0, y: 0, w: 8, h: 6 },
+    { id: 'c', type: 'clock', x: 8, y: 0, w: 4, h: 2, options: { status: false, weather: false } },
+    { id: 'f', type: 'forecast', x: 8, y: 2, w: 4, h: 4 },
+  ] }]));
+  const card = page.locator('.w-clock');
+  await expect(card.locator('.clock .sec')).toHaveText(/^\d\d$/);
+  const [c, mm, sec, date] = await boxes(card, card.locator('.clock .mm'), card.locator('.clock .sec'), card.locator('.date'));
+  expect(mm.height, 'the minutes are at least a third of the card high').toBeGreaterThanOrEqual(c.height / 3);
+  expect(sec.x + sec.width, 'the seconds end inside the card').toBeLessThanOrEqual(c.x + c.width);
+  expect(date.y + date.height, 'the date ends inside the card').toBeLessThanOrEqual(c.y + c.height + 1);
+  expect(await fitsIn(card)).toBe(true);
+});
+
 test('an upright Studio clock keeps the date under the time', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   await open(page, configFor([{ id: 'home', title: 'Home', widgets: [
@@ -199,7 +231,8 @@ test('the Home music switch grids show every tile whole, landscape and upright',
       Now: ['input_select.music_mode', 'timer.music_hour', 'sensor.window_battery'] }[w.options.title];
     if (ids) w.options.items = picks(...ids);
   });
-  for (const viewport of [{ width: 780, height: 360 }, { width: 360, height: 780 }, { width: 412, height: 860 }]) {
+  // 610 × 320 is the owner's phone in landscape: 658 CSS px less its navigation bar
+  for (const viewport of [{ width: 780, height: 360 }, { width: 610, height: 320 }, { width: 360, height: 780 }, { width: 412, height: 860 }]) {
     await page.setViewportSize(viewport);
     await open(page, configFor([music]));
     await expect(page.locator('.w-ha .ha-tile')).toHaveCount(12);
@@ -212,6 +245,36 @@ test('the Home music switch grids show every tile whole, landscape and upright',
     }));
     expect(cut, `tiles cut off at ${viewport.width}×${viewport.height}`).toEqual([]);
   }
+});
+
+test('a one-row switch card on a phone shows each reading whole', async ({ page }) => {
+  await page.setViewportSize({ width: 610, height: 320 });
+  await open(page, configFor([templatePage('home-music', (w) => {
+    if (w.options.title === 'Now') w.options.items = picks('input_select.music_mode', 'timer.music_hour', 'sensor.window_battery');
+  })]));
+  const now = page.locator('.w-ha').filter({ hasText: 'Now' });
+  await expect(now.locator('.ha-tile')).toHaveCount(3);
+  await expect(now.locator('.ha-state').first()).not.toBeEmpty();
+  const cut = await now.locator('.ha-state').evaluateAll((states) => states.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+  expect(cut, 'readings cut short').toEqual([]);
+});
+
+test('the speaker card keeps its title, artist and controls whole on a 610 × 320 panel', async ({ page }) => {
+  await page.setViewportSize({ width: 610, height: 320 });
+  await open(page, configFor([templatePage('home-music', (w) => {
+    if (w.type === 'ha-player') w.options = { ...w.options, items: [{ id: 'media_player.living_room', control: true }] };
+  })]));
+  const card = page.locator('.w-ha-player');
+  await expect(card.locator('.hp-artist')).toHaveText('Sam Rivera');
+  const cut = await card.evaluate((c) => {
+    const list = c.querySelector('.hp-list').getBoundingClientRect(); // it clips what passes its foot
+    return [...c.querySelectorAll('.hp-title, .hp-artist, .hp-foot, .hp-key')].filter((e) => {
+      const r = e.getBoundingClientRect(), cs = getComputedStyle(e);
+      const line = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2;
+      return r.height < Math.min(line, e.scrollHeight) - 1 || r.bottom > list.bottom + 1;
+    }).map((e) => e.className);
+  });
+  expect(cut, 'parts squeezed under one line or cut off at the foot').toEqual([]);
 });
 
 test('alerts show the newest first and count the last day', async ({ page }) => {
