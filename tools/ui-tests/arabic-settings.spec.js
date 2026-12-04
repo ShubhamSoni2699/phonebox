@@ -97,6 +97,7 @@ test('General keeps the pairing prerequisite and uses physical slider direction'
 });
 
 test('Advanced JSON has LTR editing, scroll and unchanged Arabic string values', async ({ page }) => {
+  test.setTimeout(60_000); // Typing the whole settings JSON slows more than linearly as the demo gains pages.
   await openSettings(page, 'advanced');
   const editor = page.locator('#json');
   await expect(editor).toHaveCSS('direction', 'ltr');
