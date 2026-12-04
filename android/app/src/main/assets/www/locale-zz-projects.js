@@ -139,7 +139,17 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "App health": "Uygulama sağlığı",
       "Apps, services, containers and backups from the home server's control center.": "Ev sunucusunun kontrol merkezinden uygulamalar, servisler, konteynerler ve yedekler.",
       "Add Resources page": "Kaynaklar sayfası ekle",
-      "Add App health page": "Uygulama sağlığı sayfası ekle"
+      "Add App health page": "Uygulama sağlığı sayfası ekle",
+      "Speaker": "Hoparlör",
+      "Alerts": "Uyarılar",
+      "Home music": "Ev müziği",
+      "Intercom": "İnterkom",
+      "Home alerts": "Ev uyarıları",
+      "The home speaker, keys for music and podcasts, and what is on now, from Home Assistant.": "Ev hoparlörü, müzik ve podcast tuşları ve şu an açık olanlar; Home Assistant'tan.",
+      "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "Anons tuşları, ev hoparlörü ve son anonslar; Home Assistant'tan.",
+      "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "Her Home Assistant uyarısının en son ne zaman tetiklendiği, ev sunucusunun durumu ve ilgi gerektiren cihazlar.",
+      "Speaker · Home Assistant": "Hoparlör · Home Assistant",
+      "Alerts · Home Assistant": "Uyarılar · Home Assistant"
     },
     "panel": {
       "Overdue": "Gecikmiş",
@@ -222,7 +232,14 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "No successful run yet": "Henüz başarılı çalışma yok",
       "Verified": "Doğrulandı",
       "Check failed": "Doğrulama başarısız",
-      "Nothing reported yet": "Henüz bildirilen bir şey yok"
+      "Nothing reported yet": "Henüz bildirilen bir şey yok",
+      "Playing": "Çalıyor",
+      "Idle": "Boşta",
+      "Standby": "Beklemede",
+      "Buffering": "Arabelleğe alınıyor",
+      "Play": "Oynat",
+      "Never": "Hiç",
+      "{n} in the last day": "Son 24 saatte {n}"
     }
   },
   "de": {
@@ -349,7 +366,17 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "App health": "App-Zustand",
       "Apps, services, containers and backups from the home server's control center.": "Apps, Dienste, Container und Sicherungen aus dem Kontrollzentrum des Heimservers.",
       "Add Resources page": "Ressourcenseite hinzufügen",
-      "Add App health page": "Seite App-Zustand hinzufügen"
+      "Add App health page": "Seite App-Zustand hinzufügen",
+      "Speaker": "Lautsprecher",
+      "Alerts": "Warnungen",
+      "Home music": "Musik zu Hause",
+      "Intercom": "Gegensprechanlage",
+      "Home alerts": "Warnungen zu Hause",
+      "The home speaker, keys for music and podcasts, and what is on now, from Home Assistant.": "Der Lautsprecher zu Hause, Tasten für Musik und Podcasts und was gerade läuft, aus Home Assistant.",
+      "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "Durchsagetasten, der Lautsprecher zu Hause und die letzten Durchsagen aus Home Assistant.",
+      "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "Wann jede Home-Assistant-Warnung zuletzt ausgelöst wurde, der Zustand des Heimservers und Geräte, die Aufmerksamkeit brauchen.",
+      "Speaker · Home Assistant": "Lautsprecher · Home Assistant",
+      "Alerts · Home Assistant": "Warnungen · Home Assistant"
     },
     "panel": {
       "Overdue": "Überfällig",
@@ -432,7 +459,14 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "No successful run yet": "Noch kein erfolgreicher Lauf",
       "Verified": "Geprüft",
       "Check failed": "Prüfung fehlgeschlagen",
-      "Nothing reported yet": "Noch nichts gemeldet"
+      "Nothing reported yet": "Noch nichts gemeldet",
+      "Playing": "Spielt",
+      "Idle": "Inaktiv",
+      "Standby": "Standby",
+      "Buffering": "Puffert",
+      "Play": "Abspielen",
+      "Never": "Nie",
+      "{n} in the last day": "{n} in den letzten 24 h"
     }
   },
   "fr": {
@@ -559,7 +593,17 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "App health": "Santé des applications",
       "Apps, services, containers and backups from the home server's control center.": "Applications, services, conteneurs et sauvegardes depuis le centre de contrôle du serveur domestique.",
       "Add Resources page": "Ajouter la page Ressources",
-      "Add App health page": "Ajouter la page Santé des applications"
+      "Add App health page": "Ajouter la page Santé des applications",
+      "Speaker": "Enceinte",
+      "Alerts": "Alertes",
+      "Home music": "Musique à la maison",
+      "Intercom": "Interphone",
+      "Home alerts": "Alertes de la maison",
+      "The home speaker, keys for music and podcasts, and what is on now, from Home Assistant.": "L'enceinte de la maison, des touches pour la musique et les podcasts, et ce qui est en cours, depuis Home Assistant.",
+      "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "Touches d'annonce, l'enceinte de la maison et les dernières annonces, depuis Home Assistant.",
+      "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "Quand chaque alerte Home Assistant s'est déclenchée pour la dernière fois, l'état du serveur domestique et les appareils à surveiller.",
+      "Speaker · Home Assistant": "Enceinte · Home Assistant",
+      "Alerts · Home Assistant": "Alertes · Home Assistant"
     },
     "panel": {
       "Overdue": "En retard",
@@ -642,7 +686,14 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "No successful run yet": "Aucune exécution réussie",
       "Verified": "Vérifiée",
       "Check failed": "Vérification échouée",
-      "Nothing reported yet": "Rien de signalé pour l'instant"
+      "Nothing reported yet": "Rien de signalé pour l'instant",
+      "Playing": "En lecture",
+      "Idle": "Inactif",
+      "Standby": "En veille",
+      "Buffering": "Mise en mémoire tampon",
+      "Play": "Lire",
+      "Never": "Jamais",
+      "{n} in the last day": "{n} ces dernières 24 h"
     }
   },
   "es": {
@@ -769,7 +820,17 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "App health": "Salud de las aplicaciones",
       "Apps, services, containers and backups from the home server's control center.": "Aplicaciones, servicios, contenedores y copias de seguridad desde el centro de control del servidor doméstico.",
       "Add Resources page": "Añadir página de recursos",
-      "Add App health page": "Añadir página de salud de las aplicaciones"
+      "Add App health page": "Añadir página de salud de las aplicaciones",
+      "Speaker": "Altavoz",
+      "Alerts": "Alertas",
+      "Home music": "Música en casa",
+      "Intercom": "Intercomunicador",
+      "Home alerts": "Alertas de casa",
+      "The home speaker, keys for music and podcasts, and what is on now, from Home Assistant.": "El altavoz de casa, teclas para música y pódcasts, y lo que está en marcha ahora, desde Home Assistant.",
+      "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "Teclas de aviso, el altavoz de casa y los últimos avisos, desde Home Assistant.",
+      "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "Cuándo se activó por última vez cada alerta de Home Assistant, el estado del servidor doméstico y los dispositivos que requieren atención.",
+      "Speaker · Home Assistant": "Altavoz · Home Assistant",
+      "Alerts · Home Assistant": "Alertas · Home Assistant"
     },
     "panel": {
       "Overdue": "Vencido",
@@ -852,7 +913,14 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "No successful run yet": "Aún sin ejecuciones correctas",
       "Verified": "Verificada",
       "Check failed": "Verificación fallida",
-      "Nothing reported yet": "Aún no hay datos"
+      "Nothing reported yet": "Aún no hay datos",
+      "Playing": "Reproduciendo",
+      "Idle": "Inactivo",
+      "Standby": "En espera",
+      "Buffering": "Almacenando en búfer",
+      "Play": "Reproducir",
+      "Never": "Nunca",
+      "{n} in the last day": "{n} en las últimas 24 h"
     }
   },
   "it": {
@@ -979,7 +1047,17 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "App health": "Salute delle app",
       "Apps, services, containers and backups from the home server's control center.": "App, servizi, container e backup dal centro di controllo del server domestico.",
       "Add Resources page": "Aggiungi pagina Risorse",
-      "Add App health page": "Aggiungi pagina Salute delle app"
+      "Add App health page": "Aggiungi pagina Salute delle app",
+      "Speaker": "Altoparlante",
+      "Alerts": "Avvisi",
+      "Home music": "Musica in casa",
+      "Intercom": "Interfono",
+      "Home alerts": "Avvisi di casa",
+      "The home speaker, keys for music and podcasts, and what is on now, from Home Assistant.": "L'altoparlante di casa, tasti per musica e podcast e ciò che è attivo ora, da Home Assistant.",
+      "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "Tasti per gli annunci, l'altoparlante di casa e gli ultimi annunci, da Home Assistant.",
+      "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "Quando è scattato l'ultima volta ogni avviso di Home Assistant, lo stato del server domestico e i dispositivi da controllare.",
+      "Speaker · Home Assistant": "Altoparlante · Home Assistant",
+      "Alerts · Home Assistant": "Avvisi · Home Assistant"
     },
     "panel": {
       "Overdue": "In ritardo",
@@ -1062,7 +1140,14 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "No successful run yet": "Ancora nessuna esecuzione riuscita",
       "Verified": "Verificato",
       "Check failed": "Verifica non riuscita",
-      "Nothing reported yet": "Ancora nessun dato"
+      "Nothing reported yet": "Ancora nessun dato",
+      "Playing": "In riproduzione",
+      "Idle": "Inattivo",
+      "Standby": "In standby",
+      "Buffering": "Caricamento",
+      "Play": "Riproduci",
+      "Never": "Mai",
+      "{n} in the last day": "{n} nelle ultime 24 ore"
     }
   },
   "pt": {
@@ -1189,7 +1274,17 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "App health": "Estado das aplicações",
       "Apps, services, containers and backups from the home server's control center.": "Aplicações, serviços, contentores e cópias de segurança a partir do centro de controlo do servidor doméstico.",
       "Add Resources page": "Adicionar página de recursos",
-      "Add App health page": "Adicionar página de estado das aplicações"
+      "Add App health page": "Adicionar página de estado das aplicações",
+      "Speaker": "Coluna",
+      "Alerts": "Alertas",
+      "Home music": "Música em casa",
+      "Intercom": "Intercomunicador",
+      "Home alerts": "Alertas da casa",
+      "The home speaker, keys for music and podcasts, and what is on now, from Home Assistant.": "A coluna de casa, teclas para música e podcasts e o que está ativo agora, a partir do Home Assistant.",
+      "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "Teclas de aviso, a coluna de casa e os últimos avisos, a partir do Home Assistant.",
+      "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "Quando cada alerta do Home Assistant disparou pela última vez, o estado do servidor doméstico e os dispositivos que precisam de atenção.",
+      "Speaker · Home Assistant": "Coluna · Home Assistant",
+      "Alerts · Home Assistant": "Alertas · Home Assistant"
     },
     "panel": {
       "Overdue": "Em atraso",
@@ -1272,7 +1367,14 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "No successful run yet": "Ainda sem execuções bem-sucedidas",
       "Verified": "Verificada",
       "Check failed": "Verificação falhou",
-      "Nothing reported yet": "Ainda sem dados"
+      "Nothing reported yet": "Ainda sem dados",
+      "Playing": "A reproduzir",
+      "Idle": "Inativo",
+      "Standby": "Em espera",
+      "Buffering": "A carregar",
+      "Play": "Reproduzir",
+      "Never": "Nunca",
+      "{n} in the last day": "{n} nas últimas 24 h"
     }
   },
   "pt-BR": {
@@ -1399,7 +1501,17 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "App health": "Saúde dos apps",
       "Apps, services, containers and backups from the home server's control center.": "Apps, serviços, contêineres e backups da central de controle do servidor doméstico.",
       "Add Resources page": "Adicionar página de recursos",
-      "Add App health page": "Adicionar página de saúde dos apps"
+      "Add App health page": "Adicionar página de saúde dos apps",
+      "Speaker": "Alto-falante",
+      "Alerts": "Alertas",
+      "Home music": "Música em casa",
+      "Intercom": "Interfone",
+      "Home alerts": "Alertas da casa",
+      "The home speaker, keys for music and podcasts, and what is on now, from Home Assistant.": "O alto-falante de casa, teclas para música e podcasts e o que está ativo agora, do Home Assistant.",
+      "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "Teclas de aviso, o alto-falante de casa e os últimos avisos, do Home Assistant.",
+      "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "Quando cada alerta do Home Assistant disparou pela última vez, o estado do servidor doméstico e os dispositivos que precisam de atenção.",
+      "Speaker · Home Assistant": "Alto-falante · Home Assistant",
+      "Alerts · Home Assistant": "Alertas · Home Assistant"
     },
     "panel": {
       "Overdue": "Atrasado",
@@ -1481,7 +1593,14 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "No successful run yet": "Nenhuma execução bem-sucedida ainda",
       "Verified": "Verificado",
       "Check failed": "Verificação falhou",
-      "Nothing reported yet": "Nada relatado ainda"
+      "Nothing reported yet": "Nada relatado ainda",
+      "Playing": "Tocando",
+      "Idle": "Ocioso",
+      "Standby": "Em espera",
+      "Buffering": "Carregando",
+      "Play": "Reproduzir",
+      "Never": "Nunca",
+      "{n} in the last day": "{n} nas últimas 24 h"
     }
   },
   "ro": {
@@ -1608,7 +1727,17 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "App health": "Sănătatea aplicațiilor",
       "Apps, services, containers and backups from the home server's control center.": "Aplicații, servicii, containere și copii de rezervă din centrul de control al serverului de acasă.",
       "Add Resources page": "Adaugă pagina Resurse",
-      "Add App health page": "Adaugă pagina Sănătatea aplicațiilor"
+      "Add App health page": "Adaugă pagina Sănătatea aplicațiilor",
+      "Speaker": "Difuzor",
+      "Alerts": "Alerte",
+      "Home music": "Muzică acasă",
+      "Intercom": "Interfon",
+      "Home alerts": "Alerte acasă",
+      "The home speaker, keys for music and podcasts, and what is on now, from Home Assistant.": "Difuzorul de acasă, taste pentru muzică și podcasturi și ce rulează acum, din Home Assistant.",
+      "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "Taste pentru anunțuri, difuzorul de acasă și ultimele anunțuri, din Home Assistant.",
+      "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "Când s-a declanșat ultima dată fiecare alertă Home Assistant, starea serverului de acasă și dispozitivele care necesită atenție.",
+      "Speaker · Home Assistant": "Difuzor · Home Assistant",
+      "Alerts · Home Assistant": "Alerte · Home Assistant"
     },
     "panel": {
       "Overdue": "Întârziat",
@@ -1691,7 +1820,14 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "No successful run yet": "Încă nicio rulare reușită",
       "Verified": "Verificat",
       "Check failed": "Verificare eșuată",
-      "Nothing reported yet": "Nimic raportat încă"
+      "Nothing reported yet": "Nimic raportat încă",
+      "Playing": "În redare",
+      "Idle": "Inactiv",
+      "Standby": "În așteptare",
+      "Buffering": "Se încarcă",
+      "Play": "Redă",
+      "Never": "Niciodată",
+      "{n} in the last day": "{n} în ultimele 24 de ore"
     }
   },
   "nl": {
@@ -1818,7 +1954,17 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "App health": "App-gezondheid",
       "Apps, services, containers and backups from the home server's control center.": "Apps, services, containers en back-ups uit het controlecentrum van de thuisserver.",
       "Add Resources page": "Bronnenpagina toevoegen",
-      "Add App health page": "Pagina App-gezondheid toevoegen"
+      "Add App health page": "Pagina App-gezondheid toevoegen",
+      "Speaker": "Luidspreker",
+      "Alerts": "Waarschuwingen",
+      "Home music": "Muziek thuis",
+      "Intercom": "Intercom",
+      "Home alerts": "Waarschuwingen thuis",
+      "The home speaker, keys for music and podcasts, and what is on now, from Home Assistant.": "De luidspreker thuis, knoppen voor muziek en podcasts en wat er nu aan staat, uit Home Assistant.",
+      "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "Omroepknoppen, de luidspreker thuis en de laatste omroepen, uit Home Assistant.",
+      "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "Wanneer elke Home Assistant-waarschuwing voor het laatst afging, de staat van de thuisserver en apparaten die aandacht vragen.",
+      "Speaker · Home Assistant": "Luidspreker · Home Assistant",
+      "Alerts · Home Assistant": "Waarschuwingen · Home Assistant"
     },
     "panel": {
       "Overdue": "Te laat",
@@ -1901,7 +2047,14 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "No successful run yet": "Nog geen geslaagde run",
       "Verified": "Geverifieerd",
       "Check failed": "Controle mislukt",
-      "Nothing reported yet": "Nog niets gemeld"
+      "Nothing reported yet": "Nog niets gemeld",
+      "Playing": "Speelt",
+      "Idle": "Inactief",
+      "Standby": "Stand-by",
+      "Buffering": "Bufferen",
+      "Play": "Afspelen",
+      "Never": "Nooit",
+      "{n} in the last day": "{n} in de laatste 24 uur"
     }
   },
   "pl": {
@@ -2028,7 +2181,17 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "App health": "Kondycja aplikacji",
       "Apps, services, containers and backups from the home server's control center.": "Aplikacje, usługi, kontenery i kopie zapasowe z centrum sterowania serwera domowego.",
       "Add Resources page": "Dodaj stronę zasobów",
-      "Add App health page": "Dodaj stronę kondycji aplikacji"
+      "Add App health page": "Dodaj stronę kondycji aplikacji",
+      "Speaker": "Głośnik",
+      "Alerts": "Alerty",
+      "Home music": "Muzyka w domu",
+      "Intercom": "Interkom",
+      "Home alerts": "Alerty domowe",
+      "The home speaker, keys for music and podcasts, and what is on now, from Home Assistant.": "Głośnik w domu, przyciski muzyki i podcastów oraz to, co jest teraz włączone, z Home Assistant.",
+      "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "Przyciski komunikatów, głośnik w domu i ostatnie komunikaty z Home Assistant.",
+      "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "Kiedy każdy alert Home Assistant ostatnio się uruchomił, stan serwera domowego i urządzenia wymagające uwagi.",
+      "Speaker · Home Assistant": "Głośnik · Home Assistant",
+      "Alerts · Home Assistant": "Alerty · Home Assistant"
     },
     "panel": {
       "Overdue": "Po terminie",
@@ -2111,7 +2274,14 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "No successful run yet": "Brak udanych uruchomień",
       "Verified": "Zweryfikowana",
       "Check failed": "Weryfikacja nieudana",
-      "Nothing reported yet": "Brak danych"
+      "Nothing reported yet": "Brak danych",
+      "Playing": "Odtwarza",
+      "Idle": "Bezczynny",
+      "Standby": "Czuwanie",
+      "Buffering": "Buforowanie",
+      "Play": "Odtwórz",
+      "Never": "Nigdy",
+      "{n} in the last day": "{n} w ostatnich 24 h"
     }
   },
   "ru": {
@@ -2238,7 +2408,17 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "App health": "Состояние приложений",
       "Apps, services, containers and backups from the home server's control center.": "Приложения, службы, контейнеры и резервные копии из центра управления домашним сервером.",
       "Add Resources page": "Добавить страницу ресурсов",
-      "Add App health page": "Добавить страницу состояния приложений"
+      "Add App health page": "Добавить страницу состояния приложений",
+      "Speaker": "Колонка",
+      "Alerts": "Оповещения",
+      "Home music": "Музыка дома",
+      "Intercom": "Интерком",
+      "Home alerts": "Оповещения дома",
+      "The home speaker, keys for music and podcasts, and what is on now, from Home Assistant.": "Домашняя колонка, кнопки музыки и подкастов и то, что включено сейчас, из Home Assistant.",
+      "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "Кнопки объявлений, домашняя колонка и последние объявления из Home Assistant.",
+      "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "Когда каждое оповещение Home Assistant срабатывало в последний раз, состояние домашнего сервера и устройства, требующие внимания.",
+      "Speaker · Home Assistant": "Колонка · Home Assistant",
+      "Alerts · Home Assistant": "Оповещения · Home Assistant"
     },
     "panel": {
       "Overdue": "Просрочено",
@@ -2320,7 +2500,14 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "No successful run yet": "Успешных запусков ещё не было",
       "Verified": "Проверено",
       "Check failed": "Проверка не пройдена",
-      "Nothing reported yet": "Пока нет данных"
+      "Nothing reported yet": "Пока нет данных",
+      "Playing": "Воспроизводится",
+      "Idle": "Бездействует",
+      "Standby": "Ожидание",
+      "Buffering": "Буферизация",
+      "Play": "Воспроизвести",
+      "Never": "Никогда",
+      "{n} in the last day": "{n} за последние 24 ч"
     }
   },
   "el": {
@@ -2447,7 +2634,17 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "App health": "Υγεία εφαρμογών",
       "Apps, services, containers and backups from the home server's control center.": "Εφαρμογές, υπηρεσίες, κοντέινερ και αντίγραφα ασφαλείας από το κέντρο ελέγχου του οικιακού διακομιστή.",
       "Add Resources page": "Προσθήκη σελίδας πόρων",
-      "Add App health page": "Προσθήκη σελίδας υγείας εφαρμογών"
+      "Add App health page": "Προσθήκη σελίδας υγείας εφαρμογών",
+      "Speaker": "Ηχείο",
+      "Alerts": "Ειδοποιήσεις",
+      "Home music": "Μουσική στο σπίτι",
+      "Intercom": "Ενδοεπικοινωνία",
+      "Home alerts": "Ειδοποιήσεις σπιτιού",
+      "The home speaker, keys for music and podcasts, and what is on now, from Home Assistant.": "Το ηχείο του σπιτιού, πλήκτρα για μουσική και podcast και ό,τι είναι ενεργό τώρα, από το Home Assistant.",
+      "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "Πλήκτρα ανακοινώσεων, το ηχείο του σπιτιού και οι τελευταίες ανακοινώσεις από το Home Assistant.",
+      "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "Πότε ενεργοποιήθηκε τελευταία φορά κάθε ειδοποίηση του Home Assistant, η κατάσταση του οικιακού διακομιστή και οι συσκευές που χρειάζονται προσοχή.",
+      "Speaker · Home Assistant": "Ηχείο · Home Assistant",
+      "Alerts · Home Assistant": "Ειδοποιήσεις · Home Assistant"
     },
     "panel": {
       "Overdue": "Εκπρόθεσμο",
@@ -2530,7 +2727,14 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "No successful run yet": "Καμία επιτυχής εκτέλεση ακόμη",
       "Verified": "Επαληθεύτηκε",
       "Check failed": "Αποτυχία ελέγχου",
-      "Nothing reported yet": "Τίποτα ακόμη"
+      "Nothing reported yet": "Τίποτα ακόμη",
+      "Playing": "Παίζει",
+      "Idle": "Αδρανές",
+      "Standby": "Αναμονή",
+      "Buffering": "Προσωρινή αποθήκευση",
+      "Play": "Αναπαραγωγή",
+      "Never": "Ποτέ",
+      "{n} in the last day": "{n} τις τελευταίες 24 ώρες"
     }
   },
   "vi": {
@@ -2657,7 +2861,17 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "App health": "Tình trạng ứng dụng",
       "Apps, services, containers and backups from the home server's control center.": "Ứng dụng, dịch vụ, vùng chứa và bản sao lưu từ trung tâm điều khiển của máy chủ tại nhà.",
       "Add Resources page": "Thêm trang Tài nguyên",
-      "Add App health page": "Thêm trang Tình trạng ứng dụng"
+      "Add App health page": "Thêm trang Tình trạng ứng dụng",
+      "Speaker": "Loa trong nhà",
+      "Alerts": "Cảnh báo",
+      "Home music": "Nhạc ở nhà",
+      "Intercom": "Liên lạc nội bộ",
+      "Home alerts": "Cảnh báo trong nhà",
+      "The home speaker, keys for music and podcasts, and what is on now, from Home Assistant.": "Loa trong nhà, phím nhạc và podcast, cùng những gì đang bật, từ Home Assistant.",
+      "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "Phím thông báo, loa trong nhà và các thông báo gần nhất từ Home Assistant.",
+      "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "Lần cuối mỗi cảnh báo Home Assistant được kích hoạt, trạng thái của máy chủ tại nhà và các thiết bị cần chú ý.",
+      "Speaker · Home Assistant": "Loa trong nhà · Home Assistant",
+      "Alerts · Home Assistant": "Cảnh báo · Home Assistant"
     },
     "panel": {
       "Overdue": "Quá hạn",
@@ -2740,7 +2954,14 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "No successful run yet": "Chưa có lần chạy thành công",
       "Verified": "Đã xác minh",
       "Check failed": "Kiểm tra thất bại",
-      "Nothing reported yet": "Chưa có dữ liệu"
+      "Nothing reported yet": "Chưa có dữ liệu",
+      "Playing": "Đang phát",
+      "Idle": "Rảnh",
+      "Standby": "Chờ",
+      "Buffering": "Đang tải đệm",
+      "Play": "Phát",
+      "Never": "Chưa bao giờ",
+      "{n} in the last day": "{n} trong 24 giờ qua"
     }
   },
   "zh": {
@@ -2867,7 +3088,17 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "App health": "应用健康",
       "Apps, services, containers and backups from the home server's control center.": "来自家庭服务器控制中心的应用、服务、容器和备份。",
       "Add Resources page": "添加资源页",
-      "Add App health page": "添加应用健康页"
+      "Add App health page": "添加应用健康页",
+      "Speaker": "音箱",
+      "Alerts": "警报",
+      "Home music": "家庭音乐",
+      "Intercom": "对讲",
+      "Home alerts": "家庭警报",
+      "The home speaker, keys for music and podcasts, and what is on now, from Home Assistant.": "家里的音箱、音乐和播客按键，以及当前状态，来自 Home Assistant。",
+      "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "广播按键、家里的音箱和最近的广播，来自 Home Assistant。",
+      "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "每个 Home Assistant 警报上次触发的时间、家庭服务器的状态以及需要关注的设备。",
+      "Speaker · Home Assistant": "音箱 · Home Assistant",
+      "Alerts · Home Assistant": "警报 · Home Assistant"
     },
     "panel": {
       "Overdue": "已逾期",
@@ -2950,7 +3181,14 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "No successful run yet": "尚无成功运行",
       "Verified": "已验证",
       "Check failed": "验证失败",
-      "Nothing reported yet": "尚无数据"
+      "Nothing reported yet": "尚无数据",
+      "Playing": "正在播放",
+      "Idle": "空闲",
+      "Standby": "待机",
+      "Buffering": "缓冲中",
+      "Play": "播放",
+      "Never": "从未",
+      "{n} in the last day": "过去 24 小时 {n} 次"
     }
   },
   "ja": {
@@ -3077,7 +3315,17 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "App health": "アプリの状態",
       "Apps, services, containers and backups from the home server's control center.": "ホームサーバーのコントロールセンターからアプリ、サービス、コンテナ、バックアップ。",
       "Add Resources page": "リソースページを追加",
-      "Add App health page": "アプリの状態ページを追加"
+      "Add App health page": "アプリの状態ページを追加",
+      "Speaker": "スピーカー",
+      "Alerts": "アラート",
+      "Home music": "自宅の音楽",
+      "Intercom": "インターホン",
+      "Home alerts": "自宅のアラート",
+      "The home speaker, keys for music and podcasts, and what is on now, from Home Assistant.": "自宅のスピーカー、音楽とポッドキャストのキー、今の状態を Home Assistant から表示します。",
+      "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "アナウンスのキー、自宅のスピーカー、最近のアナウンスを Home Assistant から表示します。",
+      "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "各 Home Assistant アラートが最後に作動した時刻、ホームサーバーの状態、確認が必要なデバイス。",
+      "Speaker · Home Assistant": "スピーカー · Home Assistant",
+      "Alerts · Home Assistant": "アラート · Home Assistant"
     },
     "panel": {
       "Overdue": "期限切れ",
@@ -3160,7 +3408,14 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "No successful run yet": "まだ成功した実行はありません",
       "Verified": "検証済み",
       "Check failed": "検証失敗",
-      "Nothing reported yet": "まだ報告はありません"
+      "Nothing reported yet": "まだ報告はありません",
+      "Playing": "再生中",
+      "Idle": "アイドル",
+      "Standby": "スタンバイ",
+      "Buffering": "バッファリング中",
+      "Play": "再生",
+      "Never": "なし",
+      "{n} in the last day": "過去24時間で{n}件"
     }
   },
   "ko": {
@@ -3287,7 +3542,17 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "App health": "앱 상태",
       "Apps, services, containers and backups from the home server's control center.": "홈 서버 컨트롤 센터의 앱, 서비스, 컨테이너, 백업.",
       "Add Resources page": "리소스 페이지 추가",
-      "Add App health page": "앱 상태 페이지 추가"
+      "Add App health page": "앱 상태 페이지 추가",
+      "Speaker": "스피커",
+      "Alerts": "알림",
+      "Home music": "집 음악",
+      "Intercom": "인터콤",
+      "Home alerts": "집 알림",
+      "The home speaker, keys for music and podcasts, and what is on now, from Home Assistant.": "집 스피커, 음악과 팟캐스트 키, 지금 켜져 있는 항목을 Home Assistant에서 보여 줍니다.",
+      "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "안내 방송 키, 집 스피커, 최근 안내 방송을 Home Assistant에서 보여 줍니다.",
+      "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "각 Home Assistant 알림이 마지막으로 실행된 시간, 홈 서버 상태, 확인이 필요한 기기.",
+      "Speaker · Home Assistant": "스피커 · Home Assistant",
+      "Alerts · Home Assistant": "알림 · Home Assistant"
     },
     "panel": {
       "Overdue": "기한 지남",
@@ -3370,7 +3635,14 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "No successful run yet": "아직 성공한 실행이 없습니다",
       "Verified": "검증됨",
       "Check failed": "검증 실패",
-      "Nothing reported yet": "아직 보고된 내용이 없습니다"
+      "Nothing reported yet": "아직 보고된 내용이 없습니다",
+      "Playing": "재생 중",
+      "Idle": "대기",
+      "Standby": "스탠바이",
+      "Buffering": "버퍼링 중",
+      "Play": "재생",
+      "Never": "없음",
+      "{n} in the last day": "최근 24시간 {n}건"
     }
   },
   "id": {
@@ -3497,7 +3769,17 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "App health": "Kesehatan aplikasi",
       "Apps, services, containers and backups from the home server's control center.": "Aplikasi, layanan, kontainer, dan cadangan dari pusat kendali server rumah.",
       "Add Resources page": "Tambah halaman Sumber daya",
-      "Add App health page": "Tambah halaman Kesehatan aplikasi"
+      "Add App health page": "Tambah halaman Kesehatan aplikasi",
+      "Speaker": "Speaker",
+      "Alerts": "Peringatan",
+      "Home music": "Musik di rumah",
+      "Intercom": "Interkom",
+      "Home alerts": "Peringatan rumah",
+      "The home speaker, keys for music and podcasts, and what is on now, from Home Assistant.": "Speaker rumah, tombol musik dan podcast, serta yang sedang aktif sekarang, dari Home Assistant.",
+      "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "Tombol pengumuman, speaker rumah, dan pengumuman terbaru dari Home Assistant.",
+      "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "Kapan setiap peringatan Home Assistant terakhir terpicu, status server rumah, dan perangkat yang perlu perhatian.",
+      "Speaker · Home Assistant": "Speaker · Home Assistant",
+      "Alerts · Home Assistant": "Peringatan · Home Assistant"
     },
     "panel": {
       "Overdue": "Terlambat",
@@ -3580,7 +3862,14 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "No successful run yet": "Belum ada yang berhasil",
       "Verified": "Terverifikasi",
       "Check failed": "Pemeriksaan gagal",
-      "Nothing reported yet": "Belum ada laporan"
+      "Nothing reported yet": "Belum ada laporan",
+      "Playing": "Sedang diputar",
+      "Idle": "Diam",
+      "Standby": "Siaga",
+      "Buffering": "Memuat",
+      "Play": "Putar",
+      "Never": "Tidak pernah",
+      "{n} in the last day": "{n} dalam 24 jam terakhir"
     }
   },
   "th": {
@@ -3707,7 +3996,17 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "App health": "สถานะแอป",
       "Apps, services, containers and backups from the home server's control center.": "แอป บริการ คอนเทนเนอร์ และข้อมูลสำรอง จากศูนย์ควบคุมของโฮมเซิร์ฟเวอร์",
       "Add Resources page": "เพิ่มหน้าทรัพยากร",
-      "Add App health page": "เพิ่มหน้าสถานะแอป"
+      "Add App health page": "เพิ่มหน้าสถานะแอป",
+      "Speaker": "ลำโพง",
+      "Alerts": "การแจ้งเตือน",
+      "Home music": "เพลงในบ้าน",
+      "Intercom": "อินเตอร์คอม",
+      "Home alerts": "การแจ้งเตือนในบ้าน",
+      "The home speaker, keys for music and podcasts, and what is on now, from Home Assistant.": "ลำโพงในบ้าน ปุ่มเพลงและพอดแคสต์ และสิ่งที่เปิดอยู่ตอนนี้ จาก Home Assistant",
+      "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "ปุ่มประกาศ ลำโพงในบ้าน และประกาศล่าสุดจาก Home Assistant",
+      "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "เวลาที่การแจ้งเตือนแต่ละรายการของ Home Assistant ทำงานครั้งล่าสุด สถานะของโฮมเซิร์ฟเวอร์ และอุปกรณ์ที่ต้องดูแล",
+      "Speaker · Home Assistant": "ลำโพง · Home Assistant",
+      "Alerts · Home Assistant": "การแจ้งเตือน · Home Assistant"
     },
     "panel": {
       "Overdue": "เลยกำหนด",
@@ -3790,7 +4089,14 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "No successful run yet": "ยังไม่เคยสำเร็จ",
       "Verified": "ตรวจสอบแล้ว",
       "Check failed": "ตรวจสอบไม่ผ่าน",
-      "Nothing reported yet": "ยังไม่มีรายงาน"
+      "Nothing reported yet": "ยังไม่มีรายงาน",
+      "Playing": "กำลังเล่น",
+      "Idle": "ว่าง",
+      "Standby": "สแตนด์บาย",
+      "Buffering": "กำลังบัฟเฟอร์",
+      "Play": "เล่น",
+      "Never": "ไม่เคย",
+      "{n} in the last day": "{n} รายการใน 24 ชั่วโมงที่ผ่านมา"
     }
   },
   "uk": {
@@ -3917,7 +4223,17 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "App health": "Стан застосунків",
       "Apps, services, containers and backups from the home server's control center.": "Застосунки, служби, контейнери й резервні копії з центру керування домашнім сервером.",
       "Add Resources page": "Додати сторінку ресурсів",
-      "Add App health page": "Додати сторінку стану застосунків"
+      "Add App health page": "Додати сторінку стану застосунків",
+      "Speaker": "Колонка",
+      "Alerts": "Сповіщення",
+      "Home music": "Музика вдома",
+      "Intercom": "Інтерком",
+      "Home alerts": "Сповіщення дому",
+      "The home speaker, keys for music and podcasts, and what is on now, from Home Assistant.": "Домашня колонка, кнопки музики й подкастів і те, що ввімкнено зараз, з Home Assistant.",
+      "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "Кнопки оголошень, домашня колонка й останні оголошення з Home Assistant.",
+      "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "Коли кожне сповіщення Home Assistant спрацювало востаннє, стан домашнього сервера та пристрої, що потребують уваги.",
+      "Speaker · Home Assistant": "Колонка · Home Assistant",
+      "Alerts · Home Assistant": "Сповіщення · Home Assistant"
     },
     "panel": {
       "Overdue": "Прострочено",
@@ -4000,7 +4316,14 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "No successful run yet": "Успішних запусків ще не було",
       "Verified": "Перевірено",
       "Check failed": "Перевірку не пройдено",
-      "Nothing reported yet": "Поки немає даних"
+      "Nothing reported yet": "Поки немає даних",
+      "Playing": "Відтворюється",
+      "Idle": "Простоює",
+      "Standby": "Очікування",
+      "Buffering": "Буферизація",
+      "Play": "Відтворити",
+      "Never": "Ніколи",
+      "{n} in the last day": "{n} за останні 24 год"
     }
   },
   "hi": {
@@ -4127,7 +4450,17 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "App health": "ऐप की सेहत",
       "Apps, services, containers and backups from the home server's control center.": "होम सर्वर के कंट्रोल सेंटर से ऐप्स, सेवाएँ, कंटेनर और बैकअप।",
       "Add Resources page": "संसाधन पेज जोड़ें",
-      "Add App health page": "ऐप की सेहत पेज जोड़ें"
+      "Add App health page": "ऐप की सेहत पेज जोड़ें",
+      "Speaker": "स्पीकर",
+      "Alerts": "अलर्ट",
+      "Home music": "घर का संगीत",
+      "Intercom": "इंटरकॉम",
+      "Home alerts": "घर के अलर्ट",
+      "The home speaker, keys for music and podcasts, and what is on now, from Home Assistant.": "घर का स्पीकर, संगीत और पॉडकास्ट की कुंजियाँ, और अभी जो चालू है, Home Assistant से।",
+      "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "घोषणा की कुंजियाँ, घर का स्पीकर और हाल की घोषणाएँ, Home Assistant से।",
+      "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "हर Home Assistant अलर्ट पिछली बार कब चला, होम सर्वर की स्थिति और ध्यान चाहने वाले डिवाइस।",
+      "Speaker · Home Assistant": "स्पीकर · Home Assistant",
+      "Alerts · Home Assistant": "अलर्ट · Home Assistant"
     },
     "panel": {
       "Overdue": "समय निकल गया",
@@ -4210,7 +4543,14 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "No successful run yet": "अभी तक कोई सफल रन नहीं",
       "Verified": "सत्यापित",
       "Check failed": "जाँच विफल",
-      "Nothing reported yet": "अभी तक कुछ रिपोर्ट नहीं हुआ"
+      "Nothing reported yet": "अभी तक कुछ रिपोर्ट नहीं हुआ",
+      "Playing": "चल रहा है",
+      "Idle": "निष्क्रिय",
+      "Standby": "स्टैंडबाय",
+      "Buffering": "बफ़र हो रहा है",
+      "Play": "चलाएँ",
+      "Never": "कभी नहीं",
+      "{n} in the last day": "पिछले 24 घंटों में {n}"
     }
   },
   "cs": {
@@ -4337,7 +4677,17 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "App health": "Stav aplikací",
       "Apps, services, containers and backups from the home server's control center.": "Aplikace, služby, kontejnery a zálohy z řídicího centra domácího serveru.",
       "Add Resources page": "Přidat stránku prostředků",
-      "Add App health page": "Přidat stránku stavu aplikací"
+      "Add App health page": "Přidat stránku stavu aplikací",
+      "Speaker": "Reproduktor",
+      "Alerts": "Upozornění",
+      "Home music": "Hudba doma",
+      "Intercom": "Interkom",
+      "Home alerts": "Upozornění doma",
+      "The home speaker, keys for music and podcasts, and what is on now, from Home Assistant.": "Domácí reproduktor, tlačítka pro hudbu a podcasty a to, co právě běží, z Home Assistant.",
+      "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "Tlačítka hlášení, domácí reproduktor a poslední hlášení z Home Assistant.",
+      "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "Kdy se každé upozornění Home Assistant naposledy spustilo, stav domácího serveru a zařízení, která vyžadují pozornost.",
+      "Speaker · Home Assistant": "Reproduktor · Home Assistant",
+      "Alerts · Home Assistant": "Upozornění · Home Assistant"
     },
     "panel": {
       "Overdue": "Po termínu",
@@ -4420,7 +4770,14 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "No successful run yet": "Zatím žádné úspěšné spuštění",
       "Verified": "Ověřeno",
       "Check failed": "Kontrola selhala",
-      "Nothing reported yet": "Zatím nic nehlášeno"
+      "Nothing reported yet": "Zatím nic nehlášeno",
+      "Playing": "Přehrává",
+      "Idle": "Nečinný",
+      "Standby": "Pohotovost",
+      "Buffering": "Načítá se",
+      "Play": "Přehrát",
+      "Never": "Nikdy",
+      "{n} in the last day": "{n} za posledních 24 h"
     }
   },
   "ar": {
@@ -4547,7 +4904,17 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "App health": "سلامة التطبيقات",
       "Apps, services, containers and backups from the home server's control center.": "التطبيقات والخدمات والحاويات والنسخ الاحتياطية من مركز التحكم في الخادم المنزلي.",
       "Add Resources page": "إضافة صفحة الموارد",
-      "Add App health page": "إضافة صفحة سلامة التطبيقات"
+      "Add App health page": "إضافة صفحة سلامة التطبيقات",
+      "Speaker": "مكبّر الصوت",
+      "Alerts": "التنبيهات",
+      "Home music": "موسيقى المنزل",
+      "Intercom": "الاتصال الداخلي",
+      "Home alerts": "تنبيهات المنزل",
+      "The home speaker, keys for music and podcasts, and what is on now, from Home Assistant.": "مكبّر صوت المنزل، ومفاتيح للموسيقى والبودكاست، وما يعمل الآن، من Home Assistant.",
+      "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "مفاتيح الإعلانات، ومكبّر صوت المنزل، وأحدث الإعلانات من Home Assistant.",
+      "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "متى انطلق كل تنبيه في Home Assistant آخر مرة، وحالة الخادم المنزلي، والأجهزة التي تحتاج إلى انتباه.",
+      "Speaker · Home Assistant": "مكبّر الصوت · Home Assistant",
+      "Alerts · Home Assistant": "التنبيهات · Home Assistant"
     },
     "panel": {
       "Overdue": "متأخر",
@@ -4630,7 +4997,14 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "No successful run yet": "لا يوجد تشغيل ناجح بعد",
       "Verified": "تم التحقق",
       "Check failed": "فشل الفحص",
-      "Nothing reported yet": "لا شيء بعد"
+      "Nothing reported yet": "لا شيء بعد",
+      "Playing": "قيد التشغيل",
+      "Idle": "خامل",
+      "Standby": "في وضع الاستعداد",
+      "Buffering": "جارٍ التخزين المؤقت",
+      "Play": "تشغيل",
+      "Never": "أبدًا",
+      "{n} in the last day": "{n} خلال آخر 24 ساعة"
     }
   },
   "zh-Hant": {
@@ -4757,7 +5131,17 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "App health": "應用程式健康",
       "Apps, services, containers and backups from the home server's control center.": "來自家用伺服器控制中心的應用程式、服務、容器和備份。",
       "Add Resources page": "新增資源頁",
-      "Add App health page": "新增應用程式健康頁"
+      "Add App health page": "新增應用程式健康頁",
+      "Speaker": "喇叭",
+      "Alerts": "警報",
+      "Home music": "家庭音樂",
+      "Intercom": "對講",
+      "Home alerts": "家庭警報",
+      "The home speaker, keys for music and podcasts, and what is on now, from Home Assistant.": "家裡的喇叭、音樂和 Podcast 按鍵，以及目前狀態，來自 Home Assistant。",
+      "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "廣播按鍵、家裡的喇叭和最近的廣播，來自 Home Assistant。",
+      "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "每個 Home Assistant 警報上次觸發的時間、家用伺服器的狀態，以及需要注意的裝置。",
+      "Speaker · Home Assistant": "喇叭 · Home Assistant",
+      "Alerts · Home Assistant": "警報 · Home Assistant"
     },
     "panel": {
       "Overdue": "已逾期",
@@ -4840,7 +5224,14 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "No successful run yet": "尚無成功執行",
       "Verified": "已驗證",
       "Check failed": "驗證失敗",
-      "Nothing reported yet": "尚無資料"
+      "Nothing reported yet": "尚無資料",
+      "Playing": "播放中",
+      "Idle": "閒置",
+      "Standby": "待機",
+      "Buffering": "緩衝中",
+      "Play": "播放",
+      "Never": "從未",
+      "{n} in the last day": "過去 24 小時 {n} 次"
     }
   }
 }));
