@@ -118,7 +118,8 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Receivables · Export Invoice": "Alacaklar · Export Invoice",
       "Ageing · Export Invoice": "Yaşlandırma · Export Invoice",
       "This financial year · Export Invoice": "Bu mali yıl · Export Invoice",
-      "Recent invoices · Export Invoice": "Son faturalar · Export Invoice"
+      "Recent invoices · Export Invoice": "Son faturalar · Export Invoice",
+      "Shortcuts to leave out": "Gösterilmeyecek kısayollar"
     },
     "panel": {
       "Overdue": "Gecikmiş",
@@ -270,7 +271,8 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Receivables · Export Invoice": "Forderungen · Export Invoice",
       "Ageing · Export Invoice": "Altersstruktur · Export Invoice",
       "This financial year · Export Invoice": "Dieses Geschäftsjahr · Export Invoice",
-      "Recent invoices · Export Invoice": "Letzte Rechnungen · Export Invoice"
+      "Recent invoices · Export Invoice": "Letzte Rechnungen · Export Invoice",
+      "Shortcuts to leave out": "Auszublendende Shortcuts"
     },
     "panel": {
       "Overdue": "Überfällig",
@@ -422,7 +424,8 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Receivables · Export Invoice": "Créances · Export Invoice",
       "Ageing · Export Invoice": "Antériorité · Export Invoice",
       "This financial year · Export Invoice": "Cet exercice · Export Invoice",
-      "Recent invoices · Export Invoice": "Factures récentes · Export Invoice"
+      "Recent invoices · Export Invoice": "Factures récentes · Export Invoice",
+      "Shortcuts to leave out": "Raccourcis à masquer"
     },
     "panel": {
       "Overdue": "En retard",
@@ -574,7 +577,8 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Receivables · Export Invoice": "Cuentas por cobrar · Export Invoice",
       "Ageing · Export Invoice": "Antigüedad · Export Invoice",
       "This financial year · Export Invoice": "Este ejercicio · Export Invoice",
-      "Recent invoices · Export Invoice": "Facturas recientes · Export Invoice"
+      "Recent invoices · Export Invoice": "Facturas recientes · Export Invoice",
+      "Shortcuts to leave out": "Atajos a omitir"
     },
     "panel": {
       "Overdue": "Vencido",
@@ -726,7 +730,8 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Receivables · Export Invoice": "Crediti · Export Invoice",
       "Ageing · Export Invoice": "Anzianità · Export Invoice",
       "This financial year · Export Invoice": "Questo esercizio · Export Invoice",
-      "Recent invoices · Export Invoice": "Fatture recenti · Export Invoice"
+      "Recent invoices · Export Invoice": "Fatture recenti · Export Invoice",
+      "Shortcuts to leave out": "Collegamenti da escludere"
     },
     "panel": {
       "Overdue": "In ritardo",
@@ -878,7 +883,8 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Receivables · Export Invoice": "Contas a receber · Export Invoice",
       "Ageing · Export Invoice": "Antiguidade · Export Invoice",
       "This financial year · Export Invoice": "Este exercício · Export Invoice",
-      "Recent invoices · Export Invoice": "Faturas recentes · Export Invoice"
+      "Recent invoices · Export Invoice": "Faturas recentes · Export Invoice",
+      "Shortcuts to leave out": "Atalhos a omitir"
     },
     "panel": {
       "Overdue": "Em atraso",
@@ -1030,7 +1036,8 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Receivables · Export Invoice": "Contas a receber · Export Invoice",
       "Ageing · Export Invoice": "Vencimentos · Export Invoice",
       "This financial year · Export Invoice": "Este ano fiscal · Export Invoice",
-      "Recent invoices · Export Invoice": "Faturas recentes · Export Invoice"
+      "Recent invoices · Export Invoice": "Faturas recentes · Export Invoice",
+      "Shortcuts to leave out": "Atalhos a ocultar"
     },
     "panel": {
       "Overdue": "Atrasado",
@@ -1182,7 +1189,8 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Receivables · Export Invoice": "Creanțe · Export Invoice",
       "Ageing · Export Invoice": "Vechime · Export Invoice",
       "This financial year · Export Invoice": "Acest an financiar · Export Invoice",
-      "Recent invoices · Export Invoice": "Facturi recente · Export Invoice"
+      "Recent invoices · Export Invoice": "Facturi recente · Export Invoice",
+      "Shortcuts to leave out": "Scurtături de omis"
     },
     "panel": {
       "Overdue": "Întârziat",
@@ -1334,7 +1342,8 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Receivables · Export Invoice": "Debiteuren · Export Invoice",
       "Ageing · Export Invoice": "Ouderdom · Export Invoice",
       "This financial year · Export Invoice": "Dit boekjaar · Export Invoice",
-      "Recent invoices · Export Invoice": "Recente facturen · Export Invoice"
+      "Recent invoices · Export Invoice": "Recente facturen · Export Invoice",
+      "Shortcuts to leave out": "Sneltoetsen om weg te laten"
     },
     "panel": {
       "Overdue": "Te laat",
@@ -1486,7 +1495,8 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Receivables · Export Invoice": "Należności · Export Invoice",
       "Ageing · Export Invoice": "Wiekowanie · Export Invoice",
       "This financial year · Export Invoice": "Ten rok obrotowy · Export Invoice",
-      "Recent invoices · Export Invoice": "Ostatnie faktury · Export Invoice"
+      "Recent invoices · Export Invoice": "Ostatnie faktury · Export Invoice",
+      "Shortcuts to leave out": "Skróty do pominięcia"
     },
     "panel": {
       "Overdue": "Po terminie",
@@ -1638,7 +1648,8 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Receivables · Export Invoice": "Дебиторская задолженность · Export Invoice",
       "Ageing · Export Invoice": "Сроки задолженности · Export Invoice",
       "This financial year · Export Invoice": "Этот финансовый год · Export Invoice",
-      "Recent invoices · Export Invoice": "Последние счета · Export Invoice"
+      "Recent invoices · Export Invoice": "Последние счета · Export Invoice",
+      "Shortcuts to leave out": "Не показывать ярлыки"
     },
     "panel": {
       "Overdue": "Просрочено",
@@ -1790,7 +1801,8 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Receivables · Export Invoice": "Απαιτήσεις · Export Invoice",
       "Ageing · Export Invoice": "Παλαιότητα · Export Invoice",
       "This financial year · Export Invoice": "Αυτή η χρήση · Export Invoice",
-      "Recent invoices · Export Invoice": "Πρόσφατα τιμολόγια · Export Invoice"
+      "Recent invoices · Export Invoice": "Πρόσφατα τιμολόγια · Export Invoice",
+      "Shortcuts to leave out": "Συντομεύσεις προς παράλειψη"
     },
     "panel": {
       "Overdue": "Εκπρόθεσμο",
@@ -1942,7 +1954,8 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Receivables · Export Invoice": "Khoản phải thu · Export Invoice",
       "Ageing · Export Invoice": "Tuổi nợ · Export Invoice",
       "This financial year · Export Invoice": "Năm tài chính này · Export Invoice",
-      "Recent invoices · Export Invoice": "Hóa đơn gần đây · Export Invoice"
+      "Recent invoices · Export Invoice": "Hóa đơn gần đây · Export Invoice",
+      "Shortcuts to leave out": "Phím tắt cần ẩn"
     },
     "panel": {
       "Overdue": "Quá hạn",
@@ -2094,7 +2107,8 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Receivables · Export Invoice": "应收账款 · Export Invoice",
       "Ageing · Export Invoice": "账龄 · Export Invoice",
       "This financial year · Export Invoice": "本财年 · Export Invoice",
-      "Recent invoices · Export Invoice": "最近发票 · Export Invoice"
+      "Recent invoices · Export Invoice": "最近发票 · Export Invoice",
+      "Shortcuts to leave out": "不显示的快捷方式"
     },
     "panel": {
       "Overdue": "已逾期",
@@ -2246,7 +2260,8 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Receivables · Export Invoice": "売掛金 · Export Invoice",
       "Ageing · Export Invoice": "年齢分析 · Export Invoice",
       "This financial year · Export Invoice": "今年度 · Export Invoice",
-      "Recent invoices · Export Invoice": "最近の請求書 · Export Invoice"
+      "Recent invoices · Export Invoice": "最近の請求書 · Export Invoice",
+      "Shortcuts to leave out": "表示しないショートカット"
     },
     "panel": {
       "Overdue": "期限切れ",
@@ -2398,7 +2413,8 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Receivables · Export Invoice": "매출채권 · Export Invoice",
       "Ageing · Export Invoice": "연령 분석 · Export Invoice",
       "This financial year · Export Invoice": "이번 회계연도 · Export Invoice",
-      "Recent invoices · Export Invoice": "최근 청구서 · Export Invoice"
+      "Recent invoices · Export Invoice": "최근 청구서 · Export Invoice",
+      "Shortcuts to leave out": "표시하지 않을 단축키"
     },
     "panel": {
       "Overdue": "기한 지남",
@@ -2550,7 +2566,8 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Receivables · Export Invoice": "Piutang · Export Invoice",
       "Ageing · Export Invoice": "Umur piutang · Export Invoice",
       "This financial year · Export Invoice": "Tahun buku ini · Export Invoice",
-      "Recent invoices · Export Invoice": "Faktur terbaru · Export Invoice"
+      "Recent invoices · Export Invoice": "Faktur terbaru · Export Invoice",
+      "Shortcuts to leave out": "Jalan pintas yang dikecualikan"
     },
     "panel": {
       "Overdue": "Terlambat",
@@ -2702,7 +2719,8 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Receivables · Export Invoice": "ลูกหนี้ · Export Invoice",
       "Ageing · Export Invoice": "อายุลูกหนี้ · Export Invoice",
       "This financial year · Export Invoice": "ปีบัญชีนี้ · Export Invoice",
-      "Recent invoices · Export Invoice": "ใบแจ้งหนี้ล่าสุด · Export Invoice"
+      "Recent invoices · Export Invoice": "ใบแจ้งหนี้ล่าสุด · Export Invoice",
+      "Shortcuts to leave out": "ทางลัดที่ไม่แสดง"
     },
     "panel": {
       "Overdue": "เลยกำหนด",
@@ -2854,7 +2872,8 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Receivables · Export Invoice": "Дебіторська заборгованість · Export Invoice",
       "Ageing · Export Invoice": "Терміни заборгованості · Export Invoice",
       "This financial year · Export Invoice": "Цей фінансовий рік · Export Invoice",
-      "Recent invoices · Export Invoice": "Останні рахунки · Export Invoice"
+      "Recent invoices · Export Invoice": "Останні рахунки · Export Invoice",
+      "Shortcuts to leave out": "Не показувати скорочення"
     },
     "panel": {
       "Overdue": "Прострочено",
@@ -3006,7 +3025,8 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Receivables · Export Invoice": "प्राप्य राशि · Export Invoice",
       "Ageing · Export Invoice": "बकाया अवधि · Export Invoice",
       "This financial year · Export Invoice": "यह वित्त वर्ष · Export Invoice",
-      "Recent invoices · Export Invoice": "हाल के बिल · Export Invoice"
+      "Recent invoices · Export Invoice": "हाल के बिल · Export Invoice",
+      "Shortcuts to leave out": "छोड़े जाने वाले शॉर्टकट"
     },
     "panel": {
       "Overdue": "समय निकल गया",
@@ -3158,7 +3178,8 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Receivables · Export Invoice": "Pohledávky · Export Invoice",
       "Ageing · Export Invoice": "Stáří pohledávek · Export Invoice",
       "This financial year · Export Invoice": "Tento účetní rok · Export Invoice",
-      "Recent invoices · Export Invoice": "Poslední faktury · Export Invoice"
+      "Recent invoices · Export Invoice": "Poslední faktury · Export Invoice",
+      "Shortcuts to leave out": "Vynechané zkratky"
     },
     "panel": {
       "Overdue": "Po termínu",
@@ -3310,7 +3331,8 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Receivables · Export Invoice": "الذمم المدينة · Export Invoice",
       "Ageing · Export Invoice": "أعمار الذمم · Export Invoice",
       "This financial year · Export Invoice": "هذه السنة المالية · Export Invoice",
-      "Recent invoices · Export Invoice": "أحدث الفواتير · Export Invoice"
+      "Recent invoices · Export Invoice": "أحدث الفواتير · Export Invoice",
+      "Shortcuts to leave out": "الاختصارات المستبعدة"
     },
     "panel": {
       "Overdue": "متأخر",
@@ -3462,7 +3484,8 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Receivables · Export Invoice": "應收帳款 · Export Invoice",
       "Ageing · Export Invoice": "帳齡 · Export Invoice",
       "This financial year · Export Invoice": "本會計年度 · Export Invoice",
-      "Recent invoices · Export Invoice": "最近發票 · Export Invoice"
+      "Recent invoices · Export Invoice": "最近發票 · Export Invoice",
+      "Shortcuts to leave out": "不顯示的快捷方式"
     },
     "panel": {
       "Overdue": "已逾期",

@@ -47,3 +47,16 @@ test('an upright Studio clock keeps the date under the time', async ({ page }) =
   expect(date.y, 'the date sits under the time').toBeGreaterThanOrEqual(time.y + time.height - 1);
   expect(await fitsIn(card)).toBe(true);
 });
+
+const shortcutsFor = (labels) => labels.map((label) => ({ id: label.toLowerCase(), label, icon: '•', color: '#6b7280', cmd: 'echo' }));
+
+test('a shortcut grid leaves out hidden keys and still shows new ones', async ({ page }) => {
+  const deck = (labels) => configFor([{ id: 'deck', title: 'Shortcuts', widgets: [
+    { id: 'g', type: 'shortcuts', x: 0, y: 0, w: 12, h: 6, options: { columns: 4, hide: ['c'] } },
+  ] }], { shortcuts: shortcutsFor(labels) });
+  await open(page, deck(['A', 'B', 'C', 'D']));
+  await expect(page.locator('.w-shortcuts .k-label')).toHaveText(['A', 'B', 'D']);
+  // the grid names what it leaves out, so a shortcut added later shows up without editing the grid
+  await open(page, deck(['A', 'B', 'C', 'D', 'E']));
+  await expect(page.locator('.w-shortcuts .k-label')).toHaveText(['A', 'B', 'D', 'E']);
+});

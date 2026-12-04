@@ -1135,7 +1135,9 @@ W.shortcuts = {
   create(box, { o }) {
     const all = cfg.shortcuts || [];
     const ids = Array.isArray(o.ids) && o.ids.length ? o.ids : null;
-    const list = ids ? ids.map((id) => all.find((s) => s.id === id)).filter(Boolean) : all;
+    // "hide" names what the grid leaves out, so a shortcut added later still shows up without editing the grid
+    const hide = new Set(Array.isArray(o.hide) ? o.hide : []);
+    const list = (ids ? ids.map((id) => all.find((s) => s.id === id)).filter(Boolean) : all).filter((s) => !hide.has(s.id));
     if (!list.length) {
       box.append(h('div', 'empty', all.length ? t('w.shortcutsMissing') : t('w.shortcutsWait')));
       return {};
