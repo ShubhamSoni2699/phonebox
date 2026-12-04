@@ -93,6 +93,7 @@ test('the speaker card plays and pauses only when its widget allows it', async (
   await expect(card.locator('.hp-vol')).toHaveText('28%');
   await expect(card.locator('.hp-vol')).toHaveAttribute('title', 'Volume 28%');
   await expect(card.locator('.hp-key')).toHaveCount(0);
+  await expect(card.getByRole('slider')).toHaveCount(0);
 
   await open(page, music(true));
   await page.evaluate(() => {
@@ -108,6 +109,85 @@ test('the speaker card plays and pauses only when its widget allows it', async (
   // the card reads the speaker again a moment later and shows what it now does
   await expect(card.getByRole('button', { name: 'Play' })).toBeVisible();
   await expect(card.locator('.st-pill')).toHaveText('Paused');
+});
+
+const speakerPage = () => configFor([templatePage('home-music', (w) => {
+  if (w.type === 'ha-player') w.options.items = [{ id: 'media_player.living_room', control: true }];
+})]);
+
+// Where a value sits on the speaker's slider: the thumb (4 px wide in studio.css) runs from half a thumb in at either end.
+async function sliderAt(slider, percent) {
+  const box = await slider.boundingBox();
+  return { x: box.x + 2 + (box.width - 4) * percent / 100, y: box.y + box.height / 2 };
+}
+
+// Records the panel's requests as "METHOD url"; with `answer`, the volume requests get that response instead.
+function recordCalls(page, answer = null) {
+  return page.evaluate((answer) => {
+    window.calls = [];
+    const fetch = window.fetch;
+    window.fetch = (input, options) => {
+      const call = `${options?.method || 'GET'} ${String(input)}`;
+      window.calls.push(call);
+      return answer && call.includes('/ha/volume/') ? Promise.resolve(new Response(answer.body, { status: answer.status })) : fetch(input, options);
+    };
+  }, answer);
+}
+const calls = (page, part) => page.evaluate((part) => window.calls.filter((c) => c.includes(part)), part);
+
+test('the speaker slider sends the volume once, when it is let go, and a reading meanwhile does not drop it', async ({ page }) => {
+  await open(page, speakerPage());
+  const card = page.locator('.w-ha-player');
+  const slider = card.getByRole('slider', { name: 'Living room volume' });
+  // Home Assistant reports 28%: the thumb sits on the nearest step and the number says what the speaker reports
+  await expect(slider).toHaveValue('30');
+  await expect(card.locator('.hp-n')).toHaveText('28%');
+  await recordCalls(page);
+  await slider.evaluate((el) => { el.dataset.held = 'yes'; });
+
+  const from = await sliderAt(slider, 30);
+  const to = await sliderAt(slider, 40);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move((from.x + to.x) / 2, from.y, { steps: 2 });
+  // while it is held, the play key pauses the speaker and the card reads it again a second later
+  await card.getByRole('button', { name: 'Pause' }).dispatchEvent('click');
+  await expect.poll(() => calls(page, '/ha/states'), { timeout: 5000 }).toHaveLength(1);
+  await page.waitForTimeout(300);
+  await expect(card.locator('[data-held=yes]'), 'the held slider is still the one dragged').toHaveCount(1);
+  await expect(card.locator('.st-pill')).toHaveText('Playing');
+  await page.mouse.move(to.x, to.y, { steps: 2 });
+  await page.mouse.up();
+
+  await expect.poll(() => calls(page, '/ha/volume/')).toEqual([expect.stringMatching(/^POST .*\/ha\/volume\/media_player\.living_room\?value=0\.4$/)]);
+  // let go, the card draws what it read meanwhile (paused) at once, with the new volume rather than the reading from
+  // before the change; the read a second later would put 40% back anyway, so this looks before it comes
+  await expect(card.locator('.st-pill')).toHaveText('Paused', { timeout: 900 });
+  expect(await card.evaluate((c) => [c.querySelector('.hp-slider').value, c.querySelector('.hp-n').textContent])).toEqual(['40', '40%']);
+  // a second later the card reads the speaker again, which now reports 40%; still one request for the whole drag
+  await expect.poll(() => calls(page, '/ha/states'), { timeout: 5000 }).toHaveLength(2);
+  await expect(card.locator('.hp-n')).toHaveText('40%');
+  expect(await calls(page, '/ha/volume/')).toHaveLength(1);
+});
+
+test('a refused volume says so and the slider goes back to what the speaker reports', async ({ page }) => {
+  await open(page, speakerPage());
+  const card = page.locator('.w-ha-player');
+  const slider = card.getByRole('slider', { name: 'Living room volume' });
+  await expect(slider).toHaveValue('30');
+  // the agent's gate answers a refused key with no body: the card has its own words for it
+  await recordCalls(page, { status: 403, body: '' });
+  const from = await sliderAt(slider, 30);
+  const to = await sliderAt(slider, 60);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 4 });
+  await page.mouse.up();
+  await expect(page.locator('#toast.on')).toContainText('Could not change the volume');
+  expect(await calls(page, '/ha/volume/')).toEqual([expect.stringMatching(/\?value=0\.6$/)]);
+  await expect.poll(() => calls(page, '/ha/states'), { timeout: 5000 }).toHaveLength(1);
+  await expect(card.locator('.hp-n')).toHaveText('28%');
+  await expect(card.getByRole('slider')).toHaveValue('30');
 });
 
 // The owner's counts: six music keys, three podcast keys, three readings. A Studio tile used to need 70 px, more than a

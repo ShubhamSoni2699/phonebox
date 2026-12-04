@@ -1271,6 +1271,13 @@
     }
     if (method === 'GET' && /^\/api\/projects\/[^/]+$/.test(path)) return json(demoProject(path.split('/')[3]));
     if (path.startsWith('/api/ha/toggle/') && method === 'POST') { haToggle(decodeURIComponent(path.slice(15))); return json({ ok: true }); }
+    if (path.startsWith('/api/ha/volume/') && method === 'POST') {
+      const e = ha[decodeURIComponent(path.slice(15))];
+      const level = Number(q.get('value'));
+      if (!e?.media || q.get('value') === '' || !(level >= 0 && level <= 1)) return json({ error: 'the volume must be a number from 0 to 1' }, 400);
+      e.media.volume = Math.round(level * 100) / 100;
+      return json({});
+    }
     if (path.startsWith('/api/docker/') && method === 'POST') {
       const [, , , id, action] = path.split('/');
       if (!allows(await config(), (t) => t === 'docker')) return json({ error: "starting and stopping containers is turned off in the widget's settings" }, 400);

@@ -602,6 +602,13 @@ body[data-proj="homeserver"] #dots .dot.on i { background: var(--a-homeserver); 
 .st-card .hp-vol { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--muted); }
 .st-card .hp-vol svg { flex: none; width: 14px; height: 14px; }
 .st-card .hp-vol .st-meter { flex: 1; min-width: 32px; }
+/* With switching allowed the meter is a slider drawn the same way: twenty segments (a step of 5% each) filled up to --p,
+   the card's colour in the gaps, and a thin ink thumb. A touch anywhere on the bar moves it there. */
+.st-card .hp-slider { min-width: 32px; margin: 0; }
+.st-card .hp-slider::-webkit-slider-runnable-track { height: 6px; border-radius: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(5% - 2px), var(--s1) calc(5% - 2px) 5%),
+    linear-gradient(90deg, var(--ink2) var(--p, 0%), var(--s3) var(--p, 0%)); }
+.st-card .hp-slider::-webkit-slider-thumb { width: 4px; height: 16px; margin-top: -5px; border-radius: 1px; background: var(--ink); box-shadow: none; }
 .st-card .hp-n { flex: none; font-size: 11px; font-weight: 600; color: var(--ink2); }
 .st-card .st-r.recent .n { color: var(--ink); font-weight: 600; }
 .w-ha-alerts .project-body {

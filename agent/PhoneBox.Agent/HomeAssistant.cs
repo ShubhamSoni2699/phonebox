@@ -413,6 +413,57 @@ public sealed class HomeAssistant(ConfigStore config, ILogger<HomeAssistant> log
         }
     }
 
+    /// <summary>Why <see cref="SetVolumeAsync"/> did not change the volume: the status the phone gets and a fixed reason.</summary>
+    internal sealed record VolumeRefusal(int Status, string Error);
+
+    /// <summary>
+    /// The Speaker card's slider: sets a speaker's volume (0 to 1, rounded to two decimals) with one
+    /// <c>media_player.volume_set</c> call. Only for a media player that a Speaker card on an enabled page lists with
+    /// switching on (a switch grid's permission plays and pauses, nothing more), and at most
+    /// <see cref="ValueRateGate.PerSecond"/> times a second for one speaker. The permission and the connection come from
+    /// one settings snapshot, as in <see cref="ToggleAsync"/>. The reasons are fixed text: an exception's message can
+    /// name Home Assistant's address, so it stays in the agent log.
+    /// </summary>
+    /// <returns>Null when Home Assistant took the call, or why not.</returns>
+    internal async Task<VolumeRefusal?> SetVolumeAsync(string id, double level, ValueRateGate rate)
+    {
+        if (!id.StartsWith("media_player.", StringComparison.Ordinal))
+            return new(StatusCodes.Status400BadRequest, "only a speaker's volume can be set");
+        if (!double.IsFinite(level) || level is < 0 or > 1)
+            return new(StatusCodes.Status400BadRequest, "the volume must be a number from 0 to 1");
+        var cfg = config.Get();
+        if (!ControlAllowed(cfg, id, "ha-player"))
+            return new(StatusCodes.Status403Forbidden, "changing this speaker's volume is not allowed in the widget's settings");
+        var ha = cfg.HomeAssistant;
+        if (string.IsNullOrWhiteSpace(ha.Url) || string.IsNullOrWhiteSpace(ha.Token)
+            || !Uri.TryCreate(ha.Url, UriKind.Absolute, out var address) || address.Scheme is not ("http" or "https"))
+            return new(StatusCodes.Status502BadGateway, "Set up Home Assistant in Settings › General");
+        // under a name of its own, so a speaker never shares a count with a shortcut or an MQTT action
+        if (!rate.TryTake("ha-volume:" + id))
+            return new(StatusCodes.Status429TooManyRequests, $"At most {ValueRateGate.PerSecond} volume changes a second for one speaker.");
+        var submitted = false;
+        try
+        {
+            using var req = Request(HttpMethod.Post, "/api/services/media_player/volume_set", ha);
+            req.Content = new StringContent(JsonSerializer.Serialize(new { entity_id = id, volume_level = Math.Round(level, 2) }),
+                Encoding.UTF8, "application/json");
+            submitted = true;
+            using var res = await Http.SendAsync(req);
+            log.LogInformation("home assistant: media_player.volume_set {Id} -> {Code}", id, (int)res.StatusCode);
+            return res.IsSuccessStatusCode ? null : new(StatusCodes.Status502BadGateway, $"Home Assistant answered {(int)res.StatusCode}");
+        }
+        catch (Exception ex)
+        {
+            log.LogWarning("home assistant: media_player.volume_set {Id} failed: {Error}", id, ex.Message);
+            return new(StatusCodes.Status502BadGateway, "Home Assistant did not answer");
+        }
+        finally
+        {
+            // the cached state still holds the old volume: the card's re-read a second later must not draw it back
+            if (submitted) await InvalidateStatesAsync();
+        }
+    }
+
     /// <summary>Turns an entity on or off (the charge guard's smart plug; set in the local-only settings).</summary>
     public async Task<string?> SwitchAsync(string id, bool on) =>
         (await SwitchAsync(id, on, config.Get().HomeAssistant)).Error;

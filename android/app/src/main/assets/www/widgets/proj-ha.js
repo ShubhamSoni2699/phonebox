@@ -5,8 +5,9 @@ import { haState, haWidgetItems, readHaStates } from './pc.js';
 import { ago, chip, dot, empty, lineList, meter, projectCard, projectWidget, row, spark } from './projects-kit.js';
 
 // A card of Home Assistant states, read every `period` ms while its page is on screen. `render` gets the entities, the
-// climate history (with `history`) and { items, meta, reload }: the widget's picks with their switching flags, a setter
-// for the card's meta line (ignored while the card shows an older reading) and a way to read again after a tap.
+// climate history (with `history`) and { items, meta, reload, hold }: the widget's picks with their switching flags, a
+// setter for the card's meta line (ignored while the card shows an older reading), a way to read again after a tap and
+// a way to keep the card as it is while a slider in it is held.
 function stateWidget(title, glyph, render, { history = false, period = 60_000 } = {}) {
   return {
     needs: history ? ['tick', 'proj:ha'] : ['tick'],
@@ -17,7 +18,10 @@ function stateWidget(title, glyph, render, { history = false, period = 60_000 } 
       const names = new Map(items.filter((i) => i.name).map((i) => [i.id, i.name]));
       let snapshot = null;
       let lastStates, lastHistory;
+      let held = 0; // when a slider in the card was pressed; 0 while none is held
       const updateCard = () => {
+        // a redraw would drop a slider mid-drag: the card waits until it is let go (10 s at most, should that be missed)
+        if (held && Date.now() - held < 10_000) return;
         const climate = history ? card.snapshot() : null;
         if (snapshot === lastStates && climate === lastHistory) return;
         lastStates = snapshot;
@@ -34,7 +38,7 @@ function stateWidget(title, glyph, render, { history = false, period = 60_000 } 
         if (!card.state(state)) return;
         const entities = snapshot.data.map((e) => names.has(e.id) ? { ...e, name: names.get(e.id) } : e);
         const meta = (text) => { if (state.state === 'ok') card.meta(text); };
-        card.body.append(render(entities, climate?.data?.climate || [], { items, meta, reload }) || empty());
+        card.body.append(render(entities, climate?.data?.climate || [], { items, meta, reload, hold }) || empty());
       };
       const load = async () => {
         let ok = false;
@@ -54,6 +58,10 @@ function stateWidget(title, glyph, render, { history = false, period = 60_000 } 
       const refresh = every(period, load, 10_000);
       let reloadTimer;
       function reload(delay) { clearTimeout(reloadTimer); reloadTimer = setTimeout(load, delay); }
+      function hold(on) {
+        held = on ? Date.now() : 0;
+        if (!on) updateCard(); // draws what was read while the slider was held
+      }
       updateCard();
       return { update() {
         if (ids.length && !idle() && !nightOn && pages[curPage]?.id === ctx.page.id) refresh();
@@ -105,14 +113,63 @@ async function playPause(id, key, reload) {
   reload(1000);
 }
 
-W['ha-player'] = stateWidget('Speaker', 'volume-2', (entities, _, { items, reload }) => {
+// The volume the phone last asked for, by speaker. A redraw in the next few seconds draws it in place of Home
+// Assistant's reading, which may still be the old one, so the slider does not jump back while the speaker catches up.
+const askedVolume = new Map();
+const ASKED_MS = 3000;
+
+// A speaker's volume as a slider, for a speaker the card may switch. Only the value let go of is sent, once a drag: the
+// agent sets it with one call to Home Assistant. Drawn like the meter: twenty segments, a step of 5% each.
+function volumeSlider(e, volume, { reload, hold }) {
+  const asked = askedVolume.get(e.id);
+  const shown = asked && Date.now() - asked.at < ASKED_MS ? asked.level : volume;
+  const slider = h('input', 'hp-slider');
+  slider.type = 'range';
+  slider.min = '0';
+  slider.max = '100';
+  slider.step = '5';
+  slider.value = String(shown);
+  slider.setAttribute('aria-label', tpv('{name} volume', { name: e.name }));
+  const n = h('span', 'hp-n');
+  const draw = (level) => {
+    n.textContent = level + '%';
+    slider.style.setProperty('--p', level + '%');
+  };
+  draw(shown);
+  slider.addEventListener('input', () => draw(slider.valueAsNumber));
+  // held from the press until a moment after the release, by when the change below has recorded the new value
+  const release = () => setTimeout(() => hold(false));
+  slider.addEventListener('pointerdown', () => hold(true));
+  slider.addEventListener('pointerup', release);
+  slider.addEventListener('pointercancel', release);
+  slider.addEventListener('change', async () => {
+    const level = slider.valueAsNumber;
+    askedVolume.set(e.id, { level, at: Date.now() });
+    haptic();
+    try {
+      const r = await fetch(`${API}/ha/volume/${encodeURIComponent(e.id)}?value=${level / 100}`, { method: 'POST', cache: 'no-store', headers: PANEL_HEADERS });
+      if (!r.ok) {
+        askedVolume.delete(e.id);
+        toast((await r.json().catch(() => ({}))).error || tp('Could not change the volume'), 'err');
+      }
+    } catch (_) {
+      askedVolume.delete(e.id);
+      toast(t('panel.pcNoAnswer'), 'err');
+    }
+    reload(1000);
+  });
+  return h('div', 'hp-vol', icon('volume-2'), slider, n);
+}
+
+W['ha-player'] = stateWidget('Speaker', 'volume-2', (entities, _, { items, reload, hold }) => {
   const control = new Map(items.map((i) => [i.id, i.control]));
   const players = entities.map((e) => {
     const playing = e.state === 'playing';
     const media = e.media || {};
     const volume = Number.isFinite(media.volume) ? Math.round(100 * media.volume) : null;
+    const switchable = control.get(e.id) && e.id.startsWith('media_player.') && e.state !== 'unavailable' && e.state !== 'unknown';
     let key = null;
-    if (control.get(e.id) && e.id.startsWith('media_player.') && e.state !== 'unavailable' && e.state !== 'unknown') {
+    if (switchable) {
       const label = playing ? tp('Pause') : tp('Play');
       key = h('button', 'hp-key', icon(playing ? 'pause' : 'play'));
       key.type = 'button';
@@ -121,7 +178,8 @@ W['ha-player'] = stateWidget('Speaker', 'volume-2', (entities, _, { items, reloa
       key.addEventListener('click', () => playPause(e.id, key, reload));
     }
     let level = null;
-    if (volume != null) {
+    if (volume != null && switchable) level = volumeSlider(e, volume, { reload, hold });
+    else if (volume != null) {
       level = h('div', 'hp-vol', icon('volume-2'), meter(volume, { warn: 101, crit: 101 }), h('span', 'hp-n', volume + '%'));
       level.title = tpv('Volume {n}%', { n: volume });
     }

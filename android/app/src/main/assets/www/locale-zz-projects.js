@@ -239,7 +239,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Buffering": "Arabelleğe alınıyor",
       "Play": "Oynat",
       "Never": "Hiç",
-      "{n} in the last day": "Son 24 saatte {n}"
+      "{n} in the last day": "Son 24 saatte {n}",
+      "{name} volume": "{name} ses düzeyi",
+      "Could not change the volume": "Ses düzeyi değiştirilemedi"
     }
   },
   "de": {
@@ -466,7 +468,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Buffering": "Puffert",
       "Play": "Abspielen",
       "Never": "Nie",
-      "{n} in the last day": "{n} in den letzten 24 h"
+      "{n} in the last day": "{n} in den letzten 24 h",
+      "{name} volume": "Lautstärke: {name}",
+      "Could not change the volume": "Die Lautstärke konnte nicht geändert werden"
     }
   },
   "fr": {
@@ -693,7 +697,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Buffering": "Mise en mémoire tampon",
       "Play": "Lire",
       "Never": "Jamais",
-      "{n} in the last day": "{n} ces dernières 24 h"
+      "{n} in the last day": "{n} ces dernières 24 h",
+      "{name} volume": "Volume de {name}",
+      "Could not change the volume": "Impossible de modifier le volume"
     }
   },
   "es": {
@@ -920,7 +926,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Buffering": "Almacenando en búfer",
       "Play": "Reproducir",
       "Never": "Nunca",
-      "{n} in the last day": "{n} en las últimas 24 h"
+      "{n} in the last day": "{n} en las últimas 24 h",
+      "{name} volume": "Volumen de {name}",
+      "Could not change the volume": "No se pudo cambiar el volumen"
     }
   },
   "it": {
@@ -1147,7 +1155,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Buffering": "Caricamento",
       "Play": "Riproduci",
       "Never": "Mai",
-      "{n} in the last day": "{n} nelle ultime 24 ore"
+      "{n} in the last day": "{n} nelle ultime 24 ore",
+      "{name} volume": "Volume di {name}",
+      "Could not change the volume": "Impossibile cambiare il volume"
     }
   },
   "pt": {
@@ -1374,7 +1384,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Buffering": "A carregar",
       "Play": "Reproduzir",
       "Never": "Nunca",
-      "{n} in the last day": "{n} nas últimas 24 h"
+      "{n} in the last day": "{n} nas últimas 24 h",
+      "{name} volume": "Volume de {name}",
+      "Could not change the volume": "Não foi possível alterar o volume"
     }
   },
   "pt-BR": {
@@ -1600,7 +1612,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Buffering": "Carregando",
       "Play": "Reproduzir",
       "Never": "Nunca",
-      "{n} in the last day": "{n} nas últimas 24 h"
+      "{n} in the last day": "{n} nas últimas 24 h",
+      "{name} volume": "Volume de {name}",
+      "Could not change the volume": "Não foi possível alterar o volume"
     }
   },
   "ro": {
@@ -1827,7 +1841,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Buffering": "Se încarcă",
       "Play": "Redă",
       "Never": "Niciodată",
-      "{n} in the last day": "{n} în ultimele 24 de ore"
+      "{n} in the last day": "{n} în ultimele 24 de ore",
+      "{name} volume": "Volum: {name}",
+      "Could not change the volume": "Volumul nu a putut fi modificat"
     }
   },
   "nl": {
@@ -2054,7 +2070,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Buffering": "Bufferen",
       "Play": "Afspelen",
       "Never": "Nooit",
-      "{n} in the last day": "{n} in de laatste 24 uur"
+      "{n} in the last day": "{n} in de laatste 24 uur",
+      "{name} volume": "Volume van {name}",
+      "Could not change the volume": "Het volume kon niet worden gewijzigd"
     }
   },
   "pl": {
@@ -2281,7 +2299,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Buffering": "Buforowanie",
       "Play": "Odtwórz",
       "Never": "Nigdy",
-      "{n} in the last day": "{n} w ostatnich 24 h"
+      "{n} in the last day": "{n} w ostatnich 24 h",
+      "{name} volume": "Głośność: {name}",
+      "Could not change the volume": "Nie udało się zmienić głośności"
     }
   },
   "ru": {
@@ -2507,7 +2527,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Buffering": "Буферизация",
       "Play": "Воспроизвести",
       "Never": "Никогда",
-      "{n} in the last day": "{n} за последние 24 ч"
+      "{n} in the last day": "{n} за последние 24 ч",
+      "{name} volume": "Громкость: {name}",
+      "Could not change the volume": "Не удалось изменить громкость"
     }
   },
   "el": {
@@ -2734,7 +2756,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Buffering": "Προσωρινή αποθήκευση",
       "Play": "Αναπαραγωγή",
       "Never": "Ποτέ",
-      "{n} in the last day": "{n} τις τελευταίες 24 ώρες"
+      "{n} in the last day": "{n} τις τελευταίες 24 ώρες",
+      "{name} volume": "Ένταση: {name}",
+      "Could not change the volume": "Δεν ήταν δυνατή η αλλαγή της έντασης"
     }
   },
   "vi": {
@@ -2961,7 +2985,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Buffering": "Đang tải đệm",
       "Play": "Phát",
       "Never": "Chưa bao giờ",
-      "{n} in the last day": "{n} trong 24 giờ qua"
+      "{n} in the last day": "{n} trong 24 giờ qua",
+      "{name} volume": "Âm lượng {name}",
+      "Could not change the volume": "Không thể thay đổi âm lượng"
     }
   },
   "zh": {
@@ -3188,7 +3214,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Buffering": "缓冲中",
       "Play": "播放",
       "Never": "从未",
-      "{n} in the last day": "过去 24 小时 {n} 次"
+      "{n} in the last day": "过去 24 小时 {n} 次",
+      "{name} volume": "{name}音量",
+      "Could not change the volume": "无法更改音量"
     }
   },
   "ja": {
@@ -3415,7 +3443,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Buffering": "バッファリング中",
       "Play": "再生",
       "Never": "なし",
-      "{n} in the last day": "過去24時間で{n}件"
+      "{n} in the last day": "過去24時間で{n}件",
+      "{name} volume": "{name}の音量",
+      "Could not change the volume": "音量を変更できませんでした"
     }
   },
   "ko": {
@@ -3642,7 +3672,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Buffering": "버퍼링 중",
       "Play": "재생",
       "Never": "없음",
-      "{n} in the last day": "최근 24시간 {n}건"
+      "{n} in the last day": "최근 24시간 {n}건",
+      "{name} volume": "{name} 볼륨",
+      "Could not change the volume": "볼륨을 변경할 수 없습니다"
     }
   },
   "id": {
@@ -3869,7 +3901,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Buffering": "Memuat",
       "Play": "Putar",
       "Never": "Tidak pernah",
-      "{n} in the last day": "{n} dalam 24 jam terakhir"
+      "{n} in the last day": "{n} dalam 24 jam terakhir",
+      "{name} volume": "Volume {name}",
+      "Could not change the volume": "Tidak dapat mengubah volume"
     }
   },
   "th": {
@@ -4096,7 +4130,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Buffering": "กำลังบัฟเฟอร์",
       "Play": "เล่น",
       "Never": "ไม่เคย",
-      "{n} in the last day": "{n} รายการใน 24 ชั่วโมงที่ผ่านมา"
+      "{n} in the last day": "{n} รายการใน 24 ชั่วโมงที่ผ่านมา",
+      "{name} volume": "ระดับเสียงของ {name}",
+      "Could not change the volume": "ไม่สามารถเปลี่ยนระดับเสียงได้"
     }
   },
   "uk": {
@@ -4323,7 +4359,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Buffering": "Буферизація",
       "Play": "Відтворити",
       "Never": "Ніколи",
-      "{n} in the last day": "{n} за останні 24 год"
+      "{n} in the last day": "{n} за останні 24 год",
+      "{name} volume": "Гучність: {name}",
+      "Could not change the volume": "Не вдалося змінити гучність"
     }
   },
   "hi": {
@@ -4550,7 +4588,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Buffering": "बफ़र हो रहा है",
       "Play": "चलाएँ",
       "Never": "कभी नहीं",
-      "{n} in the last day": "पिछले 24 घंटों में {n}"
+      "{n} in the last day": "पिछले 24 घंटों में {n}",
+      "{name} volume": "{name} की आवाज़",
+      "Could not change the volume": "आवाज़ नहीं बदली जा सकी"
     }
   },
   "cs": {
@@ -4777,7 +4817,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Buffering": "Načítá se",
       "Play": "Přehrát",
       "Never": "Nikdy",
-      "{n} in the last day": "{n} za posledních 24 h"
+      "{n} in the last day": "{n} za posledních 24 h",
+      "{name} volume": "Hlasitost: {name}",
+      "Could not change the volume": "Hlasitost se nepodařilo změnit"
     }
   },
   "ar": {
@@ -5004,7 +5046,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Buffering": "جارٍ التخزين المؤقت",
       "Play": "تشغيل",
       "Never": "أبدًا",
-      "{n} in the last day": "{n} خلال آخر 24 ساعة"
+      "{n} in the last day": "{n} خلال آخر 24 ساعة",
+      "{name} volume": "مستوى صوت {name}",
+      "Could not change the volume": "تعذّر تغيير مستوى الصوت"
     }
   },
   "zh-Hant": {
@@ -5231,7 +5275,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Buffering": "緩衝中",
       "Play": "播放",
       "Never": "從未",
-      "{n} in the last day": "過去 24 小時 {n} 次"
+      "{n} in the last day": "過去 24 小時 {n} 次",
+      "{name} volume": "{name}音量",
+      "Could not change the volume": "無法變更音量"
     }
   }
 }));
