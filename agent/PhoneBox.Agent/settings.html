@@ -2671,7 +2671,7 @@ function haItemsEditor(w, o, set) {
   const legacy = () => String(w.options?.entities || '').split(/[\s,;]+/).filter((x) => x.includes('.')).map((id) => ({ id }));
   const stored = () => { const x = optVal(w, o); return Array.isArray(x) && x.length ? x : legacy(); };
   // What a row without a switching flag of its own does: it follows the widget's flag, and the agent reads a missing flag as off.
-  const allowControls = w.type === 'ha';
+  const allowControls = w.type === 'ha' || w.type === 'ha-player'; // the speaker card's play key
   const widgetOn = () => allowControls && w.options?.control === true;
   let rows = stored().filter((x) => x && typeof x === 'object').map((x) => ({ ...x }));
   const list = h('datalist', { id: 'ha-entities-' + Math.random().toString(36).slice(2) });

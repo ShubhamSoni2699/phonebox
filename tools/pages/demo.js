@@ -28,15 +28,22 @@
   ].map(([id, label, icon, color]) => ({ id, label, icon, color, cmd: id === 'mute' ? 'builtin:mute' : 'demo', args: null, toggle: false }));
   const PAGES = ['home', 'dashboard', 'ai', 'work', 'system', 'procs', 'deck', 'music', 'status', 'ambient', 'world', 'daily', 'markets', 'feeds', 'focus', 'calm', 'clock', 'automation', 'planner', 'nightstand', 'weekend', 'focuswork',
     'codexbar', 'devops', 'audio-deck', 'stream-deck', 'meeting-deck', 'development-deck', 'music-deck', 'system-deck',
-    'trackit-stocks', 'trackit-cash', 'aidev', 'cadence', 'itsaplan', 'home-assistant', 'export-invoice', 'home-server',
-    'home-server-health'];
+    'trackit-stocks', 'trackit-cash', 'aidev', 'cadence', 'itsaplan', 'home-assistant', 'home-music', 'home-intercom',
+    'home-alerts', 'export-invoice', 'home-server', 'home-server-health'];
+  const HA_PAGES = ['home-assistant', 'home-music', 'home-intercom', 'home-alerts'];
 
   const PROJECT_HA_PICKS = {
     'ha-people': ['person.asha', 'person.ravi'],
     'ha-climate': ['sensor.office_temperature', 'sensor.office_humidity', 'sensor.outdoor_temperature'],
     'ha-media': ['media_player.living_room'],
+    'ha-player': ['media_player.living_room'],
+    'ha-alerts': ['automation.backup_failed', 'automation.disk_space_low', 'automation.dinner_call'],
     'Lights and switches': ['light.desk', 'light.ceiling', 'switch.coffee'],
     Sensors: ['binary_sensor.front_door', 'sensor.window_battery'],
+    Music: ['script.play_music', 'script.calm_music', 'script.music_for_an_hour', 'script.stop_music'],
+    Podcasts: ['script.play_podcast', 'script.latest_episode'],
+    Now: ['input_select.music_mode', 'timer.music_hour'],
+    'Recent announcements': ['automation.dinner_call', 'automation.door_announcement'],
   };
 
   let catalog = null;
@@ -92,7 +99,7 @@
         return { appearance: null, id, title: t.title, icon: t.icon, enabled: t.enabled !== false, upright: t.upright, idleSec: null, widgets: t.widgets.map((w) => {
           const n = (seen[w.type] = (seen[w.type] || 0) + 1);
           const control = w.type === 'docker' || /^obs(-|$)/.test(w.type) ? { control: true } : {};
-          const items = id === 'home-assistant' ? PROJECT_HA_PICKS[w.type] || PROJECT_HA_PICKS[w.options?.title] : null;
+          const items = HA_PAGES.includes(id) ? PROJECT_HA_PICKS[w.options?.title] || PROJECT_HA_PICKS[w.type] : null;
           return { ...w, id: n === 1 ? w.type : `${w.type}-${n}`, options: { ...(w.options || {}), ...control, ...(items ? { items: items.map((id) => ({ id, control: false })) } : {}) } };
         }) };
       }),
@@ -379,6 +386,15 @@
     'sensor.outdoor_temperature': { name: 'Outside', state: '25.8', unit: '°C', deviceClass: 'temperature' },
     'sensor.window_battery': { name: 'Window sensor', state: '12', unit: '%', deviceClass: 'battery' },
     'media_player.living_room': { name: 'Living room', state: 'playing', media: { title: 'Night Drive', artist: 'Sam Rivera', volume: 0.28 } },
+    'script.play_music': { name: 'Play music', state: 'off' }, 'script.calm_music': { name: 'Calm music', state: 'off' },
+    'script.music_for_an_hour': { name: 'Music for an hour', state: 'off' }, 'script.stop_music': { name: 'Stop music', state: 'off' },
+    'script.play_podcast': { name: 'Play podcast', state: 'off' }, 'script.latest_episode': { name: 'Latest episode', state: 'off' },
+    'input_select.music_mode': { name: 'Music mode', state: 'Calm' }, 'timer.music_hour': { name: 'Music timer', state: 'idle' },
+    // when each automation last ran, as the agent sends it for an alerts card
+    'automation.backup_failed': { name: 'Backup failed', state: 'on', fired: now() - 2 * 3600e3 },
+    'automation.disk_space_low': { name: 'Disk space low', state: 'on', fired: now() - 3 * 86400e3 },
+    'automation.dinner_call': { name: 'Dinner call', state: 'on' },
+    'automation.door_announcement': { name: 'Someone at the door', state: 'on', fired: now() - 26 * 60e3 },
   };
   function haStates(ids) {
     const list = (ids.length ? ids : Object.keys(ha)).filter((id) => ha[id]).map((id) => ({ id, unit: null, deviceClass: null, icon: null, changed: now() - 6e5, ...ha[id] }));
@@ -389,6 +405,7 @@
     if (!e) return;
     if (id.startsWith('lock.')) e.state = e.state === 'locked' ? 'unlocked' : 'locked';
     else if (/^(light|switch)\./.test(id)) e.state = e.state === 'on' ? 'off' : 'on';
+    else if (id.startsWith('media_player.')) e.state = e.state === 'playing' ? 'paused' : 'playing';
   }
 
   const projectMode = new URLSearchParams(location.search).get('sample');

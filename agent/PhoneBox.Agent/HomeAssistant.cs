@@ -9,8 +9,10 @@ public sealed record HaListing(string Id, string Name, bool Switchable);
 
 public sealed record HaMediaDetails(string? Title, string? Artist, double? Volume);
 
+/// <param name="Fired">When an automation (or script) last ran, in Unix ms: only for the entities of an alerts widget.</param>
 public sealed record HaEntity(string Id, string State, string Name, string? Unit, string? DeviceClass, string? Icon, long Changed,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] HaMediaDetails? Media = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] HaMediaDetails? Media = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? Fired = null);
 
 /// <summary>
 /// Other addresses the phone may try for Home Assistant (Home Assistant dashboard widget). A ".local" name
@@ -79,8 +81,12 @@ public sealed class HomeAssistant(ConfigStore config, ILogger<HomeAssistant> log
     private string? _error;
     private readonly SemaphoreSlim _lock = new(1, 1);
 
-    private static bool ControlAllowed(AgentConfig cfg, string id) => cfg.Widgets(enabledPagesOnly: true)
-        .Any(w => w.Type == "ha" && ItemsOf(w).Any(i => i.Control && i.Id == id));
+    private static bool ControlAllowed(AgentConfig cfg, string id, params string[] types) => cfg.Widgets(enabledPagesOnly: true)
+        .Any(w => types.Contains(w.Type) && ItemsOf(w).Any(i => i.Control && i.Id == id));
+
+    // A switch grid switches what it lists; the speaker card's key plays and pauses its speakers and nothing else.
+    private static bool MaySwitch(AgentConfig cfg, string id) => ControlAllowed(cfg, id, "ha")
+        || (id.StartsWith("media_player.", StringComparison.Ordinal) && ControlAllowed(cfg, id, "ha-player"));
 
     private const int MaxItems = 200;
 
@@ -137,10 +143,13 @@ public sealed class HomeAssistant(ConfigStore config, ILogger<HomeAssistant> log
     {
         var ha = cfg.HomeAssistant;
         var widgets = cfg.Widgets(enabledPagesOnly: true).ToArray();
-        var allowed = widgets.Where(w => w.Type is "ha" or "ha-people" or "ha-climate" or "ha-media").SelectMany(EntitiesOf).ToHashSet();
-        var media = widgets.Where(w => w.Type == "ha-media").SelectMany(EntitiesOf).ToHashSet();
+        var allowed = widgets.Where(w => w.Type is "ha" or "ha-people" or "ha-climate" or "ha-media" or "ha-player" or "ha-alerts")
+            .SelectMany(EntitiesOf).ToHashSet();
+        var media = widgets.Where(w => w.Type is "ha-media" or "ha-player").SelectMany(EntitiesOf).ToHashSet();
+        var alerts = widgets.Where(w => w.Type == "ha-alerts").SelectMany(EntitiesOf).ToHashSet();
         var server = $"{ha.Url!.TrimEnd('/')}\n{ha.Token}";
-        var key = $"{server}\n{string.Join(',', allowed.Order(StringComparer.Ordinal))}\n{string.Join(',', media.Order(StringComparer.Ordinal))}";
+        static string Ids(HashSet<string> set) => string.Join(',', set.Order(StringComparer.Ordinal));
+        var key = $"{server}\n{Ids(allowed)}\n{Ids(media)}\n{Ids(alerts)}";
         await _lock.WaitAsync();
         try
         {
@@ -165,8 +174,12 @@ public sealed class HomeAssistant(ConfigStore config, ILogger<HomeAssistant> log
                         var showMedia = id.StartsWith("media_player.", StringComparison.Ordinal) && media.Contains(id);
                         var volume = showMedia && attrs.ValueKind == JsonValueKind.Object && attrs.TryGetProperty("volume_level", out var v) &&
                             v.ValueKind == JsonValueKind.Number && v.TryGetDouble(out var number) && number is >= 0 and <= 1 ? (double?)number : null;
+                        // Home Assistant writes last_triggered as ISO 8601 with an offset; null when it never ran
+                        var fired = alerts.Contains(id) && A("last_triggered") is { } run && DateTimeOffset.TryParse(run,
+                            System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal, out var ran)
+                            ? ran.ToUnixTimeMilliseconds() : (long?)null;
                         map[id] = new HaEntity(id, e.GetProperty("state").GetString() ?? "", A("friendly_name") ?? id, A("unit_of_measurement"),
-                            A("device_class"), A("icon"), changed, showMedia ? new HaMediaDetails(A("media_title"), A("media_artist"), volume) : null);
+                            A("device_class"), A("icon"), changed, showMedia ? new HaMediaDetails(A("media_title"), A("media_artist"), volume) : null, fired);
                     }
                     _states = map;
                     _statesServer = server;
@@ -336,13 +349,16 @@ public sealed class HomeAssistant(ConfigStore config, ILogger<HomeAssistant> log
     private static bool Switchable(string domain) => domain is "light" or "switch" or "fan" or "input_boolean" or "automation" or "siren" or "humidifier"
         or "group" or "cover" or "media_player" or "scene" or "script" or "button" or "input_button" or "lock" or "vacuum";
 
-    /// <summary>Switches an entity (toggle, press, run…) if a widget lists it with "Allow switching" on.</summary>
+    /// <summary>
+    /// Switches an entity (toggle, press, run…) if a switch grid lists it with "Allow switching" on, or plays and pauses
+    /// a speaker that a speaker card lists with it on.
+    /// </summary>
     public async Task<string?> ToggleAsync(string id)
     {
         // the permission and the connection come from one settings snapshot
         var cfg = config.Get();
         const string notAllowed = "switching this entity is not allowed in the widget's settings";
-        if (!ControlAllowed(cfg, id)) return notAllowed;
+        if (!MaySwitch(cfg, id)) return notAllowed;
         var ha = cfg.HomeAssistant;
         if (string.IsNullOrWhiteSpace(ha.Url) || string.IsNullOrWhiteSpace(ha.Token)
             || !Uri.TryCreate(ha.Url, UriKind.Absolute, out var address) || address.Scheme is not ("http" or "https"))
@@ -362,7 +378,7 @@ public sealed class HomeAssistant(ConfigStore config, ILogger<HomeAssistant> log
             state = entity.State;
             // the read awaited Home Assistant: the widget may have been hidden or the connection replaced meanwhile
             var now = config.Get();
-            if (!ControlAllowed(now, id)) return notAllowed;
+            if (!MaySwitch(now, id)) return notAllowed;
             if (now.HomeAssistant.Url != ha.Url || now.HomeAssistant.Token != ha.Token) return "Home Assistant settings changed; try again";
         }
         var (svcDomain, service) = domain switch

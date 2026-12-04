@@ -11,15 +11,18 @@ const examples = {
   'export-invoice': ['.w-ei-ageing', 'Not due'],
   'home-server': ['.w-hs-vitals', '23%'],
   'home-server-health': ['.w-hs-apps', 'Forgejo'],
+  'home-music': ['.w-ha-player', 'Night Drive'],
+  'home-alerts': ['.w-ha-alerts', 'Backup'],
 };
 
 function samplePage(id, enabled = true) {
   const page = JSON.parse(JSON.stringify(templates.find((t) => t.id === id)));
   page.enabled = enabled;
-  const picks = { 'ha-people': 'person.asha', 'ha-climate': 'sensor.office_temperature', 'ha-media': 'media_player.living_room', ha: 'light.desk' };
+  const picks = { 'ha-people': 'person.asha', 'ha-climate': 'sensor.office_temperature', 'ha-media': 'media_player.living_room', ha: 'light.desk',
+    'ha-player': 'media_player.living_room', 'ha-alerts': ['automation.backup_failed', 'automation.disk_space_low', 'automation.dinner_call'] };
   page.widgets.forEach((w, i) => {
     w.id = id + '-' + i;
-    if (picks[w.type]) w.options = { ...w.options, items: [{ id: picks[w.type], control: false }] };
+    if (picks[w.type]) w.options = { ...w.options, items: [].concat(picks[w.type]).map((pick) => ({ id: pick, control: false })) };
   });
   return page;
 }
@@ -86,6 +89,16 @@ for (const [id, [selector, text]] of Object.entries(examples)) {
             await expect(page.locator('.w-hs-containers')).toContainText('Missing');
             await expect(page.locator('.w-hs-backups')).toContainText('Verified');
           }
+          if (id === 'home-music') {
+            await expect(widget).toContainText('Sam Rivera');
+            await expect(widget.locator('.st-meter')).toHaveCount(1);
+            await expect(widget.locator('.hp-key')).toHaveCount(0); // the picks leave control off
+            await expect(page.locator('.w-ha .ha-tile.can')).toHaveCount(0);
+          }
+          if (id === 'home-alerts') {
+            await expect(widget.locator('.st-r')).toHaveCount(3);
+            await expect(page.locator('.w-hs-status .hs-head')).toContainText('Critical');
+          }
         }
         if (mode !== 'sample') {
           const template = templates.find(t => t.id === id);
@@ -100,7 +113,8 @@ for (const [id, [selector, text]] of Object.entries(examples)) {
               await expect(card.locator('.ha-state')).toHaveText('—');
               await expect(card.locator('.can')).toHaveCount(0);
             } else if (mode === 'refused') {
-              const note = id === 'home-assistant' ? 'Settings › General' : 'Settings › Projects';
+              // Home Assistant's own token is set in Settings › General, the project keys in Settings › Projects
+              const note = /^ha(-|$)/.test(type) ? 'Settings › General' : 'Settings › Projects';
               await expect(card).toContainText(note);
               if (type === 'ha') await expect(card.locator('.ha-tile')).toHaveCount(0);
               else await expect(card.locator('.project-body')).toBeEmpty();

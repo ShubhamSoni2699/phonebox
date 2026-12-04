@@ -1827,7 +1827,7 @@ export const WIDGET_ICONS = { camera: '📹', dictate: '🎙️', spectrum: '�
   'ad-subs': '🤖', 'cd-top3': '☀️', 'cd-today': '☀️', 'cd-week': '☀️', 'cd-plate': '☀️',
   'cd-goals': '☀️', 'cd-scorecard': '☀️', 'ip-counts': '📋', 'ip-today': '📋', 'ip-cycle': '📋',
   'ip-inbox': '📋', 'ip-projects': '📋', 'ip-initiatives': '📋', 'ha-people': '🏠', 'ha-climate': '🏠',
-  'ha-media': '🏠', 'ha-attention': '🏠', 'hs-vitals': '🖥️', 'hs-storage': '🖥️', 'hs-status': '🖥️', 'hs-apps': '🖥️',
+  'ha-media': '🏠', 'ha-attention': '🏠', 'ha-player': '🏠', 'ha-alerts': '🏠', 'hs-vitals': '🖥️', 'hs-storage': '🖥️', 'hs-status': '🖥️', 'hs-apps': '🖥️',
   'hs-services': '🖥️', 'hs-containers': '🖥️', 'hs-backups': '🖥️', 'ei-month': '🧾', 'ei-receivables': '🧾', 'ei-ageing': '🧾',
   'ei-year': '🧾', 'ei-recent': '🧾' };
 

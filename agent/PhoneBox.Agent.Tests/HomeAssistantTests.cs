@@ -37,7 +37,9 @@ public sealed class HomeAssistantTests : IDisposable
                   {"entity_id":"light.desk","state":"on","attributes":{"friendly_name":"Desk lamp"},"last_changed":"2026-11-07T10:00:00+00:00"},
                   {"entity_id":"sensor.temp","state":"21.43","attributes":{"friendly_name":"Office","unit_of_measurement":"°C","device_class":"temperature"}},
                   {"entity_id":"lock.door","state":"{{{_doorState}}}","attributes":{"friendly_name":"Door"}},
-                  {"entity_id":"switch.secret","state":"off","attributes":{"friendly_name":"Not in any widget"}}
+                  {"entity_id":"switch.secret","state":"off","attributes":{"friendly_name":"Not in any widget"}},
+                  {"entity_id":"media_player.speaker","state":"playing","attributes":{"friendly_name":"Kitchen speaker","media_title":"Night Drive","media_artist":"Sam Rivera","volume_level":0.35}},
+                  {"entity_id":"automation.backup_alert","state":"on","attributes":{"friendly_name":"Backup alert","last_triggered":"2026-12-04T10:40:00+00:00"}}
                 ]
                 """;
             else
@@ -73,6 +75,19 @@ public sealed class HomeAssistantTests : IDisposable
         File.WriteAllText(_configPath, JsonSerializer.Serialize(cfg));
         return new HomeAssistant(new ConfigStore(_configPath), NullLogger<HomeAssistant>.Instance);
     }
+
+    /// <summary>A client whose one enabled page holds these widgets (see <see cref="Widget"/>).</summary>
+    private HomeAssistant ClientWith(params object[] widgets)
+    {
+        File.WriteAllText(_configPath, JsonSerializer.Serialize(new
+        {
+            homeAssistant = new { url = _url, token = "secret" },
+            pages = new[] { new { id = "home", title = "Home", enabled = true, widgets } },
+        }));
+        return new HomeAssistant(new ConfigStore(_configPath), NullLogger<HomeAssistant>.Instance);
+    }
+
+    private static object Widget(string type, int row, object options) => new { id = $"{type}-{row}", type, x = 0, y = 3 * row, w = 6, h = 3, options };
 
     private static JsonElement Json(object o) => JsonSerializer.SerializeToElement(o, new JsonSerializerOptions(JsonSerializerDefaults.Web));
 
@@ -196,10 +211,70 @@ public sealed class HomeAssistantTests : IDisposable
         var ha = Client(control: false);
         var r = Json(await ha.ListEntitiesAsync());
         var all = r.GetProperty("entities").EnumerateArray().ToList();
-        Assert.Equal(["light.desk", "lock.door", "sensor.temp", "switch.secret"], all.Select(e => e.GetProperty("id").GetString()).ToList());
-        Assert.True(all[0].GetProperty("switchable").GetBoolean());
-        Assert.False(all[2].GetProperty("switchable").GetBoolean());
-        Assert.Equal("Desk lamp", all[0].GetProperty("name").GetString());
+        Assert.Equal(["automation.backup_alert", "light.desk", "lock.door", "media_player.speaker", "sensor.temp", "switch.secret"],
+            all.Select(e => e.GetProperty("id").GetString()).ToList());
+        var byId = all.ToDictionary(e => e.GetProperty("id").GetString()!);
+        Assert.True(byId["light.desk"].GetProperty("switchable").GetBoolean());
+        Assert.False(byId["sensor.temp"].GetProperty("switchable").GetBoolean());
+        Assert.Equal("Desk lamp", byId["light.desk"].GetProperty("name").GetString());
+    }
+
+    [Fact]
+    public async Task AlertWidgetsCarryWhenEachAutomationLastFired()
+    {
+        var alerts = ClientWith(Widget("ha-alerts", 0, new { items = new[] { new { id = "automation.backup_alert" } } }));
+        var fired = Json(await alerts.StatesAsync(["automation.backup_alert"])).GetProperty("entities").EnumerateArray().Single();
+        Assert.Equal(1796380800000, fired.GetProperty("fired").GetInt64()); // 2026-12-04T10:40:00Z
+
+        // the same automation in a switch grid only: its run time stays on the computer
+        var grid = ClientWith(Widget("ha", 0, new { items = new[] { new { id = "automation.backup_alert" } } }));
+        var plain = Json(await grid.StatesAsync(["automation.backup_alert"])).GetProperty("entities").EnumerateArray().Single();
+        Assert.False(plain.TryGetProperty("fired", out _));
+    }
+
+    [Fact]
+    public async Task ThePlayerCarriesWhatIsPlaying()
+    {
+        var ha = ClientWith(Widget("ha-player", 0, new { items = new[] { new { id = "media_player.speaker" } } }));
+        var speaker = Json(await ha.StatesAsync(["media_player.speaker"])).GetProperty("entities").EnumerateArray().Single();
+        Assert.Equal("playing", speaker.GetProperty("state").GetString());
+        Assert.Equal("Night Drive", speaker.GetProperty("media").GetProperty("title").GetString());
+        Assert.Equal("Sam Rivera", speaker.GetProperty("media").GetProperty("artist").GetString());
+        Assert.Equal(0.35, speaker.GetProperty("media").GetProperty("volume").GetDouble());
+        Assert.False(speaker.TryGetProperty("fired", out _));
+    }
+
+    [Fact]
+    public async Task APlayerWithControlMayPlayAndPause()
+    {
+        var player = ClientWith(Widget("ha-player", 0, new { control = true, items = new[] { new { id = "media_player.speaker" } } }));
+        Assert.Null(await player.ToggleAsync("media_player.speaker"));
+        Assert.Equal(["/api/services/media_player/media_play_pause {\"entity_id\":\"media_player.speaker\"}"], _calls);
+
+        // the media card only shows what is playing, whatever its items say
+        var media = ClientWith(Widget("ha-media", 0, new { control = true, items = new[] { new { id = "media_player.speaker", control = true } } }));
+        Assert.NotNull(await media.ToggleAsync("media_player.speaker"));
+        Assert.Single(_calls);
+    }
+
+    [Fact]
+    public async Task ASpeakerCardSwitchesSpeakersOnly()
+    {
+        // a light listed on a speaker card that allows control still cannot be switched from it
+        var ha = ClientWith(Widget("ha-player", 0, new { control = true, items = new[] { new { id = "light.desk" } } }));
+        Assert.NotNull(await ha.ToggleAsync("light.desk"));
+        Assert.Empty(_calls);
+    }
+
+    [Fact]
+    public async Task APlayerWithoutControlOnlyShows()
+    {
+        // control is off unless the widget or the item turns it on
+        var ha = ClientWith(Widget("ha-player", 0, new { items = new[] { new { id = "media_player.speaker" } } }),
+            Widget("ha-alerts", 1, new { items = new[] { new { id = "automation.backup_alert", control = true } } }));
+        Assert.NotNull(await ha.ToggleAsync("media_player.speaker"));
+        Assert.NotNull(await ha.ToggleAsync("automation.backup_alert"));
+        Assert.Empty(_calls);
     }
 
     [Fact]

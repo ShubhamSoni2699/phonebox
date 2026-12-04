@@ -29,8 +29,9 @@ const DEMO_NAMES = [
   'Music deck', 'Computer controls', 'Hacker News', 'Smart Stack', 'Workflow GitHub',
   'Radio internet', 'Mixer OBS', 'Screen Off', 'Run tests', 'Web dev server', 'API dev server',
   'Mute in meeting', 'Raise hand',
-  // the demo's Home Server pages, titled like the templates they come from
+  // the demo's Home Server and Home Assistant pages, titled like the templates they come from
   'Server resources', 'App health',
+  'Home music', 'Home alerts',
   // placeholder paths shown as example values inside inputs
   'C:\\Users\\you\\Pictures\\Frame', 'C:\\ffmpeg\\bin\\ffmpeg.exe',
 ];

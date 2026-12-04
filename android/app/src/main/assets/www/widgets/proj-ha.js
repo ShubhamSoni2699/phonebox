@@ -1,10 +1,13 @@
-import { curPage, h, idle, nightOn, pages, tp, tpv } from '../main.js';
+import { API, PANEL_HEADERS, curPage, h, haptic, icon, idle, nightOn, pages, t, toast, tp, tpv } from '../main.js';
 import { W } from '../registry.js';
 import { every } from './helpers.js';
 import { haState, haWidgetItems, readHaStates } from './pc.js';
-import { ago, chip, dot, empty, lineList, projectCard, projectWidget, row, spark } from './projects-kit.js';
+import { ago, chip, dot, empty, lineList, meter, projectCard, projectWidget, row, spark } from './projects-kit.js';
 
-function stateWidget(title, glyph, render, history = false) {
+// A card of Home Assistant states, read every `period` ms while its page is on screen. `render` gets the entities, the
+// climate history (with `history`) and { items, meta, reload }: the widget's picks with their switching flags, a setter
+// for the card's meta line (ignored while the card shows an older reading) and a way to read again after a tap.
+function stateWidget(title, glyph, render, { history = false, period = 60_000 } = {}) {
   return {
     needs: history ? ['tick', 'proj:ha'] : ['tick'],
     create(box, ctx) {
@@ -30,9 +33,10 @@ function stateWidget(title, glyph, render, history = false) {
           ? { ...climate, data: snapshot.data, at: climate.at ?? snapshot.at } : snapshot;
         if (!card.state(state)) return;
         const entities = snapshot.data.map((e) => names.has(e.id) ? { ...e, name: names.get(e.id) } : e);
-        card.body.append(render(entities, climate?.data?.climate || []) || empty());
+        const meta = (text) => { if (state.state === 'ok') card.meta(text); };
+        card.body.append(render(entities, climate?.data?.climate || [], { items, meta, reload }) || empty());
       };
-      const refresh = every(60_000, async () => {
+      const load = async () => {
         let ok = false;
         try {
           const result = await readHaStates(ids);
@@ -46,7 +50,10 @@ function stateWidget(title, glyph, render, history = false) {
         } catch (_) { snapshot = { ...snapshot, state: 'unreachable', note: 'PhoneBox is not answering' }; }
         updateCard();
         return ok;
-      }, 10_000);
+      };
+      const refresh = every(period, load, 10_000);
+      let reloadTimer;
+      function reload(delay) { clearTimeout(reloadTimer); reloadTimer = setTimeout(load, delay); }
       updateCard();
       return { update() {
         if (ids.length && !idle() && !nightOn && pages[curPage]?.id === ctx.page.id) refresh();
@@ -65,12 +72,81 @@ W['ha-climate'] = stateWidget('Climate', 'thermometer', (entities, history) => l
   const values = history.find((s) => s.entity === e.id)?.hourly || [];
   return h('div', 'gl-r', h('div', 'gl-h', h('span', 'n', e.name), h('b', '', haState(e))),
     spark(values, 'Readings over 24 hours'));
-})), true);
+})), { history: true });
 
 W['ha-media'] = stateWidget('Media', 'music', (entities) => lineList(entities.map((e) => h('div', 'st-r2',
   h('span', 'a', e.name), h('span', 's', haState(e)),
   h('span', 'c', [e.media?.title, e.media?.artist, Number.isFinite(e.media?.volume)
     ? tpv('Volume {n}%', { n: Math.round(100 * e.media.volume) }) : null].filter(Boolean).join(' · '))))));
+
+// A media player's state in words.
+function playerState(e) {
+  switch (e.state) {
+    case 'playing': return tp('Playing');
+    case 'paused': return tp('Paused');
+    case 'idle': return tp('Idle');
+    case 'standby': return tp('Standby');
+    case 'buffering': return tp('Buffering');
+    case 'on': return tp('On');
+    case 'off': return tp('Off');
+    default: return haState(e);
+  }
+}
+
+// The phone names the speaker only; the agent checks that a speaker card lists it with switching allowed.
+async function playPause(id, key, reload) {
+  if (key.disabled) return;
+  key.disabled = true;
+  haptic();
+  try {
+    const r = await fetch(`${API}/ha/toggle/${encodeURIComponent(id)}`, { method: 'POST', cache: 'no-store', headers: PANEL_HEADERS });
+    if (!r.ok) toast((await r.json().catch(() => ({}))).error || tp('Could not switch it'), 'err');
+  } catch (_) { toast(t('panel.pcNoAnswer'), 'err'); }
+  reload(1000);
+}
+
+W['ha-player'] = stateWidget('Speaker', 'volume-2', (entities, _, { items, reload }) => {
+  const control = new Map(items.map((i) => [i.id, i.control]));
+  const players = entities.map((e) => {
+    const playing = e.state === 'playing';
+    const media = e.media || {};
+    const volume = Number.isFinite(media.volume) ? Math.round(100 * media.volume) : null;
+    let key = null;
+    if (control.get(e.id) && e.id.startsWith('media_player.') && e.state !== 'unavailable' && e.state !== 'unknown') {
+      const label = playing ? tp('Pause') : tp('Play');
+      key = h('button', 'hp-key', icon(playing ? 'pause' : 'play'));
+      key.type = 'button';
+      key.title = label;
+      key.setAttribute('aria-label', label);
+      key.addEventListener('click', () => playPause(e.id, key, reload));
+    }
+    let level = null;
+    if (volume != null) {
+      level = h('div', 'hp-vol', icon('volume-2'), meter(volume, { warn: 101, crit: 101 }), h('span', 'hp-n', volume + '%'));
+      level.title = tpv('Volume {n}%', { n: volume });
+    }
+    return h('div', 'hp' + (playing ? ' on' : ''),
+      h('div', 'hp-top', h('span', 'n', e.name), h('span', 'st-pill', dot(playing ? 'var(--pa)' : 'var(--dim)'), playerState(e))),
+      media.title ? h('div', 'hp-title', media.title) : null,
+      media.artist ? h('div', 'hp-artist', media.artist) : null,
+      key || level ? h('div', 'hp-foot', key, level) : null);
+  });
+  return players.length ? h('div', 'hp-list', ...players) : null;
+}, { period: 10_000 });
+
+// Automations newest first, by when each last ran; a dot in the card's accent for the ones that ran in the last day.
+W['ha-alerts'] = stateWidget('Alerts', 'bell', (entities, _, { meta }) => {
+  const now = Date.now();
+  const ran = (e) => (Number.isFinite(e.fired) ? e.fired : -1);
+  const lately = (e) => ran(e) >= 0 && now - e.fired < 86_400_000;
+  const sorted = entities.slice().sort((a, b) => ran(b) - ran(a));
+  const recent = sorted.filter(lately).length;
+  if (recent) meta(tpv('{n} in the last day', { n: recent }));
+  return lineList(sorted.map((e) => h('div', 'st-r' + (lately(e) ? ' recent' : ''),
+    dot(lately(e) ? 'var(--pa)' : 'var(--dim)'), h('span', 'n', e.name),
+    e.state === 'off' ? chip(tp('Off')) : null,
+    h('span', 's', ran(e) >= 0 ? ago(e.fired) : tp('Never')))));
+});
 
 W['ha-attention'] = projectWidget('ha', 'ha', 'Needs attention', 'warn', (v) => {
   const a = v.attention;

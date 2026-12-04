@@ -580,3 +580,46 @@ body[data-proj="homeserver"] #dots .dot.on i { background: var(--a-homeserver); 
 .w-hs-status .project-body, .w-hs-services .project-body, .w-hs-containers .project-body, .w-hs-backups .project-body {
   -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 16px), transparent);
   mask-image: linear-gradient(180deg, #000 calc(100% - 16px), transparent); }
+/* ---------------------------------------------------------------- Home Assistant speaker and alerts (widgets/proj-ha.js)
+   Speaker: the speaker's name and what it is doing, the title on at most two lines and the artist, then the play key
+   (only when the card allows switching) and the volume. Several speakers share the card. Alerts: newest first, an
+   accent dot for the ones that ran in the last day. */
+.st-card .hp-list { flex: 1; display: flex; flex-direction: column; min-height: 0; margin-top: 6px; overflow: hidden; }
+.st-card .hp { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; padding: 6px 0; border-top: 1px solid var(--line); }
+.st-card .hp:first-child { border-top: 0; padding-top: 0; }
+.st-card .hp-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.st-card .hp-top .n { flex: 1; min-width: 0; font-size: 12px; font-weight: 600; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-card .hp-title { margin-top: 6px; font-size: 18px; font-weight: 500; line-height: 1.2; letter-spacing: -.01em;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+@supports (container-type: size) { .st-card .hp-title { font-size: clamp(16px, 11cqh, 24px); } }
+.st-card .hp-artist { margin-top: 2px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-card .hp-foot { display: flex; align-items: center; gap: 12px; margin-top: auto; padding-top: 8px; }
+.st-card .hp-key { flex: none; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 1px solid var(--line);
+  border-radius: 50%; background: var(--s3); color: var(--ink); }
+.st-card .hp.on .hp-key { border-color: transparent; background: var(--acc); color: var(--bg); }
+.st-card .hp-key svg { width: 15px; height: 15px; }
+.st-card .hp-key:disabled { opacity: .5; }
+.st-card .hp-vol { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--muted); }
+.st-card .hp-vol svg { flex: none; width: 14px; height: 14px; }
+.st-card .hp-vol .st-meter { flex: 1; min-width: 32px; }
+.st-card .hp-n { flex: none; font-size: 11px; font-weight: 600; color: var(--ink2); }
+.st-card .st-r.recent .n { color: var(--ink); font-weight: 600; }
+.w-ha-alerts .project-body {
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 16px), transparent);
+  mask-image: linear-gradient(180deg, #000 calc(100% - 16px), transparent); }
+/* The Home Assistant switch grid (widgets/pc.js) in Studio. A tile short of the 70 px the stacked tile needs puts the
+   icon beside the name and the state, like Home Assistant's own tile, so a two-row card or a narrow phone still shows
+   every tile whole; a taller tile stacks them and gives the name the whole width (container queries; older WebViews
+   keep the side-by-side tile). */
+body[data-theme="studio"] .ha-grid { grid-auto-rows: minmax(50px, 1fr); }
+body[data-theme="studio"] .ha-tile { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; column-gap: 8px;
+  row-gap: 1px; padding: 6px 8px; }
+body[data-theme="studio"] .ha-ico { grid-row: 1 / 3; align-self: center; }
+body[data-theme="studio"] .ha-name, body[data-theme="studio"] .ha-state { grid-column: 2; }
+@supports (container-type: size) {
+  body[data-theme="studio"] .ha-tile { container-type: size; }
+  @container (min-height: 60px) { /* the content box: the stacked icon, name and state take about 59 px */
+    body[data-theme="studio"] .ha-ico, body[data-theme="studio"] .ha-name, body[data-theme="studio"] .ha-state { grid-column: 1 / -1; grid-row: auto; }
+    body[data-theme="studio"] .ha-ico { align-self: end; margin-bottom: 2px; }
+  }
+}
