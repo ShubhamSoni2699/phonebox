@@ -10,7 +10,7 @@ namespace PhoneBox.Agent;
 /// </summary>
 internal static class HaVolumeApi
 {
-    private static readonly HomeAssistant.VolumeRefusal NotANumber =
+    private static readonly HomeAssistant.SpeakerRefusal NotANumber =
         new(StatusCodes.Status400BadRequest, "the volume must be a number from 0 to 1");
 
     public static void Map(IEndpointRouteBuilder app, ValueRateGate rate) =>

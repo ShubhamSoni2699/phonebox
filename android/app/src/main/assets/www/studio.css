@@ -656,6 +656,15 @@ body[data-theme="studio"] .project-body, body[data-theme="studio"] .s-list {
 .st-card .hp.on .hp-key { border-color: transparent; background: var(--acc); color: var(--bg); }
 .st-card .hp-key svg { width: 15px; height: 15px; }
 .st-card .hp-key:disabled { opacity: .5; }
+/* The track keys either side of the play key (only for a speaker that takes them): quieter than the play key, and held
+   close to it as one group. */
+.st-card .hp-keys { flex: none; display: flex; align-items: center; gap: 2px; }
+.st-card .hp-skip { flex: none; display: grid; place-items: center; width: 30px; height: 34px; padding: 0; border: 0;
+  border-radius: 8px; background: none; color: var(--ink2); }
+.st-card .hp-skip svg { width: 16px; height: 16px; }
+.st-card .hp-skip:active { background: var(--s3); }
+.st-card .hp-skip:disabled { opacity: .5; }
+.st-card .hp-key:focus-visible, .st-card .hp-skip:focus-visible { outline: 2px solid var(--acc); outline-offset: -2px; }
 .st-card .hp-vol { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--muted); }
 .st-card .hp-vol svg { flex: none; width: 14px; height: 14px; }
 .st-card .hp-vol .st-meter { flex: 1; min-width: 32px; }

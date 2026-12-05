@@ -6,7 +6,7 @@ namespace PhoneBox.Agent;
 
 internal static class PanelHome
 {
-    private static readonly HttpClient Intercom = new(new HttpClientHandler { AllowAutoRedirect = false })
+    private static readonly HttpClient Intercom = new(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
         { Timeout = TimeSpan.FromSeconds(18) };
     private static readonly Dictionary<Guid, long> Sent = [];
     private static readonly string Home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
@@ -16,6 +16,15 @@ internal static class PanelHome
         app.MapGet("/api/panel-home/time", () => Results.Json(new { unixMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }));
         app.MapGet("/api/panel-home/services", (HttpRequest req, ConfigStore cfg) =>
             GroupWidget(req, cfg.Get()) is null ? Results.StatusCode(403) : Results.Json(Services(cfg.Get())));
+        // Browser previews cannot read status codes from cross-origin services. Android probes directly from the phone.
+        app.MapGet("/api/panel-home/service-status", async (HttpRequest req, ConfigStore cfg, CancellationToken ct) =>
+        {
+            var config = cfg.Get();
+            if (GroupWidget(req, config) is null) return Results.StatusCode(403);
+            var checks = Services(config).Select(async pair =>
+                KeyValuePair.Create(pair.Key, await Probe(pair.Value, ct)));
+            return Results.Json((await Task.WhenAll(checks)).ToDictionary());
+        });
         app.MapGet("/api/panel-home/voice", (HttpRequest req, ConfigStore cfg) =>
         {
             var widget = GroupWidget(req, cfg.Get());
@@ -51,6 +60,24 @@ internal static class PanelHome
         Add("cadence", cfg.Projects.Cadence.Url);
         Add("plan", cfg.Projects.ItsAPlan.Url);
         return urls;
+    }
+
+    private static async Task<int> Probe(string url, CancellationToken ct)
+    {
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        deadline.CancelAfter(TimeSpan.FromSeconds(4));
+        try
+        {
+            async Task<int> Status(HttpMethod method)
+            {
+                using var request = new HttpRequestMessage(method, url);
+                using var reply = await Intercom.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
+                return (int)reply.StatusCode;
+            }
+            var status = await Status(HttpMethod.Head);
+            return status is 405 or 501 ? await Status(HttpMethod.Get) : status;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException) { return 0; }
     }
 
     // The native transport can retry over Wi-Fi after an ambiguous USB failure.

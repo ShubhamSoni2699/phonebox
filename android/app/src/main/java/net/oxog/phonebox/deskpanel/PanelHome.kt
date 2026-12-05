@@ -2,11 +2,17 @@ package net.oxog.phonebox.deskpanel
 
 import android.Manifest
 import android.app.Activity
-import android.app.AlertDialog
+import android.app.Dialog
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.net.Uri
+import android.os.Build
 import android.util.Base64
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowManager
 import android.webkit.*
 import androidx.webkit.WebViewAssetLoader
 import org.json.JSONObject
@@ -19,7 +25,7 @@ import javax.net.ssl.HttpsURLConnection
 /** The recorder has its own secure origin and can load only its bundled files. The dashboard keeps its legacy origin. */
 internal class PanelHome(private val activity: Activity, private val link: AgentLink, private val notify: (String) -> Unit) {
     private val workers = Executors.newFixedThreadPool(6)
-    private var dialog: AlertDialog? = null
+    private var dialog: Dialog? = null
     private var pendingPermission = false
     @Volatile private var closed = false
 
@@ -28,7 +34,7 @@ internal class PanelHome(private val activity: Activity, private val link: Agent
 
     fun recorder() {
         if (closed || dialog != null || pendingPermission) return
-        if (android.os.Build.VERSION.SDK_INT >= 23 && activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+        if (Build.VERSION.SDK_INT >= 23 && activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             pendingPermission = true
             activity.requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 67)
         } else showRecorder()
@@ -44,8 +50,10 @@ internal class PanelHome(private val activity: Activity, private val link: Agent
         val view = WebView(activity)
         val loader = WebViewAssetLoader.Builder().addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(activity)).build()
         val origin = "https://appassets.androidplatform.net"
-        val files = setOf("recorder.html", "recorder.js", "recorder.css")
+        val files = setOf("recorder.html", "recorder.js", "recorder.css", "fonts/InstrumentSans.woff2")
         view.settings.apply { javaScriptEnabled = true; allowFileAccess = false; allowContentAccess = false }
+        // The page draws its own scrim and sheet over the panel.
+        view.setBackgroundColor(Color.TRANSPARENT)
         view.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest) = true
             override fun shouldInterceptRequest(v: WebView, request: WebResourceRequest): WebResourceResponse? {
@@ -70,16 +78,34 @@ internal class PanelHome(private val activity: Activity, private val link: Agent
                     if (alive) view.evaluateJavascript("window.uploadReceipt($json)", null)
                 }
             }
+            @JavascriptInterface fun close() { activity.runOnUiThread { if (alive) dialog?.dismiss() } }
         }, "Recorder")
-        dialog = AlertDialog.Builder(activity).setView(view).setNegativeButton("Close", null).create().apply {
+        // A clear window over the whole panel, with the panel's hidden system bars. It is not focusable while it shows,
+        // so Android does not show the bars again; then it takes focus for the Back key.
+        dialog = Dialog(activity, android.R.style.Theme_Translucent_NoTitleBar_Fullscreen).apply {
+            setContentView(view, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            setCancelable(true)
+            window?.let { w ->
+                w.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+                w.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+                w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                w.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
+                if (Build.VERSION.SDK_INT >= 28)
+                    w.attributes = w.attributes.apply { layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES }
+                @Suppress("DEPRECATION")
+                w.decorView.systemUiVisibility = activity.window.decorView.systemUiVisibility or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+                    View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                    View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_FULLSCREEN
+            }
             setOnDismissListener {
                 alive = false
                 dialog = null
                 view.removeJavascriptInterface("Recorder")
-                (view.parent as? android.view.ViewGroup)?.removeView(view)
+                (view.parent as? ViewGroup)?.removeView(view)
                 view.destroy()
             }
             show()
+            window?.clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
         }
         view.loadUrl("$origin/assets/www/recorder.html")
     }

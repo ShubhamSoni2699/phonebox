@@ -1,6 +1,7 @@
 // PhoneBox interface translations for the project pages. See docs/DEVELOPMENT.md for the locale checks.
-// Merged deeply into the other packs (check-release.py parses the JSON literal below). Product names (Track-IT,
-// Cadence, It's a Plan, Export Invoice, AI dev platform, Home Assistant, Home Server) stay as they are in every language.
+// Merged deeply into the other packs (check-release.py parses the JSON literal below). It also holds the grouped Home's
+// settings labels, its Record voice key and the Speaker card's track message. Product names (Track-IT, Cadence, It's a
+// Plan, Export Invoice, AI dev platform, Home Assistant, Home Server) stay as they are in every language.
 function pbProjectsMerge(prev, extra) {
   const next = { ...prev };
   for (const [lang, pack] of Object.entries(extra)) {
@@ -149,7 +150,12 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "Anons tuşları, ev hoparlörü ve son anonslar; Home Assistant'tan.",
       "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "Her Home Assistant uyarısının en son ne zaman tetiklendiği, ev sunucusunun durumu ve ilgi gerektiren cihazlar.",
       "Speaker · Home Assistant": "Hoparlör · Home Assistant",
-      "Alerts · Home Assistant": "Uyarılar · Home Assistant"
+      "Alerts · Home Assistant": "Uyarılar · Home Assistant",
+      "Show clock source": "Saat kaynağını göster",
+      "Add Record voice for the home intercom": "Ev interkomu için Ses kaydet ekle",
+      "Group related Home shortcuts": "İlgili Ana sayfa kısayollarını grupla",
+      "Allow reviewed laptop voice commands": "Onaylı dizüstü bilgisayar sesli komutlarına izin ver",
+      "Additional voice workspace (absolute folder)": "Ek ses çalışma alanı (mutlak klasör)"
     },
     "panel": {
       "Overdue": "Gecikmiş",
@@ -241,7 +247,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Never": "Hiç",
       "{n} in the last day": "Son 24 saatte {n}",
       "{name} volume": "{name} ses düzeyi",
-      "Could not change the volume": "Ses düzeyi değiştirilemedi"
+      "Could not change the volume": "Ses düzeyi değiştirilemedi",
+      "Could not change the track": "Parça değiştirilemedi",
+      "Record voice": "Ses kaydet"
     }
   },
   "de": {
@@ -378,7 +386,12 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "Durchsagetasten, der Lautsprecher zu Hause und die letzten Durchsagen aus Home Assistant.",
       "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "Wann jede Home-Assistant-Warnung zuletzt ausgelöst wurde, der Zustand des Heimservers und Geräte, die Aufmerksamkeit brauchen.",
       "Speaker · Home Assistant": "Lautsprecher · Home Assistant",
-      "Alerts · Home Assistant": "Warnungen · Home Assistant"
+      "Alerts · Home Assistant": "Warnungen · Home Assistant",
+      "Show clock source": "Zeitquelle der Uhr anzeigen",
+      "Add Record voice for the home intercom": "Sprachaufnahme für die Haus-Gegensprechanlage hinzufügen",
+      "Group related Home shortcuts": "Zusammengehörige Startseiten-Verknüpfungen gruppieren",
+      "Allow reviewed laptop voice commands": "Geprüfte Sprachbefehle für den Laptop erlauben",
+      "Additional voice workspace (absolute folder)": "Zusätzlicher Sprach-Arbeitsbereich (absoluter Ordner)"
     },
     "panel": {
       "Overdue": "Überfällig",
@@ -470,7 +483,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Never": "Nie",
       "{n} in the last day": "{n} in den letzten 24 h",
       "{name} volume": "Lautstärke: {name}",
-      "Could not change the volume": "Die Lautstärke konnte nicht geändert werden"
+      "Could not change the volume": "Die Lautstärke konnte nicht geändert werden",
+      "Could not change the track": "Der Titel konnte nicht gewechselt werden",
+      "Record voice": "Sprache aufnehmen"
     }
   },
   "fr": {
@@ -607,7 +622,12 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "Touches d'annonce, l'enceinte de la maison et les dernières annonces, depuis Home Assistant.",
       "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "Quand chaque alerte Home Assistant s'est déclenchée pour la dernière fois, l'état du serveur domestique et les appareils à surveiller.",
       "Speaker · Home Assistant": "Enceinte · Home Assistant",
-      "Alerts · Home Assistant": "Alertes · Home Assistant"
+      "Alerts · Home Assistant": "Alertes · Home Assistant",
+      "Show clock source": "Afficher la source de l'heure",
+      "Add Record voice for the home intercom": "Ajouter l'enregistrement vocal pour l'interphone de la maison",
+      "Group related Home shortcuts": "Regrouper les raccourcis liés de l'accueil",
+      "Allow reviewed laptop voice commands": "Autoriser les commandes vocales vérifiées sur l'ordinateur portable",
+      "Additional voice workspace (absolute folder)": "Espace de travail vocal supplémentaire (dossier absolu)"
     },
     "panel": {
       "Overdue": "En retard",
@@ -699,7 +719,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Never": "Jamais",
       "{n} in the last day": "{n} ces dernières 24 h",
       "{name} volume": "Volume de {name}",
-      "Could not change the volume": "Impossible de modifier le volume"
+      "Could not change the volume": "Impossible de modifier le volume",
+      "Could not change the track": "Impossible de changer de piste",
+      "Record voice": "Enregistrer la voix"
     }
   },
   "es": {
@@ -836,7 +858,12 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "Teclas de aviso, el altavoz de casa y los últimos avisos, desde Home Assistant.",
       "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "Cuándo se activó por última vez cada alerta de Home Assistant, el estado del servidor doméstico y los dispositivos que requieren atención.",
       "Speaker · Home Assistant": "Altavoz · Home Assistant",
-      "Alerts · Home Assistant": "Alertas · Home Assistant"
+      "Alerts · Home Assistant": "Alertas · Home Assistant",
+      "Show clock source": "Mostrar la fuente de la hora",
+      "Add Record voice for the home intercom": "Añadir grabación de voz para el intercomunicador de casa",
+      "Group related Home shortcuts": "Agrupar los accesos directos relacionados de Inicio",
+      "Allow reviewed laptop voice commands": "Permitir comandos de voz revisados en el portátil",
+      "Additional voice workspace (absolute folder)": "Espacio de trabajo de voz adicional (carpeta absoluta)"
     },
     "panel": {
       "Overdue": "Vencido",
@@ -928,7 +955,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Never": "Nunca",
       "{n} in the last day": "{n} en las últimas 24 h",
       "{name} volume": "Volumen de {name}",
-      "Could not change the volume": "No se pudo cambiar el volumen"
+      "Could not change the volume": "No se pudo cambiar el volumen",
+      "Could not change the track": "No se pudo cambiar la pista",
+      "Record voice": "Grabar voz"
     }
   },
   "it": {
@@ -1065,7 +1094,12 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "Tasti per gli annunci, l'altoparlante di casa e gli ultimi annunci, da Home Assistant.",
       "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "Quando è scattato l'ultima volta ogni avviso di Home Assistant, lo stato del server domestico e i dispositivi da controllare.",
       "Speaker · Home Assistant": "Altoparlante · Home Assistant",
-      "Alerts · Home Assistant": "Avvisi · Home Assistant"
+      "Alerts · Home Assistant": "Avvisi · Home Assistant",
+      "Show clock source": "Mostra la fonte dell'ora",
+      "Add Record voice for the home intercom": "Aggiungi la registrazione vocale per il citofono di casa",
+      "Group related Home shortcuts": "Raggruppa le scorciatoie correlate della Home",
+      "Allow reviewed laptop voice commands": "Consenti comandi vocali verificati sul portatile",
+      "Additional voice workspace (absolute folder)": "Area di lavoro vocale aggiuntiva (cartella assoluta)"
     },
     "panel": {
       "Overdue": "In ritardo",
@@ -1157,7 +1191,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Never": "Mai",
       "{n} in the last day": "{n} nelle ultime 24 ore",
       "{name} volume": "Volume di {name}",
-      "Could not change the volume": "Impossibile cambiare il volume"
+      "Could not change the volume": "Impossibile cambiare il volume",
+      "Could not change the track": "Impossibile cambiare brano",
+      "Record voice": "Registra voce"
     }
   },
   "pt": {
@@ -1294,7 +1330,12 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "Teclas de aviso, a coluna de casa e os últimos avisos, a partir do Home Assistant.",
       "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "Quando cada alerta do Home Assistant disparou pela última vez, o estado do servidor doméstico e os dispositivos que precisam de atenção.",
       "Speaker · Home Assistant": "Coluna · Home Assistant",
-      "Alerts · Home Assistant": "Alertas · Home Assistant"
+      "Alerts · Home Assistant": "Alertas · Home Assistant",
+      "Show clock source": "Mostrar a origem da hora",
+      "Add Record voice for the home intercom": "Adicionar gravação de voz para o intercomunicador de casa",
+      "Group related Home shortcuts": "Agrupar atalhos relacionados do Início",
+      "Allow reviewed laptop voice commands": "Permitir comandos de voz revistos no portátil",
+      "Additional voice workspace (absolute folder)": "Espaço de trabalho de voz adicional (pasta absoluta)"
     },
     "panel": {
       "Overdue": "Em atraso",
@@ -1386,7 +1427,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Never": "Nunca",
       "{n} in the last day": "{n} nas últimas 24 h",
       "{name} volume": "Volume de {name}",
-      "Could not change the volume": "Não foi possível alterar o volume"
+      "Could not change the volume": "Não foi possível alterar o volume",
+      "Could not change the track": "Não foi possível mudar de faixa",
+      "Record voice": "Gravar voz"
     }
   },
   "pt-BR": {
@@ -1523,7 +1566,12 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "Teclas de aviso, o alto-falante de casa e os últimos avisos, do Home Assistant.",
       "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "Quando cada alerta do Home Assistant disparou pela última vez, o estado do servidor doméstico e os dispositivos que precisam de atenção.",
       "Speaker · Home Assistant": "Alto-falante · Home Assistant",
-      "Alerts · Home Assistant": "Alertas · Home Assistant"
+      "Alerts · Home Assistant": "Alertas · Home Assistant",
+      "Show clock source": "Mostrar a origem do horário",
+      "Add Record voice for the home intercom": "Adicionar gravação de voz para o interfone de casa",
+      "Group related Home shortcuts": "Agrupar atalhos relacionados da tela inicial",
+      "Allow reviewed laptop voice commands": "Permitir comandos de voz revisados no notebook",
+      "Additional voice workspace (absolute folder)": "Espaço de trabalho de voz adicional (pasta absoluta)"
     },
     "panel": {
       "Overdue": "Atrasado",
@@ -1614,7 +1662,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Never": "Nunca",
       "{n} in the last day": "{n} nas últimas 24 h",
       "{name} volume": "Volume de {name}",
-      "Could not change the volume": "Não foi possível alterar o volume"
+      "Could not change the volume": "Não foi possível alterar o volume",
+      "Could not change the track": "Não foi possível mudar de faixa",
+      "Record voice": "Gravar voz"
     }
   },
   "ro": {
@@ -1751,7 +1801,12 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "Taste pentru anunțuri, difuzorul de acasă și ultimele anunțuri, din Home Assistant.",
       "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "Când s-a declanșat ultima dată fiecare alertă Home Assistant, starea serverului de acasă și dispozitivele care necesită atenție.",
       "Speaker · Home Assistant": "Difuzor · Home Assistant",
-      "Alerts · Home Assistant": "Alerte · Home Assistant"
+      "Alerts · Home Assistant": "Alerte · Home Assistant",
+      "Show clock source": "Afișează sursa orei",
+      "Add Record voice for the home intercom": "Adaugă înregistrare vocală pentru interfonul casei",
+      "Group related Home shortcuts": "Grupează scurtăturile asociate de pe ecranul principal",
+      "Allow reviewed laptop voice commands": "Permite comenzi vocale verificate pentru laptop",
+      "Additional voice workspace (absolute folder)": "Spațiu de lucru vocal suplimentar (dosar absolut)"
     },
     "panel": {
       "Overdue": "Întârziat",
@@ -1843,7 +1898,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Never": "Niciodată",
       "{n} in the last day": "{n} în ultimele 24 de ore",
       "{name} volume": "Volum: {name}",
-      "Could not change the volume": "Volumul nu a putut fi modificat"
+      "Could not change the volume": "Volumul nu a putut fi modificat",
+      "Could not change the track": "Piesa nu a putut fi schimbată",
+      "Record voice": "Înregistrează vocea"
     }
   },
   "nl": {
@@ -1980,7 +2037,12 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "Omroepknoppen, de luidspreker thuis en de laatste omroepen, uit Home Assistant.",
       "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "Wanneer elke Home Assistant-waarschuwing voor het laatst afging, de staat van de thuisserver en apparaten die aandacht vragen.",
       "Speaker · Home Assistant": "Luidspreker · Home Assistant",
-      "Alerts · Home Assistant": "Waarschuwingen · Home Assistant"
+      "Alerts · Home Assistant": "Waarschuwingen · Home Assistant",
+      "Show clock source": "Tijdbron van de klok tonen",
+      "Add Record voice for the home intercom": "Spraakopname toevoegen voor de intercom thuis",
+      "Group related Home shortcuts": "Verwante snelkoppelingen op Start groeperen",
+      "Allow reviewed laptop voice commands": "Gecontroleerde spraakopdrachten voor de laptop toestaan",
+      "Additional voice workspace (absolute folder)": "Extra spraakwerkruimte (absolute map)"
     },
     "panel": {
       "Overdue": "Te laat",
@@ -2072,7 +2134,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Never": "Nooit",
       "{n} in the last day": "{n} in de laatste 24 uur",
       "{name} volume": "Volume van {name}",
-      "Could not change the volume": "Het volume kon niet worden gewijzigd"
+      "Could not change the volume": "Het volume kon niet worden gewijzigd",
+      "Could not change the track": "Het nummer kon niet worden gewijzigd",
+      "Record voice": "Spraak opnemen"
     }
   },
   "pl": {
@@ -2209,7 +2273,12 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "Przyciski komunikatów, głośnik w domu i ostatnie komunikaty z Home Assistant.",
       "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "Kiedy każdy alert Home Assistant ostatnio się uruchomił, stan serwera domowego i urządzenia wymagające uwagi.",
       "Speaker · Home Assistant": "Głośnik · Home Assistant",
-      "Alerts · Home Assistant": "Alerty · Home Assistant"
+      "Alerts · Home Assistant": "Alerty · Home Assistant",
+      "Show clock source": "Pokaż źródło czasu",
+      "Add Record voice for the home intercom": "Dodaj nagrywanie głosu dla domofonu domowego",
+      "Group related Home shortcuts": "Grupuj powiązane skróty na ekranie głównym",
+      "Allow reviewed laptop voice commands": "Zezwalaj na sprawdzone polecenia głosowe laptopa",
+      "Additional voice workspace (absolute folder)": "Dodatkowy obszar roboczy dla głosu (ścieżka bezwzględna)"
     },
     "panel": {
       "Overdue": "Po terminie",
@@ -2301,7 +2370,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Never": "Nigdy",
       "{n} in the last day": "{n} w ostatnich 24 h",
       "{name} volume": "Głośność: {name}",
-      "Could not change the volume": "Nie udało się zmienić głośności"
+      "Could not change the volume": "Nie udało się zmienić głośności",
+      "Could not change the track": "Nie udało się zmienić utworu",
+      "Record voice": "Nagraj głos"
     }
   },
   "ru": {
@@ -2438,7 +2509,12 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "Кнопки объявлений, домашняя колонка и последние объявления из Home Assistant.",
       "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "Когда каждое оповещение Home Assistant срабатывало в последний раз, состояние домашнего сервера и устройства, требующие внимания.",
       "Speaker · Home Assistant": "Колонка · Home Assistant",
-      "Alerts · Home Assistant": "Оповещения · Home Assistant"
+      "Alerts · Home Assistant": "Оповещения · Home Assistant",
+      "Show clock source": "Показывать источник времени",
+      "Add Record voice for the home intercom": "Добавить запись голоса для домашнего интеркома",
+      "Group related Home shortcuts": "Группировать связанные ярлыки на главной",
+      "Allow reviewed laptop voice commands": "Разрешить проверенные голосовые команды для ноутбука",
+      "Additional voice workspace (absolute folder)": "Дополнительная рабочая папка для голоса (абсолютный путь)"
     },
     "panel": {
       "Overdue": "Просрочено",
@@ -2529,7 +2605,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Never": "Никогда",
       "{n} in the last day": "{n} за последние 24 ч",
       "{name} volume": "Громкость: {name}",
-      "Could not change the volume": "Не удалось изменить громкость"
+      "Could not change the volume": "Не удалось изменить громкость",
+      "Could not change the track": "Не удалось сменить трек",
+      "Record voice": "Записать голос"
     }
   },
   "el": {
@@ -2666,7 +2744,12 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "Πλήκτρα ανακοινώσεων, το ηχείο του σπιτιού και οι τελευταίες ανακοινώσεις από το Home Assistant.",
       "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "Πότε ενεργοποιήθηκε τελευταία φορά κάθε ειδοποίηση του Home Assistant, η κατάσταση του οικιακού διακομιστή και οι συσκευές που χρειάζονται προσοχή.",
       "Speaker · Home Assistant": "Ηχείο · Home Assistant",
-      "Alerts · Home Assistant": "Ειδοποιήσεις · Home Assistant"
+      "Alerts · Home Assistant": "Ειδοποιήσεις · Home Assistant",
+      "Show clock source": "Εμφάνιση πηγής ώρας",
+      "Add Record voice for the home intercom": "Προσθήκη ηχογράφησης φωνής για την ενδοεπικοινωνία του σπιτιού",
+      "Group related Home shortcuts": "Ομαδοποίηση σχετικών συντομεύσεων της Αρχικής",
+      "Allow reviewed laptop voice commands": "Να επιτρέπονται ελεγμένες φωνητικές εντολές για τον φορητό",
+      "Additional voice workspace (absolute folder)": "Πρόσθετος χώρος εργασίας φωνής (απόλυτος φάκελος)"
     },
     "panel": {
       "Overdue": "Εκπρόθεσμο",
@@ -2758,7 +2841,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Never": "Ποτέ",
       "{n} in the last day": "{n} τις τελευταίες 24 ώρες",
       "{name} volume": "Ένταση: {name}",
-      "Could not change the volume": "Δεν ήταν δυνατή η αλλαγή της έντασης"
+      "Could not change the volume": "Δεν ήταν δυνατή η αλλαγή της έντασης",
+      "Could not change the track": "Δεν ήταν δυνατή η αλλαγή κομματιού",
+      "Record voice": "Ηχογράφηση φωνής"
     }
   },
   "vi": {
@@ -2895,7 +2980,12 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "Phím thông báo, loa trong nhà và các thông báo gần nhất từ Home Assistant.",
       "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "Lần cuối mỗi cảnh báo Home Assistant được kích hoạt, trạng thái của máy chủ tại nhà và các thiết bị cần chú ý.",
       "Speaker · Home Assistant": "Loa trong nhà · Home Assistant",
-      "Alerts · Home Assistant": "Cảnh báo · Home Assistant"
+      "Alerts · Home Assistant": "Cảnh báo · Home Assistant",
+      "Show clock source": "Hiển thị nguồn giờ",
+      "Add Record voice for the home intercom": "Thêm ghi âm giọng nói cho bộ liên lạc nội bộ trong nhà",
+      "Group related Home shortcuts": "Nhóm các lối tắt liên quan trên Trang chủ",
+      "Allow reviewed laptop voice commands": "Cho phép lệnh thoại đã xem lại cho máy tính xách tay",
+      "Additional voice workspace (absolute folder)": "Không gian làm việc giọng nói bổ sung (thư mục tuyệt đối)"
     },
     "panel": {
       "Overdue": "Quá hạn",
@@ -2987,7 +3077,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Never": "Chưa bao giờ",
       "{n} in the last day": "{n} trong 24 giờ qua",
       "{name} volume": "Âm lượng {name}",
-      "Could not change the volume": "Không thể thay đổi âm lượng"
+      "Could not change the volume": "Không thể thay đổi âm lượng",
+      "Could not change the track": "Không thể chuyển bài",
+      "Record voice": "Ghi âm giọng nói"
     }
   },
   "zh": {
@@ -3124,7 +3216,12 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "广播按键、家里的音箱和最近的广播，来自 Home Assistant。",
       "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "每个 Home Assistant 警报上次触发的时间、家庭服务器的状态以及需要关注的设备。",
       "Speaker · Home Assistant": "音箱 · Home Assistant",
-      "Alerts · Home Assistant": "警报 · Home Assistant"
+      "Alerts · Home Assistant": "警报 · Home Assistant",
+      "Show clock source": "显示时钟来源",
+      "Add Record voice for the home intercom": "为家庭对讲添加“录制语音”",
+      "Group related Home shortcuts": "将相关的主页快捷方式分组",
+      "Allow reviewed laptop voice commands": "允许经过确认的笔记本电脑语音命令",
+      "Additional voice workspace (absolute folder)": "额外的语音工作区（绝对路径文件夹）"
     },
     "panel": {
       "Overdue": "已逾期",
@@ -3216,7 +3313,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Never": "从未",
       "{n} in the last day": "过去 24 小时 {n} 次",
       "{name} volume": "{name}音量",
-      "Could not change the volume": "无法更改音量"
+      "Could not change the volume": "无法更改音量",
+      "Could not change the track": "无法切换曲目",
+      "Record voice": "录制语音"
     }
   },
   "ja": {
@@ -3353,7 +3452,12 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "アナウンスのキー、自宅のスピーカー、最近のアナウンスを Home Assistant から表示します。",
       "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "各 Home Assistant アラートが最後に作動した時刻、ホームサーバーの状態、確認が必要なデバイス。",
       "Speaker · Home Assistant": "スピーカー · Home Assistant",
-      "Alerts · Home Assistant": "アラート · Home Assistant"
+      "Alerts · Home Assistant": "アラート · Home Assistant",
+      "Show clock source": "時計の時刻ソースを表示",
+      "Add Record voice for the home intercom": "家庭用インターホンに「音声を録音」を追加",
+      "Group related Home shortcuts": "関連するホームのショートカットをグループ化",
+      "Allow reviewed laptop voice commands": "確認済みのノートPC音声コマンドを許可",
+      "Additional voice workspace (absolute folder)": "追加の音声ワークスペース（絶対パスのフォルダー）"
     },
     "panel": {
       "Overdue": "期限切れ",
@@ -3445,7 +3549,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Never": "なし",
       "{n} in the last day": "過去24時間で{n}件",
       "{name} volume": "{name}の音量",
-      "Could not change the volume": "音量を変更できませんでした"
+      "Could not change the volume": "音量を変更できませんでした",
+      "Could not change the track": "トラックを切り替えられませんでした",
+      "Record voice": "音声を録音"
     }
   },
   "ko": {
@@ -3582,7 +3688,12 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "안내 방송 키, 집 스피커, 최근 안내 방송을 Home Assistant에서 보여 줍니다.",
       "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "각 Home Assistant 알림이 마지막으로 실행된 시간, 홈 서버 상태, 확인이 필요한 기기.",
       "Speaker · Home Assistant": "스피커 · Home Assistant",
-      "Alerts · Home Assistant": "알림 · Home Assistant"
+      "Alerts · Home Assistant": "알림 · Home Assistant",
+      "Show clock source": "시계 시간 출처 표시",
+      "Add Record voice for the home intercom": "집 인터콤에 '음성 녹음' 추가",
+      "Group related Home shortcuts": "관련 홈 바로가기 묶기",
+      "Allow reviewed laptop voice commands": "검토된 노트북 음성 명령 허용",
+      "Additional voice workspace (absolute folder)": "추가 음성 작업 공간 (절대 경로 폴더)"
     },
     "panel": {
       "Overdue": "기한 지남",
@@ -3674,7 +3785,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Never": "없음",
       "{n} in the last day": "최근 24시간 {n}건",
       "{name} volume": "{name} 볼륨",
-      "Could not change the volume": "볼륨을 변경할 수 없습니다"
+      "Could not change the volume": "볼륨을 변경할 수 없습니다",
+      "Could not change the track": "트랙을 변경할 수 없습니다",
+      "Record voice": "음성 녹음"
     }
   },
   "id": {
@@ -3811,7 +3924,12 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "Tombol pengumuman, speaker rumah, dan pengumuman terbaru dari Home Assistant.",
       "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "Kapan setiap peringatan Home Assistant terakhir terpicu, status server rumah, dan perangkat yang perlu perhatian.",
       "Speaker · Home Assistant": "Speaker · Home Assistant",
-      "Alerts · Home Assistant": "Peringatan · Home Assistant"
+      "Alerts · Home Assistant": "Peringatan · Home Assistant",
+      "Show clock source": "Tampilkan sumber jam",
+      "Add Record voice for the home intercom": "Tambahkan Rekam suara untuk interkom rumah",
+      "Group related Home shortcuts": "Kelompokkan pintasan Beranda yang terkait",
+      "Allow reviewed laptop voice commands": "Izinkan perintah suara laptop yang ditinjau",
+      "Additional voice workspace (absolute folder)": "Ruang kerja suara tambahan (folder absolut)"
     },
     "panel": {
       "Overdue": "Terlambat",
@@ -3903,7 +4021,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Never": "Tidak pernah",
       "{n} in the last day": "{n} dalam 24 jam terakhir",
       "{name} volume": "Volume {name}",
-      "Could not change the volume": "Tidak dapat mengubah volume"
+      "Could not change the volume": "Tidak dapat mengubah volume",
+      "Could not change the track": "Tidak dapat mengganti lagu",
+      "Record voice": "Rekam suara"
     }
   },
   "th": {
@@ -4040,7 +4160,12 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "ปุ่มประกาศ ลำโพงในบ้าน และประกาศล่าสุดจาก Home Assistant",
       "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "เวลาที่การแจ้งเตือนแต่ละรายการของ Home Assistant ทำงานครั้งล่าสุด สถานะของโฮมเซิร์ฟเวอร์ และอุปกรณ์ที่ต้องดูแล",
       "Speaker · Home Assistant": "ลำโพง · Home Assistant",
-      "Alerts · Home Assistant": "การแจ้งเตือน · Home Assistant"
+      "Alerts · Home Assistant": "การแจ้งเตือน · Home Assistant",
+      "Show clock source": "แสดงแหล่งที่มาของเวลา",
+      "Add Record voice for the home intercom": "เพิ่มการอัดเสียงสำหรับอินเตอร์คอมในบ้าน",
+      "Group related Home shortcuts": "จัดกลุ่มทางลัดหน้าแรกที่เกี่ยวข้อง",
+      "Allow reviewed laptop voice commands": "อนุญาตคำสั่งเสียงที่ตรวจทานแล้วสำหรับแล็ปท็อป",
+      "Additional voice workspace (absolute folder)": "พื้นที่ทำงานเสียงเพิ่มเติม (โฟลเดอร์แบบเต็มพาธ)"
     },
     "panel": {
       "Overdue": "เลยกำหนด",
@@ -4132,7 +4257,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Never": "ไม่เคย",
       "{n} in the last day": "{n} รายการใน 24 ชั่วโมงที่ผ่านมา",
       "{name} volume": "ระดับเสียงของ {name}",
-      "Could not change the volume": "ไม่สามารถเปลี่ยนระดับเสียงได้"
+      "Could not change the volume": "ไม่สามารถเปลี่ยนระดับเสียงได้",
+      "Could not change the track": "ไม่สามารถเปลี่ยนเพลงได้",
+      "Record voice": "อัดเสียง"
     }
   },
   "uk": {
@@ -4269,7 +4396,12 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "Кнопки оголошень, домашня колонка й останні оголошення з Home Assistant.",
       "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "Коли кожне сповіщення Home Assistant спрацювало востаннє, стан домашнього сервера та пристрої, що потребують уваги.",
       "Speaker · Home Assistant": "Колонка · Home Assistant",
-      "Alerts · Home Assistant": "Сповіщення · Home Assistant"
+      "Alerts · Home Assistant": "Сповіщення · Home Assistant",
+      "Show clock source": "Показувати джерело часу",
+      "Add Record voice for the home intercom": "Додати запис голосу для домашнього інтеркому",
+      "Group related Home shortcuts": "Групувати пов’язані ярлики на головній",
+      "Allow reviewed laptop voice commands": "Дозволити перевірені голосові команди для ноутбука",
+      "Additional voice workspace (absolute folder)": "Додаткова робоча папка для голосу (абсолютний шлях)"
     },
     "panel": {
       "Overdue": "Прострочено",
@@ -4361,7 +4493,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Never": "Ніколи",
       "{n} in the last day": "{n} за останні 24 год",
       "{name} volume": "Гучність: {name}",
-      "Could not change the volume": "Не вдалося змінити гучність"
+      "Could not change the volume": "Не вдалося змінити гучність",
+      "Could not change the track": "Не вдалося змінити трек",
+      "Record voice": "Записати голос"
     }
   },
   "hi": {
@@ -4498,7 +4632,12 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "घोषणा की कुंजियाँ, घर का स्पीकर और हाल की घोषणाएँ, Home Assistant से।",
       "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "हर Home Assistant अलर्ट पिछली बार कब चला, होम सर्वर की स्थिति और ध्यान चाहने वाले डिवाइस।",
       "Speaker · Home Assistant": "स्पीकर · Home Assistant",
-      "Alerts · Home Assistant": "अलर्ट · Home Assistant"
+      "Alerts · Home Assistant": "अलर्ट · Home Assistant",
+      "Show clock source": "घड़ी का समय स्रोत दिखाएँ",
+      "Add Record voice for the home intercom": "घर के इंटरकॉम के लिए आवाज़ रिकॉर्ड करें जोड़ें",
+      "Group related Home shortcuts": "संबंधित होम शॉर्टकट को समूह में रखें",
+      "Allow reviewed laptop voice commands": "जाँचे गए लैपटॉप वॉइस कमांड की अनुमति दें",
+      "Additional voice workspace (absolute folder)": "अतिरिक्त वॉइस वर्कस्पेस (पूरा फ़ोल्डर पथ)"
     },
     "panel": {
       "Overdue": "समय निकल गया",
@@ -4590,7 +4729,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Never": "कभी नहीं",
       "{n} in the last day": "पिछले 24 घंटों में {n}",
       "{name} volume": "{name} की आवाज़",
-      "Could not change the volume": "आवाज़ नहीं बदली जा सकी"
+      "Could not change the volume": "आवाज़ नहीं बदली जा सकी",
+      "Could not change the track": "ट्रैक नहीं बदला जा सका",
+      "Record voice": "आवाज़ रिकॉर्ड करें"
     }
   },
   "cs": {
@@ -4727,7 +4868,12 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "Tlačítka hlášení, domácí reproduktor a poslední hlášení z Home Assistant.",
       "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "Kdy se každé upozornění Home Assistant naposledy spustilo, stav domácího serveru a zařízení, která vyžadují pozornost.",
       "Speaker · Home Assistant": "Reproduktor · Home Assistant",
-      "Alerts · Home Assistant": "Upozornění · Home Assistant"
+      "Alerts · Home Assistant": "Upozornění · Home Assistant",
+      "Show clock source": "Zobrazit zdroj času",
+      "Add Record voice for the home intercom": "Přidat nahrávání hlasu pro domácí interkom",
+      "Group related Home shortcuts": "Seskupit související zkratky na domovské stránce",
+      "Allow reviewed laptop voice commands": "Povolit zkontrolované hlasové příkazy pro notebook",
+      "Additional voice workspace (absolute folder)": "Další hlasový pracovní prostor (absolutní složka)"
     },
     "panel": {
       "Overdue": "Po termínu",
@@ -4819,7 +4965,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Never": "Nikdy",
       "{n} in the last day": "{n} za posledních 24 h",
       "{name} volume": "Hlasitost: {name}",
-      "Could not change the volume": "Hlasitost se nepodařilo změnit"
+      "Could not change the volume": "Hlasitost se nepodařilo změnit",
+      "Could not change the track": "Skladbu se nepodařilo změnit",
+      "Record voice": "Nahrát hlas"
     }
   },
   "ar": {
@@ -4956,7 +5104,12 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "مفاتيح الإعلانات، ومكبّر صوت المنزل، وأحدث الإعلانات من Home Assistant.",
       "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "متى انطلق كل تنبيه في Home Assistant آخر مرة، وحالة الخادم المنزلي، والأجهزة التي تحتاج إلى انتباه.",
       "Speaker · Home Assistant": "مكبّر الصوت · Home Assistant",
-      "Alerts · Home Assistant": "التنبيهات · Home Assistant"
+      "Alerts · Home Assistant": "التنبيهات · Home Assistant",
+      "Show clock source": "إظهار مصدر الوقت",
+      "Add Record voice for the home intercom": "إضافة تسجيل الصوت للاتصال الداخلي في المنزل",
+      "Group related Home shortcuts": "تجميع اختصارات الشاشة الرئيسية المترابطة",
+      "Allow reviewed laptop voice commands": "السماح بالأوامر الصوتية المراجَعة للحاسوب المحمول",
+      "Additional voice workspace (absolute folder)": "مساحة عمل صوتية إضافية (مجلد بمسار كامل)"
     },
     "panel": {
       "Overdue": "متأخر",
@@ -5048,7 +5201,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Never": "أبدًا",
       "{n} in the last day": "{n} خلال آخر 24 ساعة",
       "{name} volume": "مستوى صوت {name}",
-      "Could not change the volume": "تعذّر تغيير مستوى الصوت"
+      "Could not change the volume": "تعذّر تغيير مستوى الصوت",
+      "Could not change the track": "تعذّر تغيير المقطع",
+      "Record voice": "تسجيل الصوت"
     }
   },
   "zh-Hant": {
@@ -5185,7 +5340,12 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Announcement keys, the home speaker and the latest announcements from Home Assistant.": "廣播按鍵、家裡的喇叭和最近的廣播，來自 Home Assistant。",
       "When each Home Assistant alert last fired, the home server's state and devices that need attention.": "每個 Home Assistant 警報上次觸發的時間、家用伺服器的狀態，以及需要注意的裝置。",
       "Speaker · Home Assistant": "喇叭 · Home Assistant",
-      "Alerts · Home Assistant": "警報 · Home Assistant"
+      "Alerts · Home Assistant": "警報 · Home Assistant",
+      "Show clock source": "顯示時鐘來源",
+      "Add Record voice for the home intercom": "為家庭對講新增「錄製語音」",
+      "Group related Home shortcuts": "將相關的主頁捷徑分組",
+      "Allow reviewed laptop voice commands": "允許經確認的筆電語音指令",
+      "Additional voice workspace (absolute folder)": "額外的語音工作區（絕對路徑資料夾）"
     },
     "panel": {
       "Overdue": "已逾期",
@@ -5277,7 +5437,9 @@ window.PhoneBoxLocaleData = Object.assign(pbProjectsMerge(window.PhoneBoxLocaleD
       "Never": "從未",
       "{n} in the last day": "過去 24 小時 {n} 次",
       "{name} volume": "{name}音量",
-      "Could not change the volume": "無法變更音量"
+      "Could not change the volume": "無法變更音量",
+      "Could not change the track": "無法切換曲目",
+      "Record voice": "錄製語音"
     }
   }
 }));

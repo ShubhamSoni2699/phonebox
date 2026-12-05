@@ -67,3 +67,6 @@ dependencies {
     // android.jar's org.json is a stub on the JVM; the real one lets the unit tests build and read JSON
     testImplementation("org.json:json:20240303")
 }
+
+// ManifestTest reads the manifest file itself: a changed manifest must run the unit tests again
+tasks.withType<Test>().configureEach { inputs.file("src/main/AndroidManifest.xml") }
