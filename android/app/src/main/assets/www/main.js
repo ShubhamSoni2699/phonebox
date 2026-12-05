@@ -4,6 +4,7 @@
 import { designGrid, gridForViewport, hasUprightLayout, landscapePlace, placeWidget, portraitLayout, uprightPlace, UPRIGHT_COLS, UPRIGHT_ROWS, widgetsOnGrid } from './grid.js';
 import { W } from './registry.js';
 import './appearance.js';
+import { orderHomePages, homeNav, displayNow, homeConnectionReset, homePulse, closeHomeDialog } from './panel-home.js';
 import { cached } from './widgets/helpers.js';
 import './widgets/basic.js';
 import './widgets/stack.js';
@@ -66,7 +67,7 @@ export const $ = (id) => document.getElementById(id);
 // The native bridge (window.Android) is in every frame, sandboxed widgets included, so each call carries a key that only
 // the panel's own frames receive (MainActivity.bridgeKey). This wrapper adds it.
 const BRIDGE = ['battery', 'buzz', 'haptic', 'is24Hour', 'pcs', 'connectionSettings', 'selectPc', 'forgetPc', 'setBrightness', 'setHomeScreen', 'setOrientation',
-  'setPinned', 'setVolumeKeys', 'setStandby', 'setLanguage', 'transport', 'sensors', 'version', 'canListen', 'listen', 'stopListening', 'cancelListening', 'trackpad', 'canWake', 'wakePc', 'openBridge', 'phoneMedia', 'phoneMediaArt', 'phoneMediaControl', 'phoneAudio', 'phoneVolume', 'phoneMute', 'openGitHubPullRequest'];
+  'setPinned', 'setVolumeKeys', 'setStandby', 'setLanguage', 'transport', 'sensors', 'version', 'canListen', 'listen', 'stopListening', 'cancelListening', 'trackpad', 'canWake', 'wakePc', 'openBridge', 'phoneMedia', 'phoneMediaArt', 'phoneMediaControl', 'phoneAudio', 'phoneVolume', 'phoneMute', 'openGitHubPullRequest','recordIntercom','closeIntercom','submitHomeVoice','probeHome','openHomeService'];
 export const bridge = typeof Android === 'undefined' ? null : Object.fromEntries(BRIDGE.filter((m) => typeof Android[m] === 'function')
   .map((m) => [m, (...args) => Android[m](window.__phoneboxKey || '', ...args)]));
 // Live preview inside the agent's layout editor: the layout comes from the editor (unsaved), not from the agent.
@@ -1859,7 +1860,7 @@ function pageLayout(page, viewport, designed) {
 
 export function buildLayout() {
   const enabled = (cfg.pages || []).filter((p) => p.enabled !== false && Array.isArray(p.widgets));
-  const next = enabled.length ? enabled : FALLBACK_PAGES;
+  const next = enabled.length ? orderHomePages(enabled) : FALLBACK_PAGES;
   const viewport = gridForViewport(window.innerWidth, window.innerHeight, gridOptions());
   const portrait = viewport.portrait;
   const designed = designGrid(window.innerWidth, window.innerHeight, gridOptions());
@@ -2196,6 +2197,7 @@ export function reflowPage(pi) {
 }
 
 export function updateDots() {
+  homeNav();
   $('dots').querySelectorAll('i').forEach((d, i) => d.classList.toggle('on', i === curPage));
   $('dots').querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('on', i === curPage));
   document.body.dataset.proj = pager.children[curPage]?.querySelector('[data-proj]')?.dataset.proj || '';
@@ -2894,6 +2896,7 @@ document.addEventListener('keydown', (e) => {
 });
 window.onAndroidBack = () => {
   if (!$('approval').hidden) return; // answer it (or let it time out); Back must not dismiss a permission prompt
+  if (document.body.classList.contains('home-server-only') || closeHomeDialog()) return;
   const noteEdit = document.querySelector('.note-edit');
   if (noteEdit) { noteEdit.remove(); return; }
   if (closeSessionDetails()) return;
@@ -3187,6 +3190,7 @@ export function applyBurnIn() {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) undim(); }); // woken on plug-in, back from another app
 
 export function tick() {
+  homePulse();
   if (lastHour12 !== null && hour12() !== lastHour12) { buildLayout(); renderRulesBtn(); }
   const now = new Date();
   $('nClock').textContent = fmtNightClock(now);
@@ -3207,7 +3211,7 @@ export function tick() {
   if (!nightOn) { emit('tick'); updatePhotoBg(); }
   // AOD can stay up for hours: a timer or Pomodoro set before it must still go off (alarmWake lights the screen)
   else if (aodOn) emit('tick', true);
-  setTimeout(tick, 1000 - (Date.now() % 1000) + 5);
+  setTimeout(tick, 1000 - (displayNow() % 1000) + 5);
 }
 
 // ---------------------------------------------------------------- data from the agent
@@ -3413,6 +3417,7 @@ export function setOnline(on) {
   if (!on && changed) unreachableSince = unreachableSince || Date.now();
   if (on && changed) unreachableSince = 0;
   online = on;
+  if (changed) { homeConnectionReset(); homePulse(); }
   reconcileUnreachableNight();
   if (changed) emit('state');
 }
@@ -3502,6 +3507,7 @@ document.addEventListener('visibilitychange', () => {
 });
 // what the paused panel skipped is fetched at once, not at the next interval
 function wokeUp() {
+  homeConnectionReset(); homePulse();
   if (!online) return;
   loadConfig(); loadPush(); loadApprovals();
   watchMedia(true);

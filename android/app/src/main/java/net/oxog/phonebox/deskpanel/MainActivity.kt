@@ -81,6 +81,7 @@ class MainActivity : Activity(), SensorEventListener {
     private var destroyed = false
     private val dictation by lazy { Dictation(this) { script -> if (!destroyed) web.evaluateJavascript(script, null) } }
     private lateinit var link: AgentLink
+    private val panelHome by lazy { PanelHome(this, link) { script -> if (!destroyed) web.evaluateJavascript(script, null) } }
     private lateinit var stream: AgentStream
     @Volatile private var resumed = false
     @Volatile private var volumeKeysFlipPages = true
@@ -788,6 +789,7 @@ class MainActivity : Activity(), SensorEventListener {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 67) panelHome.permission(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
         if (requestCode == Dictation.PERMISSION_REQUEST)
             dictation.onPermission(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
     }
@@ -801,6 +803,7 @@ class MainActivity : Activity(), SensorEventListener {
         resumed = false
         link.searchesAutomatically = false
         PhoneMediaMonitor.onChange = null
+        if (hasWeb) panelHome.closeRecorder()
         dictation.cancel(0) // the microphone is never left open behind another app or a dark screen
         sensors?.unregisterListener(this)
         stream.stop()
@@ -825,6 +828,7 @@ class MainActivity : Activity(), SensorEventListener {
         dictation.cancel(0)
         sensors?.unregisterListener(this)
         stream.stop()
+        if (hasWeb) panelHome.destroy()
         link.trackpadSocket.close()
         link.close()
         if (hasWeb) {
@@ -937,6 +941,12 @@ class MainActivity : Activity(), SensorEventListener {
 
     inner class Bridge {
         private fun ok(key: String) = key == bridgeKey
+
+        @JavascriptInterface fun recordIntercom(key: String) { if (ok(key)) runOnUiThread { if (resumed) panelHome.recorder() } }
+        @JavascriptInterface fun closeIntercom(key: String) { if (ok(key)) runOnUiThread { panelHome.closeRecorder() } }
+        @JavascriptInterface fun submitHomeVoice(key: String, id: String, json: String) { if (ok(key) && resumed) panelHome.voice(id, json) }
+        @JavascriptInterface fun probeHome(key: String, generation: Int, services: String) { if (ok(key) && resumed) panelHome.probe(generation, services) }
+        @JavascriptInterface fun openHomeService(key: String, url: String) { if (ok(key)) runOnUiThread { if (resumed) panelHome.open(url) } }
 
         /** The phone's-music calls do nothing while its switch is off, keyed or not. */
         private fun phoneMediaOn() = BridgePrefs.phoneMediaEnabled(applicationContext)

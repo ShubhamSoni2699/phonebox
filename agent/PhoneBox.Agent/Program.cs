@@ -1353,6 +1353,8 @@ app.MapGet("/api/llamaswap", (LlamaSwapMonitor m) =>
     });
 });
 
+PanelHome.Map(app);
+
 app.MapGet("/api/work", (SessionMonitor s, GitHubMonitor gh, ConfigStore cfg) => Results.Json(WorkFeed.Build(s, gh, cfg.Get().WorkBuddy, WorkBuddyHook.InstalledCached())));
 
 app.MapGet("/api/proxy", (string? url, CancellationToken ct) => WidgetFeedProxy.FetchAsync(url, ct));

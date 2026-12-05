@@ -3,6 +3,7 @@ import { W } from '../registry.js';
 import { weekStartDay } from './time.js';
 import { invalidateDeckState } from './controls.js';
 import { parseWidgets } from './stack.js';
+import { groupedButtons, homeClock, displayNow, openVoice, openRecorder } from '../panel-home.js';
 import { every } from './helpers.js';
 
 function bindProcessLink(box, sortTarget) {
@@ -22,6 +23,7 @@ function bindProcessLink(box, sortTarget) {
 W.clock = {
   bare: true, needs: ['tick', 'state', 'weather', 'quotas', 'work'],
   create(box, { o }) {
+    if (o.timeSource === true) return homeClock(box);
     const status = o.status !== false ? h('div', 'status') : null;
     const hh = h('span', 'hh', '--'), colon = h('span', 'colon', ':'), mm = h('span', 'mm', '--'), ss = h('span', 'sec'), ap = h('span', 'ap');
     const date = o.date !== false ? h('div', 'date') : null;
@@ -34,7 +36,7 @@ W.clock = {
       needs: wx ? W.clock.needs : W.clock.needs.filter((k) => k !== 'weather'),
       update(kind) {
         if (kind === 'tick') {
-          const now = new Date();
+          const now = new Date(displayNow());
           const H = now.getHours(), h12 = hour12();
           hh.textContent = h12 ? String(H % 12 || 12) : pad(H);
           ap.textContent = h12 ? clockPeriod(now) : '';
@@ -887,6 +889,11 @@ W.sessions = {
             stale ? h('span', 'stale-badge', tp('stale')) : null);
           row.type = 'button';
           row.addEventListener('click', () => openDetails(s));
+          if (s.canVoice && cfg.pages?.some(p => p.enabled !== false && p.widgets?.some(w => w.type === 'pagebuttons' && w.options?.grouped && w.options?.voiceControl))) {
+            const mic = labelled(h('button','session-mic',icon('mic')), 'Voice command for ' + titleOf(s));
+            mic.onclick = () => openVoice(s);
+            return h('div','session-target',row,mic);
+          }
           return row;
         }) : [h('div', 'empty', t('w.noAiSessions'))];
         list.replaceChildren(...rows);
@@ -1147,9 +1154,16 @@ W.shortcuts = {
       return {};
     }
     const cols = Math.min(8, Math.max(1, o.columns || 4));
-    const grid = h('div', 'deck-grid', ...list.map(keyButton));
+    const keys = list.map(keyButton);
+    if (o.recordVoice === true) {
+      const record = h('button','key',h('span','k-icon',icon('mic')),h('span','k-label','Record voice'));
+      record.style.setProperty('--k','#0d9488');
+      record.onclick = () => openRecorder();
+      keys.push(record);
+    }
+    const grid = h('div', 'deck-grid', ...keys);
     grid.style.gridTemplateColumns = `repeat(${Math.min(cols, list.length)}, 1fr)`;
-    grid.style.gridTemplateRows = `repeat(${Math.ceil(list.length / cols)}, 1fr)`;
+    grid.style.gridTemplateRows = `repeat(${Math.ceil(keys.length / cols)}, 1fr)`;
     box.append(grid);
     return { update: () => applyToggles(box) };
   },
@@ -1686,7 +1700,8 @@ W.note = {
 // same way a rule or a webhook does.
 W.pagebuttons = {
   bare: true, needs: ['tick'],
-  create(box, { o }) {
+  create(box, { o, page }) {
+    if (o.grouped === true) return groupedButtons(box,page);
     const list = h('div', 'pgb');
     if (o.title) box.append(h('div', 'w-title', o.title));
     box.append(list);
