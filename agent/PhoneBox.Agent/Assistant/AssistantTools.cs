@@ -136,7 +136,9 @@ public sealed class AssistantTools
             }));
     }
 
-    public static string? Validate(AssistantTool tool, JsonElement input) => CheckValue(tool.Schema, input, "Input");
+    public static string? Validate(AssistantTool tool, JsonElement input) => Validate(tool.Schema, input);
+
+    internal static string? Validate(JsonElement schema, JsonElement input) => CheckValue(schema, input, "Input");
 
     private static string? CheckValue(JsonElement schema, JsonElement value, string field)
     {
