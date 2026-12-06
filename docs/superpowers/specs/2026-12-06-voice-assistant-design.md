@@ -162,8 +162,14 @@ Anti-goals (a failure even if everything else works):
 
 ### 2. Wake word (phone)
 
-- Engine: sherpa-onnx keyword spotting with the English model above, one thread, 16 kHz mono 16-bit audio from
-  `AudioRecord` (source `VOICE_RECOGNITION`), 100 ms chunks.
+- Engine (changed on 2026-12-06, after the handset tests; see "Wake engine for Dexter" under Spike results):
+  - `dexter` and `hey-dexter`: Vosk (`vosk-android` 0.3.75, model `vosk-model-small-en-us-0.15`, about 40 MB in the
+    APK) with a word grammar: the phrase, similar words ("doctor", "texture", "text her", "dexterous", "dextrose",
+    "extra") and `[unk]`. A detection needs the whole utterance, after its trailing pause, to be the phrase, with each
+    word's confidence at or above the threshold. The owner says the phrase, pauses, and waits for the beep. A phrase
+    that runs into the command in one breath ("Dexter, next track") is not a detection.
+  - `hey-jarvis`: sherpa-onnx keyword spotting with the English model above, one thread.
+  - Both read 16 kHz mono 16-bit audio from `AudioRecord` (source `VOICE_RECOGNITION`) in 100 ms chunks.
 - Phrase presets, with tokens made at build time: `dexter` ("Dexter", default; the owner's choice of 2026-12-06),
   `hey-dexter` ("Hey Dexter"), `hey-jarvis` ("Hey Jarvis").
 - One short word causes more false triggers than a longer phrase. If `dexter` fails the false-trigger target of the
@@ -171,8 +177,9 @@ Anti-goals (a failure even if everything else works):
   fallback has a ready model only for it; "Dexter" would need a trained openWakeWord model. If sherpa-onnx cannot run
   on the phone (the phone part of the spike is no-go), the openWakeWord fallback makes `hey-jarvis` the default until a
   "Dexter" model exists.
-- Sensitivity: `low` = threshold 0.35, boosting score 1.0; `normal` = 0.25, 1.5; `high` = 0.15, 2.0. The spike
-  (Phase 0) may change these values.
+- Sensitivity, Vosk (`dexter`, `hey-dexter`): word confidence `low` = 0.90, `normal` = 0.75, `high` = 0.55.
+  Sensitivity, sherpa-onnx (`hey-jarvis`): `low` = threshold 0.35, boosting score 1.0; `normal` = 0.25, 1.5; `high` =
+  0.15, 2.0. The spike (Phase 0) may change these values.
 - The listener runs only when all of these are true: the assistant and the wake word are on in the settings; privacy is
   off; the microphone permission is granted; the model is loaded; the laptop is online; the panel is resumed (screen
   on, panel in front); no dictation, Intercom recording or spoken reply is running; no turn holds the wake word.
@@ -183,7 +190,7 @@ Anti-goals (a failure even if everything else works):
 - If the microphone is busy (another app records), the listener retries every 30 s and the indicator says so.
 - Indicator on the Voice command button: armed (a green ring), off, privacy, offline, busy, microphone busy, no
   permission ("Tap the microphone to allow it"), not supported.
-- If sherpa-onnx cannot run on the phone's Android version, the Voice command button says "Wake word not supported on
+- If the wake engine cannot run on the phone's Android version, the Voice command button says "Wake word not supported on
   this phone". (Only the phone knows this; the laptop settings page does not show it.)
 - Today the app opens the microphone in two places only: `Dictation.kt` (the speech recognizer) and the Intercom
   recorder's WebView (`PanelHome.kt:66`). The main panel WebView has no `onPermissionRequest`, so it gets no microphone.
@@ -389,7 +396,8 @@ Each phase ends with working, tested software.
 
 ## Calls made in this design (the owner can change them)
 
-1. Wake-word engine: sherpa-onnx, after the Phase 0 spike; openWakeWord is the fallback.
+1. Wake-word engine: Vosk with a word grammar for "Dexter" and "Hey Dexter" (sherpa-onnx detected "Dexter" 1 time in
+   10 on the phone); sherpa-onnx for "Hey Jarvis"; openWakeWord is the fallback.
 2. Default phrase "Dexter" (the owner's choice); three presets only in this round.
 3. The privacy switch blocks **every** PhoneBox microphone use (wake word, Record buttons, Dictation widget, Intercom
    recorder, Phone mic), not only the wake word.
@@ -417,7 +425,15 @@ Every run used `--settings '{"disableAllHooks":true}'`, `--strict-mcp-config` an
 `echo`, `other`, `slow` and `approve`.
 
 Pending (needs the phone and the owner): API level, ABIs, sherpa-onnx go or no-go, lowest API level, detection, false
-triggers, CPU, sensitivity values, and whether the keywords form below works.
+triggers, CPU, sensitivity values, and whether the keywords form below works. For the Vosk engine of "Dexter" and "Hey
+Dexter": CPU (target 15 % or less), false triggers (target 1 or less in 8 h) and detections (target 9 in 10).
+
+### Wake engine for Dexter (2026-12-06)
+
+On the Galaxy J6, sherpa-onnx keyword spotting detected "Dexter" 1 time in 10 at Normal and 1 time in 10 at High. No
+decoder setting that was tried passed the 9 in 10 target. Commit e5ae3ea7 moved "Dexter" and "Hey Dexter" to Vosk with
+a word grammar (Design, section 2). The owner signs off on this change at the branch review. The Vosk engine is not yet
+measured against the Task 0B targets.
 
 ### sherpa-onnx AAR and model in the app (Task 6)
 

@@ -11,7 +11,7 @@ namespace PhoneBox.Agent;
 /// </summary>
 internal static partial class OwnerMcpServers
 {
-    /// <summary>The name of PhoneBox's own server in mcp.json; an owner server with this name is never used.</summary>
+    /// <summary>The name of PhoneBox's own server in mcp.json.</summary>
     internal const string Reserved = "phonebox";
     private const int MaxName = 64;
 
@@ -30,7 +30,7 @@ internal static partial class OwnerMcpServers
             if (doc.RootElement.ValueKind != JsonValueKind.Object) return null;
             if (!doc.RootElement.TryGetProperty("mcpServers", out var servers) || servers.ValueKind != JsonValueKind.Object) return [];
             return servers.EnumerateObject()
-                .Where(p => p.Value.ValueKind == JsonValueKind.Object && p.Name.Length is > 0 and <= MaxName && p.Name != Reserved)
+                .Where(p => p.Value.ValueKind == JsonValueKind.Object && p.Name.Length is > 0 and <= MaxName && !IsReserved(p.Name))
                 .DistinctBy(p => p.Name)
                 .Select(p => KeyValuePair.Create(p.Name, p.Value.Clone())).ToList();
         }
@@ -45,6 +45,13 @@ internal static partial class OwnerMcpServers
     /// other than a letter, a digit, "_" or "-" as "_".
     /// </summary>
     internal static string ToolPrefix(string server) => "mcp__" + NotInToolName().Replace(server, "_") + "__";
+
+    /// <summary>
+    /// A server whose tools the brain's allow rule <c>mcp__phonebox__*</c> could match: its name in tool form, in any case,
+    /// is "phonebox" or starts with "phonebox_". Such a server is never listed, chosen or copied.
+    /// </summary>
+    internal static bool IsReserved(string server) =>
+        NotInToolName().Replace(server, "_").ToLowerInvariant() is var name && (name == Reserved || name.StartsWith(Reserved + "_", StringComparison.Ordinal));
 
     [GeneratedRegex("[^A-Za-z0-9_-]")]
     private static partial Regex NotInToolName();

@@ -62,7 +62,7 @@ public sealed partial class AssistantConfig
         CliModel = CliModel?.Trim() is { } m && SafeModel().IsMatch(m) ? m : "";
         FollowUpSeconds = Math.Clamp(FollowUpSeconds, 30, 600);
         var chosen = (McpServers ?? []).Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim())
-            .Where(s => s != OwnerMcpServers.Reserved).Distinct().Take(MaxServers).ToList();
+            .Where(s => !OwnerMcpServers.IsReserved(s)).Distinct().Take(MaxServers).ToList();
         if (chosen.Count > 0 && ownerServers?.Invoke() is { } existing)
             chosen = chosen.Where(existing.Contains).ToList();
         McpServers = chosen;

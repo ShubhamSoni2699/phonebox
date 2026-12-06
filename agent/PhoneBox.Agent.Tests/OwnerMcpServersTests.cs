@@ -118,6 +118,19 @@ public sealed class OwnerMcpServersTests : IDisposable
     }
 
     [Fact]
+    public void NamesThatPhoneBoxToolsMatchAreLeftOut()
+    {
+        // Claude Code runs each tool named mcp__phonebox__* with no approval: the tools of "phonebox__x" or "phonebox.x"
+        // would have such names. A name that differs from "phonebox" only in case stays out too.
+        File.WriteAllText(OwnerPath, """{"mcpServers":{"PhoneBox":{},"phonebox__x":{},"phonebox.x":{},"phoneboxes":{},"a":{}}}""");
+        Assert.Equal(["phoneboxes", "a"], OwnerMcpServers.Names(OwnerPath));
+
+        var a = new AssistantConfig { McpServers = ["PhoneBox", "phonebox__x", "a"] };
+        a.Normalize(() => ["PhoneBox", "phonebox__x", "a"]);
+        Assert.Equal(["a"], a.McpServers);
+    }
+
+    [Fact]
     public void AnUnreadableOwnerFileKeepsTheChoice()
     {
         // Claude Code rewrites the file often: a read that fails must not lose the owner's choice

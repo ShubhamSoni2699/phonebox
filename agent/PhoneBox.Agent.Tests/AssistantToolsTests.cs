@@ -348,6 +348,12 @@ public sealed class AssistantToolsTests
     public void FirstSentenceEndsAtTheFirstStop(string text, string expected) =>
         Assert.Equal(expected, BackgroundTasks.FirstSentence(text));
 
+    // The owner's own settings can select a mode that runs tools with no prompt ("auto"): the run asks for each one.
+    [Fact]
+    public void BackgroundTaskAsksForEachPermission() =>
+        Assert.Equal(["-p", "--output-format", "json", "--permission-mode", "default", "--", "Tidy the notes"],
+            BackgroundTasks.Args("Tidy the notes"));
+
     private const string DockerPs = "{\"ID\":\"a1b2c3d4e5f6\",\"Image\":\"redis:7\",\"Names\":\"cache-1\",\"State\":\"running\",\"Status\":\"Up 5 minutes\"}\n";
 
     [Fact]

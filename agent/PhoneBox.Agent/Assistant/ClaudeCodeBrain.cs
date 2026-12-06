@@ -71,7 +71,10 @@ public sealed class ClaudeCodeBrain : IAssistantBrain, IAsyncDisposable
             "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--include-partial-messages", "--verbose",
             "--strict-mcp-config", "--mcp-config", p.McpJson, "--tools", "", "--allowedTools", "mcp__phonebox__*",
             "--permission-prompt-tool", "mcp__phonebox__approve", "--permission-mode", "default",
-            "--no-session-persistence", "--disable-slash-commands", "--settings", """{"disableAllHooks":true}""",
+            "--no-session-persistence", "--disable-slash-commands",
+            // Not the owner's user settings: their allow rules (for example mcp__<server>__*) would run a chosen server's
+            // tools with no approve call, so its tier would not apply. Only the work folder's settings load (it has none).
+            "--setting-sources", "project,local", "--settings", """{"disableAllHooks":true}""",
             "--append-system-prompt", VoiceRules,
         ];
         if (a.CliModel.Length > 0) args.AddRange(["--model", a.CliModel]);

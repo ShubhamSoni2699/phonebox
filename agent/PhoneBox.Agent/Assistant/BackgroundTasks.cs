@@ -5,8 +5,9 @@ namespace PhoneBox.Agent;
 
 /// <summary>
 /// The voice assistant's background task (<c>ai_task_background</c>): one headless Claude Code run at a time, in a
-/// workspace folder of the grouped Home widget. Its permission prompts reach the phone through <c>ClaudeHook</c>,
-/// as for any Claude Code session. When it ends, the phone gets a <c>notice</c> event "&lt;project&gt;: &lt;the first
+/// workspace folder of the grouped Home widget, in Claude Code's default permission mode: a tool that the owner's allow
+/// rules do not cover needs an approval (a <c>ClaudeHook</c> card, as for any Claude Code session; not yet checked for a
+/// headless run) or is refused. When it ends, the phone gets a <c>notice</c> event "&lt;project&gt;: &lt;the first
 /// sentence of the result&gt;", which it shows and says aloud. The prompt and the result are never logged.
 /// </summary>
 public sealed class BackgroundTasks(PushStore push, ILogger<BackgroundTasks> log) : IDisposable
@@ -84,6 +85,14 @@ public sealed class BackgroundTasks(PushStore push, ILogger<BackgroundTasks> log
         return line.Length <= MaxSentence ? line : line[..(MaxSentence - 1)].TrimEnd() + "…";
     }
 
+    /// <summary>
+    /// The arguments of the headless run. The permission mode is set here, because the owner's own settings can choose a
+    /// mode that runs tools with no prompt ("auto"): a spoken yes starts the run, but each tool it uses still needs the
+    /// owner's allow rules or an approval.
+    /// </summary>
+    internal static IReadOnlyList<string> Args(string prompt) =>
+        ["-p", "--output-format", "json", "--permission-mode", "default", "--", prompt];
+
     /// <summary><c>claude -p</c> in the folder, with Claude Code's JSON result. Ends the process tree when cancelled.</summary>
     private static async Task<string> RunClaudeAsync(string executable, string folder, string prompt, CancellationToken ct)
     {
@@ -92,7 +101,7 @@ public sealed class BackgroundTasks(PushStore push, ILogger<BackgroundTasks> log
             WorkingDirectory = folder, UseShellExecute = false, CreateNoWindow = true,
             RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
         };
-        foreach (var arg in new[] { "-p", "--output-format", "json", "--", prompt }) start.ArgumentList.Add(arg);
+        foreach (var arg in Args(prompt)) start.ArgumentList.Add(arg);
         using var process = Process.Start(start) ?? throw new InvalidOperationException("Claude Code did not start.");
         process.StandardInput.Close();
         var output = process.StandardOutput.ReadToEndAsync(CancellationToken.None);

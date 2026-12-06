@@ -36,7 +36,9 @@ public sealed class ClaudeCodeBrainTests : IDisposable
             "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--include-partial-messages", "--verbose",
             "--strict-mcp-config", "--mcp-config", Paths.McpJson, "--tools", "", "--allowedTools", "mcp__phonebox__*",
             "--permission-prompt-tool", "mcp__phonebox__approve", "--permission-mode", "default",
-            "--no-session-persistence", "--disable-slash-commands", "--settings", """{"disableAllHooks":true}""",
+            "--no-session-persistence", "--disable-slash-commands",
+            // The owner's user settings stay out: their allow rules would run an owner server's tools with no approval
+            "--setting-sources", "project,local", "--settings", """{"disableAllHooks":true}""",
             "--append-system-prompt", rules,
         ];
 
