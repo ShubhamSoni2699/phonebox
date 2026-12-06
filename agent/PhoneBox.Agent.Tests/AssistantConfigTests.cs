@@ -67,6 +67,13 @@ public class AssistantConfigTests
         Assert.Equal(new Dictionary<string, string> { ["ha_switch"] = "auto" }, c.Tiers);
     }
 
+    [Fact]
+    public void DuplicateTrimmedTierKeysDoNotThrow()
+    {
+        var c = Normalized(x => x.Tiers = new() { [" ha_switch"] = "off", ["ha_switch"] = "auto" });
+        Assert.Equal(new Dictionary<string, string> { ["ha_switch"] = "auto" }, c.Tiers);
+    }
+
     [Theory]
     [InlineData("claude-haiku-5-5", "claude-haiku-5-5")]
     [InlineData("opus[1m]", "opus[1m]")]

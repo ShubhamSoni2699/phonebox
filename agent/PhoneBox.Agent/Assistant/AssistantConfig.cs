@@ -56,8 +56,17 @@ public sealed partial class AssistantConfig
         Effort = OneOf(Effort, Efforts, "low");
         CliModel = CliModel?.Trim() is { } m && SafeModel().IsMatch(m) ? m : "";
         FollowUpSeconds = Math.Clamp(FollowUpSeconds, 30, 600);
-        Tiers = (Tiers ?? new()).Where(t => !string.IsNullOrWhiteSpace(t.Key) && t.Value is not null && TierValues.Contains(t.Value.Trim().ToLowerInvariant()))
-            .Take(MaxTiers).ToDictionary(t => t.Key.Trim(), t => t.Value.Trim().ToLowerInvariant());
+        var tiers = new Dictionary<string, string>();
+        foreach (var (key, value) in Tiers ?? new())
+        {
+            if (string.IsNullOrWhiteSpace(key) || value is null) continue;
+            var v = value.Trim().ToLowerInvariant();
+            if (!TierValues.Contains(v)) continue;
+            var k = key.Trim();
+            if (tiers.Count >= MaxTiers && !tiers.ContainsKey(k)) continue;
+            tiers[k] = v; // keys that differ only in spaces: the later one wins
+        }
+        Tiers = tiers;
         McpServers = (McpServers ?? []).Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim()).Distinct().Take(MaxServers).ToList();
     }
 
