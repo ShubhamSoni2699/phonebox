@@ -115,6 +115,8 @@ test('the settings page shows no English left in Vietnamese, with every section 
     // project pages are named after the products they read, and a page added from one of their templates keeps that name
     'Track-IT Stocks', 'Track-IT Cash', 'AI dev platform', 'Export Invoice', "It's a Plan", '🧾 Export Invoice',
     'Home Server',
+    // the wake phrases and the assistant's brain are spoken or product names, the same in every language
+    'Hey Dexter', 'Hey Jarvis', 'Claude Code',
     // Wi-Fi and Tailscale are product names, so the section title stays the same in every language
     'Wi-Fi & Tailscale',
     // Open-Meteo forecast model names (and the agencies that run them) are proper names in every language
