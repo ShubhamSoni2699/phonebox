@@ -406,6 +406,75 @@ Each phase ends with working, tested software.
 On 2026-12-06 the owner chose "Dexter" and Subagent-driven execution. Questions 1, 3, 4 and 5 have no answer, so
 their defaults apply.
 
+## Spike results
+
+The laptop part of the Task 0 spike ran on 2026-12-06 with Claude Code 2.1.337 and the model `claude-haiku-5-5`.
+Every run used `--settings '{"disableAllHooks":true}'`, `--strict-mcp-config` and a stub MCP server with the tools
+`echo`, `other`, `slow` and `approve`.
+
+Pending (needs the phone and the owner): API level, ABIs, sherpa-onnx go or no-go, AAR source, version and SHA-256,
+lowest API level, detection, false triggers, CPU, APK size, sensitivity values.
+
+### Wake-word token lines
+
+Model archive (official release, tag `kws-models`):
+`https://github.com/k2-fsa/sherpa-onnx/releases/download/kws-models/sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01.tar.bz2`
+with SHA-256 `f170013b4716e41b62b9bfd809687c207cef798ef9bc6534d524e17af9b6561a`. The archive holds `tokens.txt`,
+`bpe.model` and the int8 and float32 files `encoder-`, `decoder-` and `joiner-epoch-12-avg-2-chunk-16-left-64`.
+
+The command was `sherpa-onnx-cli text2token --tokens tokens.txt --tokens-type bpe --bpe-model bpe.model in.txt out.txt`
+(sherpa-onnx 2.0.3 from PyPI, in a venv, with the extra packages `click`, `pypinyin` and `sentencepiece`). The token
+lines are exact:
+
+```
+▁DE X TER @DEXTER
+▁HE Y ▁DE X TER @HEY_DEXTER
+▁HE Y ▁JA R VI S @HEY_JARVIS
+```
+
+Not yet checked: which keywords form works on the phone (`createStream(keywords)` or a keywords file).
+
+### Claude Code facts
+
+Run from an empty folder with the arguments of section 5. The fixtures are in
+`agent/PhoneBox.Agent.Tests/AssistantFixtures.cs`.
+
+- (a) A turn that calls `echo` writes 24 stdout lines, in this order: `system/init`, `system/status`; then for the
+  tool message `stream_event` (`message_start`, `content_block_start` with `tool_use`, three `input_json_delta`), the
+  `assistant` line with the whole `tool_use` block, `content_block_stop`, the `user` line with the `tool_result`,
+  `message_delta` (`stop_reason` `tool_use`), `message_stop`; then `rate_limit_event`, `system/status`; then for the
+  reply `message_start`, `content_block_start` (`text`), three `text_delta`, the `assistant` line with the text,
+  `content_block_stop`, `message_delta` (`end_turn`), `message_stop`; last the `result` line (`subtype` `success`,
+  `is_error` false, `result` holds the reply text). The brain must ignore line types it does not know:
+  `rate_limit_event`, `system/status` and, when logged out, `system/ui_invalidate` also appear. The init line lists the
+  tools as `mcp__phonebox__echo`; the permission prompt tool `approve` is not in that list.
+- (b) With `--permission-mode default`, a tool that `--allowedTools` lists runs with no call to the permission prompt
+  tool, and an unlisted tool makes Claude Code call `approve` with `{"tool_name","input","tool_use_id"}` first. Both
+  `mcp__phonebox__*` and `mcp__phonebox` allow all `phonebox` tools. **The init line of the owner's setup shows
+  `"permissionMode":"auto"`, and in that mode an unlisted tool ran with no `approve` call.** The brain must therefore
+  add `--permission-mode default` to the arguments of section 5. The source of `auto` (a user setting) is not verified.
+- (c) With `disableAllHooks` set, no hook ran. A settings file in the spike folder had a `PermissionRequest` hook and a
+  `Stop` hook that only write marker files, plus `"disableAllHooks":true`. A turn with a real permission prompt and
+  its end wrote no marker file. There was no control run without `disableAllHooks`: it would run the owner's global
+  hooks.
+- (d) Time from the stdin write to the first `text_delta` in a warm process: 1.33 s (turn 2) and 0.88 s (turn 3). The
+  first turn, with the process start, took 1.66 s. The target of 2.5 s holds. One-word replies only.
+- (e) A stdin interrupt stops a running turn, and a kill is not needed. The line is
+  `{"type":"control_request","request_id":"req_int_1","request":{"subtype":"interrupt"}}`. During a 30 s tool call
+  Claude Code answered with `control_response` (`subtype` `success`) and, 22 ms to 36 ms later, a `result` line with
+  `subtype` `error_during_execution`, `is_error` true and `terminal_reason` `aborted_tools`. The process stayed alive
+  and the next turn ended with `success`.
+- (f) A turn starts with one stdin line: `{"type":"user","message":{"role":"user","content":"<text>"}}`. The process
+  ends when stdin closes. Claude Code sends the MCP `protocolVersion` `2025-11-25` in `initialize`. Before
+  `initialize` it also sends the request `server/discover` (`id` `server-discover-probe-1`); the endpoint must answer
+  it with a JSON-RPC error or an empty result, not close the connection. After `initialize` come
+  `notifications/initialized` and `tools/list`. Each `tools/call` has `_meta` with `claudecode/toolUseId`.
+
+Logged out (`HOME` set to an empty folder): the process writes `system/init`, `system/status`, one `assistant` line
+with the text `Not logged in · Please run /login` and `error` `authentication_failed`, and then the `result` line with
+`is_error` true, `terminal_reason` `api_error`, `api_error` `no_credential` and `result` `Not logged in · Please run
+/login`. The process exits with code 1 after the turn. Send no further turn to it: restart it when the owner logs in.
+
 ## Sources
 
 - sherpa-onnx keyword spotting: https://k2-fsa.github.io/sherpa/onnx/kws/index.html and pretrained models:
