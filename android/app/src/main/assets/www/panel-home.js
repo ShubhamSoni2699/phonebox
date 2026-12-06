@@ -77,10 +77,69 @@ export function groupedButtons(box, page) {
   return {};
 }
 
+const WAKE_NAMES = { dexter: 'Dexter', 'hey-dexter': 'Hey Dexter', 'hey-jarvis': 'Hey Jarvis' };
+const WAKE_STATUS = {
+  off: 'Wake word off', privacy: 'Microphone privacy is on', offline: 'Laptop offline', busy: 'Busy',
+  'mic-busy': 'Microphone busy', 'no-permission': 'Tap the microphone to allow it', unsupported: 'Wake word not supported on this phone',
+};
+let wakeState = null, wakeConfig = '', wakeGeneration = 0;
+let cancelWakeSpeech = null;
+
+function updateWakeIndicator(mic = document.querySelector('#homeNav .home-voice')) {
+  if (!mic || !bridge?.setWake) return;
+  const armed = wakeState === 'armed';
+  const name = WAKE_NAMES[cfg.assistant?.phrase] || WAKE_NAMES.dexter;
+  const status = armed ? 'Listening for “' + name + '”' : WAKE_STATUS[wakeState] || WAKE_STATUS.off;
+  mic.classList.toggle('armed', armed);
+  mic.setAttribute('aria-label', 'Voice command. ' + status);
+  mic.title = status;
+}
+
+function wakeEnabled(ps) {
+  return !PREVIEW && groupWidget(ps)?.options.voiceControl === true &&
+    cfg.assistant?.enabled === true && cfg.assistant?.wakeWord === true;
+}
+
+export function homeWakeSync(ps = pages) {
+  if (!bridge?.setWake) return;
+  const settings = cfg.assistant || {};
+  const json = JSON.stringify({ enabled: wakeEnabled(ps), phrase: settings.phrase || 'dexter',
+    sensitivity: settings.sensitivity || 'normal', online: online === true });
+  if (json === wakeConfig) return;
+  wakeConfig = json;
+  if (wakeState === null) wakeState = bridge.wakeState?.() || 'off';
+  bridge.setWake(json);
+  updateWakeIndicator();
+}
+
+// Older WebViews may deliver the bridge key after the first render. Retry previously ignored calls.
+window.addEventListener('phonebox-bridge-ready', () => {
+  wakeConfig = '';
+  wakeState = null;
+  homeWakeSync();
+  micOn = null;
+  homeNav();
+});
+window.onWakeState = (state) => { wakeState = state; updateWakeIndicator(); };
+window.onWakeWord = (phrase) => {
+  // The phone can detect again after its hold times out, even with the old sheet still open.
+  const generation = ++wakeGeneration;
+  if (!wakeEnabled(pages) || online !== true || idle() || document.body.classList.contains('home-server-only') ||
+      phrase !== (cfg.assistant?.phrase || 'dexter')) {
+    bridge?.releaseWake?.();
+    return;
+  }
+  openCommand(generation);
+};
+
 let navKey = '';
 // The phone's microphone privacy switch, as the phone last told us; null until we ask.
 let micOn = null;
-window.onMicPrivacy = (on) => { micOn = !!on; homeNav(); };
+window.onMicPrivacy = (on) => {
+  micOn = !!on;
+  if (micOn && cancelWakeSpeech) cancelWakeSpeech();
+  homeNav();
+};
 // The computer can ask for privacy on, never off; the phone ignores a request id it has already applied.
 window.addEventListener('phonebox-mic-privacy', (e) => {
   if (e.detail?.value === 'on') bridge?.setMicPrivacy?.(true, 'laptop', String(e.detail.request || ''));
@@ -117,6 +176,7 @@ export function homeNav() {
   if (voice) {
     const mic = iconButton('mic', 'Voice command', () => openVoice(), 'home-voice');
     mic.setAttribute('aria-haspopup', 'dialog');
+    updateWakeIndicator(mic);
     corner.append(mic);
   }
   nav.replaceChildren(...brand(family?.name || 'Home'), corner);
@@ -485,7 +545,8 @@ export function openVoice(session = null) {
 }
 
 /** Voice command: a laptop action, or a new conversation with one of the laptop's AI command-line tools. */
-function openCommand() {
+function openCommand(generation = 0) {
+  const fromWake = generation !== 0;
   const body = sheet('Voice command', { cls: 'home-command' });
   let mode = 'laptop', busy = false, note = '', request = uuid(), clients = [], loaded = false, failed = false;
   const laptopMode = button('Laptop action', () => setMode('laptop'));
@@ -510,12 +571,30 @@ function openCommand() {
   body.append(composer, receipt);
   (canSpeak() ? mic : text).dataset.autofocus = '1';
 
-  const speech = speechSession((said) => { text.value = said; paint(); }, (kind, said) => {
+  let holdsWake = fromWake;
+  function releaseWake() {
+    if (!holdsWake) return;
+    holdsWake = false;
+    if (generation === wakeGeneration) bridge?.releaseWake?.();
+  }
+  const speech = speechSession((said) => { text.value = said.slice(0, text.maxLength); paint(); }, (kind, said) => {
+    if (kind === 'error' || !said.trim()) {
+      if (fromWake) text.value = '';
+      releaseWake();
+    }
     note = kind === 'error' ? speechError(said) : said.trim() ? '' : 'No speech was recognized. Try again, or type it.';
     paint();
   });
+  if (fromWake) cancelWakeSpeech = () => {
+    if (!speech.on) return;
+    speech.cancel();
+    text.value = '';
+    note = speechError('privacy');
+    releaseWake();
+    paint();
+  };
   const cleanup = cleanDialog;
-  cleanDialog = () => { speech.cancel(); cleanup(); };
+  cleanDialog = () => { cancelWakeSpeech = null; speech.cancel(); releaseWake(); cleanup(); };
   const folderName = () => folder.selectedOptions[0]?.textContent || 'the laptop';
   function paint() {
     const ai = mode === 'ai', value = text.value.trim(), listening = speech.on;
@@ -544,7 +623,7 @@ function openCommand() {
       : 'No laptop action matches this. Pick an example, or switch to New AI task.';
   }
   function setMode(next) {
-    speech.cancel(); mode = next; note = ''; request = uuid();
+    speech.cancel(); mode = next; store.set('homeCommandMode', mode); note = ''; request = uuid();
     examples.replaceChildren(...(next === 'ai' ? aiExamples : laptopExamples()).map((sample) =>
       button(sample, () => { text.value = sample; note = ''; request = uuid(); paint(); text.focus({ preventScroll: true }); })));
     paint();
@@ -552,12 +631,19 @@ function openCommand() {
   mic.onclick = () => {
     if (speech.on) { speech.stop(); return; }
     note = ''; request = uuid();
-    if (speech.start()) text.value = '';
-    else note = 'Speech recognition is unavailable. Type the command instead.';
+    if (micOn || bridge?.micPrivacy?.()) {
+      note = speechError('privacy');
+      releaseWake();
+    } else if (canSpeak() && speech.start()) text.value = '';
+    else {
+      note = 'Speech recognition is unavailable. Type the command instead.';
+      releaseWake();
+    }
     paint();
   };
   run.onclick = async () => {
     if (run.disabled) return;
+    releaseWake();
     const ai = mode === 'ai', value = text.value.trim();
     busy = true; note = ''; paint();
     try {
@@ -582,7 +668,8 @@ function openCommand() {
   view.onclick = () => { closeHomeDialog(); if (sessions) gotoPageRef(sessions.id); };
   client.onchange = folder.onchange = () => { note = ''; request = uuid(); paint(); };
   text.oninput = () => { note = ''; request = uuid(); paint(); };
-  setMode('laptop');
+  setMode(fromWake && store.get('homeCommandMode', 'laptop') === 'ai' ? 'ai' : 'laptop');
+  if (fromWake) mic.onclick();
   api('/panel-home/voice').then((o) => {
     clients = Array.isArray(o?.clients) ? o.clients : [];
     for (const c of clients) client.append(option(c, clientNames[c] || c));

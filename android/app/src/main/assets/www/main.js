@@ -4,7 +4,7 @@
 import { designGrid, gridForViewport, hasUprightLayout, landscapePlace, placeWidget, portraitLayout, uprightPlace, UPRIGHT_COLS, UPRIGHT_ROWS, widgetsOnGrid } from './grid.js';
 import { W } from './registry.js';
 import './appearance.js';
-import { orderHomePages, homeNav, displayNow, homeConnectionReset, homePulse, closeHomeDialog, leaveServer } from './panel-home.js';
+import { orderHomePages, homeNav, homeWakeSync, displayNow, homeConnectionReset, homePulse, closeHomeDialog, leaveServer } from './panel-home.js';
 import { cached } from './widgets/helpers.js';
 import './widgets/basic.js';
 import './widgets/stack.js';
@@ -1863,6 +1863,7 @@ function pageLayout(page, viewport, designed) {
 export function buildLayout() {
   const enabled = (cfg.pages || []).filter((p) => p.enabled !== false && Array.isArray(p.widgets));
   const next = enabled.length ? orderHomePages(enabled) : FALLBACK_PAGES;
+  homeWakeSync(next); // assistant-only changes can leave the layout key unchanged
   const viewport = gridForViewport(window.innerWidth, window.innerHeight, gridOptions());
   const portrait = viewport.portrait;
   const designed = designGrid(window.innerWidth, window.innerHeight, gridOptions());
@@ -3420,7 +3421,7 @@ export function setOnline(on) {
   if (!on && changed) unreachableSince = unreachableSince || Date.now();
   if (on && changed) unreachableSince = 0;
   online = on;
-  if (changed) { homeConnectionReset(); homePulse(); }
+  if (changed) { homeWakeSync(); homeConnectionReset(); homePulse(); }
   reconcileUnreachableNight();
   if (changed) emit('state');
 }

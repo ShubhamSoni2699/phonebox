@@ -992,7 +992,13 @@ class MainActivity : Activity(), SensorEventListener {
         }
         // only the panel itself, never a frame: a widget's frame keeps the panel's origin with allow-same-origin if its
         // page navigates to the panel's own address, and the origin rule alone would give that frame the key too
-        return "if(window.top===window){window.__phoneboxKey='$bridgeKey';window.__phoneboxLanguages=$languages;}"
+        return """if (window.top === window) {
+            window.__phoneboxLanguages = $languages;
+            if (window.__phoneboxKey !== '$bridgeKey') {
+                window.__phoneboxKey = '$bridgeKey';
+                window.dispatchEvent(new Event('phonebox-bridge-ready'));
+            }
+        }""".trimIndent()
     }
 
     private fun loadPanel() = web.loadUrl("$PANEL_ORIGIN/assets/www/index.html")

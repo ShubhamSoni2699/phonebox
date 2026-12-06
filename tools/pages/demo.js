@@ -170,6 +170,13 @@
     const options = (w) => w.type === 'command' ? Object.fromEntries(Object.entries(w.options || {}).filter(([k]) => k === 'title' || k === 'interval')) : w.options ?? null;
     return {
       weather: c.weather, codexBar: c.codexBar, night: c.night, display: c.display,
+      // Match AssistantConfig.ForPhone when the demo panel refreshes its settings.
+      assistant: {
+        enabled: c.assistant?.enabled === true, wakeWord: c.assistant?.wakeWord === true,
+        phrase: c.assistant?.phrase ?? 'dexter', sensitivity: c.assistant?.sensitivity ?? 'normal',
+        mode: c.assistant?.mode ?? 'review', speakReplies: c.assistant?.speakReplies ?? true,
+        followUpSeconds: c.assistant?.followUpSeconds ?? 120,
+      },
       // homePage: the agent sends a device's own home page (Settings › Phones); the demo has no devices, so a config
       // that sets it stands in for one (see device-panel.spec.js)
       homePage: c.homePage ?? null,

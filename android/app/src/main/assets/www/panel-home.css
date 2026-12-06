@@ -44,6 +44,7 @@ body {
   font-size: 12px; font-weight: 600; white-space: nowrap;
 }
 .home-voice .ico { width: 16px; height: 16px; color: var(--hm-accent); }
+.home-voice.armed { box-shadow: 0 0 0 2px var(--hm-ok); }
 .home-voice:active, .home-link:active, .home-privacy:active { filter: brightness(1.2); }
 /* Microphone privacy: icon only (the accessible name stays); a red icon while privacy is on */
 .home-privacy {
