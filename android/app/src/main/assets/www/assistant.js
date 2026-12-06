@@ -104,3 +104,18 @@ export function cancelTurn() {
   end();
   api('/panel-home/assistant-cancel?id=' + id, 'POST', 5000).catch(() => { /* the turn ends on the laptop at its limit */ });
 }
+
+// A spoken answer to a confirmation question counts as yes only when the whole answer is one of these.
+const YES = new Set(['yes', 'yes please', 'yeah', 'yep', 'sure', 'ok', 'okay', 'do it', 'go ahead', 'confirm']);
+
+/** 'yes' when the whole text is a clear yes (case, punctuation and extra spaces aside); 'no' for anything else. */
+export function confirmAnswer(text) {
+  const words = String(text || '').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, '').replace(/\s+/g, ' ').trim();
+  return YES.has(words) ? 'yes' : 'no';
+}
+
+/** Answers a confirmation question of the laptop (Direct mode). A lost answer counts as no there. */
+export function answerConfirm(id, yes) {
+  return api('/panel-home/assistant-confirm?id=' + encodeURIComponent(id) + '&value=' + (yes ? 'yes' : 'no'), 'POST', 5000)
+    .catch(() => { /* the laptop counts no answer as no */ });
+}

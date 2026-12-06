@@ -32,7 +32,7 @@ async function open(page, withBridge = true, config = cfg, requiredKey = null) {
         },
         wakeState(key) { return requiredKey && key !== requiredKey ? '' : 'armed'; },
         releaseWake() { window.releases++; },
-        listen() { window.listens++; return 7; },
+        listen() { window.listens++; return window.listenId || 7; },
         speak(key, text, id) { window.spoken.push([text, id]); return window.speakOk; },
         stopSpeaking() { window.stops++; }
       });
@@ -116,6 +116,7 @@ async function openWake(page, {voiceControl = true, phrase = 'dexter', requiredK
       if (path.endsWith('/panel-home/assistant') && options?.method === 'POST')
         return Promise.resolve(Response.json({turn: u.searchParams.get('id')}, {status: 202}));
       if (path.endsWith('/panel-home/assistant-cancel')) return Promise.resolve(Response.json({ok: true}));
+      if (path.endsWith('/panel-home/assistant-confirm')) return Promise.resolve(Response.json({ok: true}));
       return fetch.call(window, url, options);
     };
     main.setOnline(true);
@@ -139,6 +140,15 @@ const asks = page => page.evaluate(() => window.requests.filter(r => r.path.ends
 async function askedTurn(page, count = 1) {
   await expect.poll(async () => (await asks(page)).length).toBe(count);
   return (await asks(page))[count - 1].query.id;
+}
+const confirms = page => page.evaluate(() => window.requests
+  .filter(r => r.path.endsWith('/panel-home/assistant-confirm')).map(r => r.query));
+/** Direct mode: the wake word opens the sheet, the words go out at once; returns the sheet and the turn id. */
+async function direct(page, words = 'turn off the desk lamp') {
+  await openWake(page, {settings: {mode: 'direct'}});
+  const sheet = await detect(page);
+  await speech(page, 'final', words);
+  return {sheet, turn: await askedTurn(page)};
 }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 /** Opens Voice command with a tap (no wake hold), records "text" and taps Ask; returns the sheet and the turn id. */
@@ -377,6 +387,57 @@ for (const viewport of [{width: 780, height: 360}, {width: 610, height: 320}]) {
       expect(overflow).toBeLessThanOrEqual(0);
     });
 
+    test('direct mode sends without a tap', async ({page}) => {
+      const {sheet} = await direct(page);
+      const [request] = await asks(page);
+      expect(request.query.mode).toBe('direct');
+      expect(request.body.text).toBe('turn off the desk lamp');
+      await expect(sheet.getByRole('status')).toContainText('Sent');
+      await expect(sheet.getByRole('button', {name: 'Cancel'})).toBeVisible();
+    });
+
+    test('spoken confirmation flow', async ({page}) => {
+      const {sheet, turn} = await direct(page);
+      const before = await page.evaluate(() => { window.listenId = 9; return window.listens; });
+      await reply(page, {turn, type: 'confirm', id: 'c1', text: 'Turn off Desk lamp?', timeoutMs: 20000});
+      await expect(sheet.getByText('Turn off Desk lamp?', {exact: true})).toBeVisible();
+      await expect(sheet.getByRole('button', {name: 'Yes', exact: true})).toBeVisible();
+      expect(await page.evaluate(() => window.spoken)).toEqual([['Turn off Desk lamp?', 'c1']]);
+      expect(await page.evaluate(() => window.listens)).toBe(before); // not while the question is said
+      await page.evaluate(() => window.onSpeechDone('c1', true));
+      await expect.poll(() => page.evaluate(() => window.listens)).toBe(before + 1);
+      await page.evaluate(() => window.onAndroidSpeech('final', 'Yes.', 9));
+      await expect.poll(() => confirms(page)).toEqual([{id: 'c1', value: 'yes'}]);
+      await expect(sheet.getByRole('button', {name: 'Yes', exact: true})).toBeHidden();
+    });
+
+    test('tapping No posts no', async ({page}) => {
+      const {sheet, turn} = await direct(page);
+      await reply(page, {turn, type: 'confirm', id: 'c2', text: 'Run the shortcut Terminal?', timeoutMs: 20000});
+      await sheet.getByRole('button', {name: 'No', exact: true}).click();
+      await expect.poll(() => confirms(page)).toEqual([{id: 'c2', value: 'no'}]);
+      await expect(sheet.getByText('Run the shortcut Terminal?', {exact: true})).toBeHidden();
+    });
+
+    test('an unanswered question ends after its time and posts nothing', async ({page}) => {
+      const {sheet, turn} = await direct(page);
+      await reply(page, {turn, type: 'confirm', id: 'c3', text: 'Run the shortcut Terminal?', timeoutMs: 1000});
+      await page.evaluate(() => window.onSpeechDone('c3', true));
+      await expect(sheet.getByRole('button', {name: 'Yes', exact: true})).toBeVisible();
+      await expect(sheet.getByRole('button', {name: 'Yes', exact: true})).toBeHidden({timeout: 4000});
+      expect(await confirms(page)).toEqual([]);
+    });
+
+    test('approval event is shown and spoken', async ({page}) => {
+      const {sheet, turn} = await direct(page, 'open the front door');
+      const text = 'Tap Allow on the phone to open the front door.';
+      await reply(page, {turn, type: 'approval', id: 'a1', text});
+      await expect(sheet.getByRole('status')).toContainText(text);
+      expect(await page.evaluate(() => window.spoken)).toEqual([[text, 'a1']]);
+      await page.evaluate(() => window.onSpeechDone('a1', true));
+      expect(await page.evaluate(() => window.releases)).toBe(0); // the hold lasts until the reply
+    });
+
     test('wake word is off without voiceControl', async ({page}) => {
       await openWake(page, {voiceControl: false});
       await expect(page.locator('#homeNav .home-voice')).toHaveCount(0);
@@ -445,4 +506,13 @@ test.describe('Voice assistant settings', () => {
     expect(await page.evaluate(() => cfg.assistant.tiers.set_volume)).toBe('tap');
     await expect(page.locator('#save')).toBeEnabled();
   });
+});
+
+test('confirmAnswer accepts only a clear yes', async ({page}) => {
+  await page.goto('/panel/');
+  const r = await page.evaluate(async () => {
+    const {confirmAnswer} = await import('./assistant.js'); // resolved against the panel page URL
+    return ['yes', 'Yes.', 'yes please', 'okay', 'yes no', 'yeah maybe', 'not yet', '', 'turn off the lights'].map(confirmAnswer);
+  });
+  expect(r).toEqual(['yes', 'yes', 'yes', 'yes', 'no', 'no', 'no', 'no', 'no']);
 });
