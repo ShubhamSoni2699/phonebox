@@ -105,7 +105,8 @@ builder.Services.AddSingleton<IAssistantBrain>(sp => new ClaudeCodeBrain(
     sp.GetRequiredService<McpToken>(),
     sp.GetRequiredService<TimeProvider>(),
     sp.GetRequiredService<ILogger<ClaudeCodeBrain>>(), Port));
-builder.Services.AddSingleton<IAssistantTurns, NoAssistantTurns>();
+builder.Services.AddSingleton<AssistantService>();
+builder.Services.AddSingleton<IAssistantTurns>(sp => sp.GetRequiredService<AssistantService>());
 builder.Services.AddSingleton<AssistantMcpEndpoint>();
 builder.Services.AddSingleton<StockService>();
 // Phone bridge (macOS only): clipboard sharing with the paired phone. Every switch is off until Settings turns it on.
