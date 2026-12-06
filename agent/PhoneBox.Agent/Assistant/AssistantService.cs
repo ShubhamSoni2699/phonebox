@@ -15,6 +15,8 @@ public sealed class AssistantService(ConfigStore cfg, PushStore push, ApprovalSt
     IAssistantBrain brain, TimeProvider clock, ILogger<AssistantService> log) : IAssistantTurns
 {
     public static readonly TimeSpan TurnLimit = TimeSpan.FromSeconds(45);
+    /// <summary>How long a spoken confirmation (Direct mode, Confirm tier) waits for yes or no.</summary>
+    public static readonly TimeSpan ConfirmLimit = TimeSpan.FromSeconds(20);
     private static readonly TimeSpan PartialEvery = TimeSpan.FromMilliseconds(250);
     private const int RememberedTurns = 64;
     private const string Denied = """{"behavior":"deny","message":"PhoneBox allows only its own tools."}""";
@@ -39,6 +41,7 @@ public sealed class AssistantService(ConfigStore cfg, PushStore push, ApprovalSt
     private readonly LinkedList<Guid> _seen = new();
     private Turn? _current;
     private Task _lastRun = Task.CompletedTask;
+    private readonly Dictionary<Guid, TaskCompletionSource<bool>> _confirms = new(); // open spoken confirmations
 
     public Guid? Current { get { lock (_lock) return _current?.Id; } }
 
@@ -77,6 +80,17 @@ public sealed class AssistantService(ConfigStore cfg, PushStore push, ApprovalSt
         }
         t.Stop.Cancel();
         log.LogInformation("assistant turn {Turn} cancelled", turn);
+        return true;
+    }
+
+    /// <summary>The phone's yes or no to a spoken confirmation. False for an unknown id, or one already answered or expired.</summary>
+    public bool Confirm(Guid confirmId, bool yes)
+    {
+        TaskCompletionSource<bool>? answer;
+        lock (_lock)
+            if (!_confirms.Remove(confirmId, out answer)) return false;
+        answer.TrySetResult(yes);
+        log.LogInformation("assistant confirmation {Confirm}: {Answer}", confirmId, yes ? "yes" : "no");
         return true;
     }
 
@@ -204,8 +218,13 @@ public sealed class AssistantService(ConfigStore cfg, PushStore push, ApprovalSt
         }
 
         var description = tool.Describe(input, t.Scope);
-        // Confirm in Direct mode uses the card until the spoken confirmation exists (Task 13): the safe default.
-        if (tier == Tier.Tap || (tier == Tier.Confirm && t.Mode == TurnMode.Direct))
+        // Direct mode asks for a spoken yes before a Confirm action; Review mode already had the request reviewed
+        if (tier == Tier.Confirm && t.Mode == TurnMode.Direct && !await AskConfirmAsync(t, description, ct))
+        {
+            log.LogInformation("assistant tool {Tool} ({Tier}): not confirmed", tool.Name, tier);
+            return new(false, "Not done: you did not confirm.");
+        }
+        if (tier == Tier.Tap)
         {
             var id = Guid.NewGuid().ToString("N");
             Emit(t, new { turn = t.Id, type = "approval", id, text = $"Tap Allow on the phone to {LowerFirst(description)}." });
@@ -230,6 +249,30 @@ public sealed class AssistantService(ConfigStore cfg, PushStore push, ApprovalSt
         log.LogInformation("assistant tool {Tool} ({Tier}): {Outcome}", tool.Name, tier, result.Ok ? "ok" : "failed");
         Emit(t, new { turn = t.Id, type = "action", tool = tool.Name, text = description, ok = result.Ok });
         return result;
+    }
+
+    /// <summary>Asks the phone "description?" and waits up to <see cref="ConfirmLimit"/> for the answer; no answer is no.</summary>
+    private async Task<bool> AskConfirmAsync(Turn t, string description, CancellationToken ct)
+    {
+        var id = Guid.NewGuid();
+        var answer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        // The limit starts before the question goes out, so it runs from the moment the phone can see it
+        using var limit = new CancellationTokenSource(ConfirmLimit, clock);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, limit.Token);
+        lock (_lock) _confirms[id] = answer;
+        try
+        {
+            Emit(t, new { turn = t.Id, type = "confirm", id, text = description + "?", timeoutMs = (int)ConfirmLimit.TotalMilliseconds });
+            return await answer.Task.WaitAsync(linked.Token);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            return false; // no answer in time
+        }
+        finally
+        {
+            lock (_lock) _confirms.Remove(id);
+        }
     }
 
     private static string LowerFirst(string text) =>

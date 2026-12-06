@@ -85,6 +85,15 @@ internal static class AssistantApi
             return Results.Json(new { turn = id }, statusCode: StatusCodes.Status202Accepted);
         });
 
+        // The answer to a spoken confirmation (Direct mode): yes or no, one time per id.
+        app.MapPost("/api/panel-home/assistant-confirm", (HttpRequest req, [FromServices] ConfigStore cfg, [FromServices] AssistantService assistant,
+            Guid id, string? value) =>
+        {
+            if (Gate(req, cfg.Get()) is null) return Results.StatusCode(403);
+            if (value is not ("yes" or "no")) return Error("Answer yes or no.", 400);
+            return assistant.Confirm(id, value == "yes") ? Results.Json(new { ok = true }) : Results.StatusCode(404);
+        });
+
         app.MapPost("/api/panel-home/assistant-cancel", (HttpRequest req, [FromServices] ConfigStore cfg, [FromServices] AssistantService assistant, Guid id) =>
         {
             if (Gate(req, cfg.Get()) is null) return Results.StatusCode(403);

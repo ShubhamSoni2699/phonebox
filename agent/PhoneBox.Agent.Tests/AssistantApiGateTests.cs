@@ -89,7 +89,14 @@ public sealed class AssistantApiGateTests : IAsyncLifetime
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton(sp => new MicPrivacyState(_push, TimeProvider.System));
         builder.Services.AddSingleton(sp => new ApprovalStore(_push, NullLogger<ApprovalStore>.Instance));
-        builder.Services.AddSingleton(sp => new AssistantTools(sp));
+        // The registry's tools and one harmless Confirm tool, so a test can reach a spoken confirmation
+        builder.Services.AddSingleton(sp =>
+        {
+            var real = new AssistantTools(sp);
+            return new AssistantTools(AssistantTools.Names.Select(name => real.Find(name)!).Append(new AssistantTool("test_confirm",
+                "A test tool", JsonSerializer.Deserialize<JsonElement>("{\"type\":\"object\",\"additionalProperties\":false}"),
+                Tier.Confirm, _ => Tier.Auto, (_, _) => "Run the test", (_, _, _) => Task.FromResult(new ToolResult(true, "The test ran.")))));
+        });
         builder.Services.AddSingleton<IAssistantBrain>(_brain);
         builder.Services.AddSingleton<ILogger<AssistantService>>(NullLogger<AssistantService>.Instance);
         builder.Services.AddSingleton<AssistantService>();
@@ -145,7 +152,34 @@ public sealed class AssistantApiGateTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Forbidden, (await Ask("what time is it")).Status);
         Assert.Equal(HttpStatusCode.Forbidden,
             (await Send(HttpMethod.Post, "wifi", $"/api/panel-home/assistant-cancel?id={Guid.NewGuid()}")).Status);
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await Send(HttpMethod.Post, "wifi", $"/api/panel-home/assistant-confirm?id={Guid.NewGuid()}&value=yes")).Status);
         Assert.Equal(0, _brain.Asks);
+    }
+
+    [Fact]
+    public async Task ConfirmRouteTakesOnlyYesOrNo()
+    {
+        Configure(voiceControl: true, enabled: true, mode: "direct");
+        var service = _app!.Services.GetRequiredService<AssistantService>();
+        var result = new TaskCompletionSource<ToolResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _brain.Script = async ct => result.SetResult(await service.RunToolAsync("test_confirm", JsonSerializer.SerializeToElement(new { }), ct));
+        Assert.Equal(HttpStatusCode.Accepted, (await Ask("run the test", mode: "direct")).Status);
+
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        JsonElement? ask = null;
+        while ((ask = _push.Since(0).Where(e => e.Kind == "assistant" && e.Data?.GetProperty("type").GetString() == "confirm")
+                   .Select(e => e.Data).FirstOrDefault()) is null && DateTime.UtcNow < deadline)
+            await Task.Delay(10);
+        var id = ask!.Value.GetProperty("id").GetString();
+
+        string Path(string query) => "/api/panel-home/assistant-confirm?" + query;
+        Assert.Equal(HttpStatusCode.BadRequest, (await Send(HttpMethod.Post, "wifi", Path($"id={id}&value=maybe"))).Status);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Send(HttpMethod.Post, "wifi", Path($"id={id}"))).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await Send(HttpMethod.Post, "wifi", Path($"id={Guid.NewGuid()}&value=yes"))).Status);
+        Assert.Equal(HttpStatusCode.OK, (await Send(HttpMethod.Post, "wifi", Path($"id={id}&value=yes"))).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await Send(HttpMethod.Post, "wifi", Path($"id={id}&value=no"))).Status);
+        Assert.Equal(new ToolResult(true, "The test ran."), await result.Task.WaitAsync(TimeSpan.FromSeconds(10)));
     }
 
     [Fact]
@@ -285,6 +319,8 @@ public sealed class AssistantApiGateTests : IAsyncLifetime
         public string? LastText;
         public TaskCompletionSource Asked { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public BrainStatus Status => new(true, "Claude Code 2.1.337 ready");
+        /// <summary>Runs in the brain phase of each turn, before the hold (a test's tool call).</summary>
+        public Func<CancellationToken, Task>? Script;
 
         public async IAsyncEnumerable<BrainEvent> AskAsync(string text, Guid conversation,
             [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
@@ -292,6 +328,7 @@ public sealed class AssistantApiGateTests : IAsyncLifetime
             LastText = text;
             Interlocked.Increment(ref _asks);
             Asked.TrySetResult();
+            if (Script is { } script) await script(ct);
             await Task.Delay(Timeout.Infinite, ct);
             yield break;
         }

@@ -340,17 +340,95 @@ public sealed class AssistantServiceTests : IDisposable
         Assert.True(action.GetProperty("ok").GetBoolean());
     }
 
+    private async Task<(Guid Id, JsonElement Event)> Asked()
+    {
+        await Until(() => Events().Any(e => Type(e) == "confirm"));
+        var e = Events().Single(e => Type(e) == "confirm");
+        return (Guid.Parse(e.GetProperty("id").GetString()!), e);
+    }
+
     [Fact]
-    public async Task ConfirmToolInDirectModeUsesTheCard()
+    public async Task DirectConfirmRunsAfterYes()
     {
         var pending = RunThroughTheBrain("run_shortcut", new { name = "Terminal" }, TurnMode.Direct);
-        var card = await Card();
+        var (id, ask) = await Asked();
 
-        Assert.Equal("run_shortcut", card.Tool);
+        Assert.Equal("Run the shortcut Terminal?", ask.GetProperty("text").GetString());
+        Assert.Equal(20000, ask.GetProperty("timeoutMs").GetInt32());
         Assert.Empty(_ran);
-        Assert.True(_approvals.Decide(card.Id, "allow"));
-        Assert.True((await pending).Ok);
+        Assert.Empty(_approvals.Snapshot()); // a spoken question, not the card
+        Assert.True(_service.Confirm(id, yes: true));
+        Assert.Equal(new ToolResult(true, "run_shortcut ran."), await pending);
         Assert.Equal("run_shortcut", Assert.Single(_ran).Tool);
+    }
+
+    [Fact]
+    public async Task DirectConfirmStopsAfterNo()
+    {
+        var pending = RunThroughTheBrain("run_shortcut", new { name = "Terminal" }, TurnMode.Direct);
+        var (id, _) = await Asked();
+
+        Assert.True(_service.Confirm(id, yes: false));
+        Assert.Equal(new ToolResult(false, "Not done: you did not confirm."), await pending);
+        Assert.Empty(_ran);
+    }
+
+    [Fact]
+    public async Task DirectConfirmIsNoAfter20Seconds()
+    {
+        var pending = RunThroughTheBrain("run_shortcut", new { name = "Terminal" }, TurnMode.Direct);
+        var (id, _) = await Asked();
+
+        _clock.Advance(TimeSpan.FromSeconds(19));
+        await Task.Delay(100);
+        Assert.False(pending.IsCompleted);
+        _clock.Advance(TimeSpan.FromSeconds(1));
+        Assert.Equal(new ToolResult(false, "Not done: you did not confirm."), await pending);
+        Assert.Empty(_ran);
+        Assert.False(_service.Confirm(id, yes: true)); // too late: the id is gone
+    }
+
+    [Fact]
+    public async Task ConfirmIdsAreSingleUse()
+    {
+        Assert.False(_service.Confirm(Guid.NewGuid(), yes: true));
+        var pending = RunThroughTheBrain("run_shortcut", new { name = "Terminal" }, TurnMode.Direct);
+        var (id, _) = await Asked();
+
+        Assert.True(_service.Confirm(id, yes: true));
+        Assert.False(_service.Confirm(id, yes: true));
+        Assert.False(_service.Confirm(id, yes: false));
+        Assert.True((await pending).Ok);
+        Assert.Single(_ran);
+    }
+
+    [Fact]
+    public async Task ReviewModeNeverAsks()
+    {
+        Assert.True((await RunThroughTheBrain("run_shortcut", new { name = "Terminal" })).Ok);
+        Assert.True((await RunThroughTheBrain("set_volume", new { level = 30 }, TurnMode.Direct)).Ok); // Auto never asks
+        Assert.DoesNotContain(Events(), e => Type(e) == "confirm");
+        Assert.Equal(2, _ran.Count);
+    }
+
+    [Fact]
+    public async Task CancelEndsTheConfirmWait()
+    {
+        var result = new TaskCompletionSource<ToolResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _brain.Reply = (_, ct) => CallTool(ct);
+        var turn = Start("please do it", TurnMode.Direct);
+        var (id, _) = await Asked();
+
+        Assert.True(_service.Cancel(turn));
+        Assert.Equal("The request ended before the action ran.", (await result.Task.WaitAsync(TimeSpan.FromSeconds(10))).Text);
+        Assert.False(_service.Confirm(id, yes: true));
+        Assert.Empty(_ran);
+
+        async IAsyncEnumerable<BrainEvent> CallTool([EnumeratorCancellation] CancellationToken ct)
+        {
+            result.SetResult(await _service.RunToolAsync("run_shortcut", JsonSerializer.SerializeToElement(new { name = "Terminal" }), ct));
+            yield break;
+        }
     }
 
     [Fact]
