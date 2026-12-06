@@ -20,6 +20,7 @@ public sealed class AssistantService(ConfigStore cfg, PushStore push, ApprovalSt
     private static readonly TimeSpan PartialEvery = TimeSpan.FromMilliseconds(250);
     private const int RememberedTurns = 64;
     private const string Denied = """{"behavior":"deny","message":"PhoneBox allows only its own tools."}""";
+    private const string NotAllowed = """{"behavior":"deny","message":"The owner did not allow it."}""";
 
     private sealed class Turn(Guid id, Guid conversation, TurnMode mode, TurnScope scope, long startedAtMs, CancellationTokenSource limit)
     {
@@ -110,8 +111,53 @@ public sealed class AssistantService(ConfigStore cfg, PushStore push, ApprovalSt
         }
     }
 
-    /// <summary>Phase 3: the brain may use only PhoneBox's own tools, which <c>--allowedTools</c> already allows.</summary>
-    public Task<string> ApproveAsync(string toolName, JsonElement input, CancellationToken ct) => Task.FromResult(Denied);
+    /// <summary>
+    /// Claude Code's permission prompt (<c>--permission-prompt-tool</c>). PhoneBox's own tools never reach it
+    /// (<c>--allowedTools</c> allows them). A tool <c>mcp__&lt;server&gt;__&lt;tool&gt;</c> of an owner server chosen in the
+    /// settings, during a turn, follows the tier <c>mcp:&lt;server&gt;</c> (default Tap) as PhoneBox's tools do; every other
+    /// tool is denied. The input goes back unchanged and is never logged.
+    /// </summary>
+    public async Task<string> ApproveAsync(string toolName, JsonElement input, CancellationToken ct)
+    {
+        var settings = cfg.Get().Assistant;
+        // the longest name wins, so a server "a" never answers for the tools of a server "a__b"
+        var server = settings.McpServers.Where(s => toolName.StartsWith(OwnerMcpServers.ToolPrefix(s), StringComparison.Ordinal))
+            .MaxBy(s => OwnerMcpServers.ToolPrefix(s).Length);
+        var tool = server is null ? "" : toolName[OwnerMcpServers.ToolPrefix(server).Length..];
+        if (server is null || tool.Length == 0)
+        {
+            log.LogInformation("assistant approve {Tool}: not a chosen owner server", toolName);
+            return Denied;
+        }
+        Turn? t;
+        lock (_lock) t = _current is { InBrain: true } current && !current.Stop.IsCancellationRequested ? current : null;
+        if (t is null) return NotAllowed;
+
+        var tier = settings.Tiers.GetValueOrDefault("mcp:" + server) switch
+        {
+            "off" => Tier.Off,
+            "auto" => Tier.Auto,
+            "confirm" => Tier.Confirm,
+            _ => Tier.Tap,
+        };
+        var description = $"Use {tool} on {server}";
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, t.Stop.Token, t.Limit.Token);
+        bool allowed;
+        try
+        {
+            allowed = tier switch
+            {
+                Tier.Off => false,
+                Tier.Auto => true,
+                // as for PhoneBox's tools: Direct mode asks for a spoken yes; Review mode already had the request reviewed
+                Tier.Confirm => t.Mode != TurnMode.Direct || await AskConfirmAsync(t, description, linked.Token),
+                _ => await AskTapAsync(t, toolName, description, linked.Token),
+            };
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { allowed = false; }
+        log.LogInformation("assistant tool {Tool} ({Tier}): {Outcome}", toolName, tier, allowed ? "allowed" : "not allowed");
+        return allowed ? JsonSerializer.Serialize(new { behavior = "allow", updatedInput = input }) : NotAllowed;
+    }
 
     private async Task RunAsync(Turn t, string text, Task previous)
     {
@@ -224,19 +270,10 @@ public sealed class AssistantService(ConfigStore cfg, PushStore push, ApprovalSt
             log.LogInformation("assistant tool {Tool} ({Tier}): not confirmed", tool.Name, tier);
             return new(false, "Not done: you did not confirm.");
         }
-        if (tier == Tier.Tap)
+        if (tier == Tier.Tap && !await AskTapAsync(t, tool.Name, description, ct))
         {
-            var id = Guid.NewGuid().ToString("N");
-            Emit(t, new { turn = t.Id, type = "approval", id, text = $"Tap Allow on the phone to {LowerFirst(description)}." });
-            var card = new Approval(id, "PhoneBox assistant", "", "", "", tool.Name, description, null,
-                clock.GetUtcNow().ToUnixTimeMilliseconds(), t.StartedAtMs + (long)TurnLimit.TotalMilliseconds, HighRisk: true);
-            var decision = await approvals.AskAsync(card, ct);
-            ct.ThrowIfCancellationRequested();
-            if (decision != "allow")
-            {
-                log.LogInformation("assistant tool {Tool} ({Tier}): not allowed", tool.Name, tier);
-                return new(false, "You did not allow it.");
-            }
+            log.LogInformation("assistant tool {Tool} ({Tier}): not allowed", tool.Name, tier);
+            return new(false, "You did not allow it.");
         }
 
         ToolResult result;
@@ -249,6 +286,21 @@ public sealed class AssistantService(ConfigStore cfg, PushStore push, ApprovalSt
         log.LogInformation("assistant tool {Tool} ({Tier}): {Outcome}", tool.Name, tier, result.Ok ? "ok" : "failed");
         Emit(t, new { turn = t.Id, type = "action", tool = tool.Name, text = description, ok = result.Ok });
         return result;
+    }
+
+    /// <summary>
+    /// The phone says "Tap Allow on the phone to …" (an approval event before the card), then shows a high-risk approval
+    /// card until the turn's limit. True only for Allow.
+    /// </summary>
+    private async Task<bool> AskTapAsync(Turn t, string toolName, string description, CancellationToken ct)
+    {
+        var id = Guid.NewGuid().ToString("N");
+        Emit(t, new { turn = t.Id, type = "approval", id, text = $"Tap Allow on the phone to {LowerFirst(description)}." });
+        var card = new Approval(id, "PhoneBox assistant", "", "", "", toolName, description, null,
+            clock.GetUtcNow().ToUnixTimeMilliseconds(), t.StartedAtMs + (long)TurnLimit.TotalMilliseconds, HighRisk: true);
+        var decision = await approvals.AskAsync(card, ct);
+        ct.ThrowIfCancellationRequested();
+        return decision == "allow";
     }
 
     /// <summary>Asks the phone "description?" and waits up to <see cref="ConfirmLimit"/> for the answer; no answer is no.</summary>

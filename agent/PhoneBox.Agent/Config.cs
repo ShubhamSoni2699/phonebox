@@ -890,6 +890,11 @@ public sealed partial class ConfigStore(string path)
 
     private readonly Lock _lock = new();
     private AgentConfig _config = Normalize(new AgentConfig());
+
+    /// <summary>Claude Code's settings file, whose MCP servers the voice assistant may use (see <see cref="OwnerMcpServers"/>).</summary>
+    internal string OwnerMcpConfig { get; init; } = OwnerMcpServers.DefaultPath;
+
+    private IReadOnlyCollection<string>? OwnerServers() => OwnerMcpServers.Names(OwnerMcpConfig);
     private DateTime _stamp = DateTime.MinValue;
     private DateTime _seen = DateTime.MinValue; // write time of the file as last looked at, readable or not
 
@@ -918,7 +923,7 @@ public sealed partial class ConfigStore(string path)
                 _seen = stamp;
                 if (stamp != _stamp)
                 {
-                    _config = Normalize(JsonSerializer.Deserialize<AgentConfig>(File.ReadAllText(path), ReadOpts) ?? new());
+                    _config = Normalize(JsonSerializer.Deserialize<AgentConfig>(File.ReadAllText(path), ReadOpts) ?? new(), ownerServers: OwnerServers);
                     _stamp = stamp;
                 }
             }
@@ -981,7 +986,7 @@ public sealed partial class ConfigStore(string path)
         catch (JsonException ex) { return "Invalid JSON: " + ex.Message; }
 
         var staleIds = Get().Shortcuts.Select(s => s.Id).ToHashSet(StringComparer.Ordinal);
-        cfg = Normalize(cfg, staleIds);
+        cfg = Normalize(cfg, staleIds, OwnerServers);
         foreach (var s in cfg.Shortcuts)
         {
             if (string.IsNullOrWhiteSpace(s.Cmd)) return $"Shortcut '{s.Label}' has no command";
@@ -1019,7 +1024,7 @@ public sealed partial class ConfigStore(string path)
     }
 
     /// <summary>Fills in defaults: builds pages from templates, migrates old pages, generates unique ids.</summary>
-    private static AgentConfig Normalize(AgentConfig c, IReadOnlySet<string>? staleIds = null)
+    private static AgentConfig Normalize(AgentConfig c, IReadOnlySet<string>? staleIds = null, Func<IReadOnlyCollection<string>?>? ownerServers = null)
     {
         if (c.LibreHardwareMonitorPort is < 1 or > 65535)
             c.LibreHardwareMonitorPort = AgentConfig.DefaultLibreHardwareMonitorPort;
@@ -1186,7 +1191,7 @@ public sealed partial class ConfigStore(string path)
         c.Ping.Adapters = (c.Ping.Adapters ?? []).Where(a => !string.IsNullOrWhiteSpace(a)).Select(a => a.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Take(16).ToList();
         c.Obs ??= new();
         c.Mqtt = MqttConfig.Normalized(c.Mqtt);
-        (c.Assistant ??= new()).Normalize();
+        (c.Assistant ??= new()).Normalize(ownerServers);
         c.PhoneMic ??= new();
         var mic = c.PhoneMic;
         if (!ScrcpyAudio.MicSources.Contains(mic.Source)) mic.Source = "mic-camcorder";

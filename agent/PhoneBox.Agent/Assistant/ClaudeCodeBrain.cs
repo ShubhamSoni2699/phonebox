@@ -33,7 +33,7 @@ public sealed class ClaudeCodeBrain : IAssistantBrain, IAsyncDisposable
     // The gate protects the child, the conversation and the idle timer. It is held for the entire stream read.
     private IClaudeProcess? _process;
     private CancellationToken _processInterval;
-    private (string Model, string Effort) _options;
+    private (string Model, string Effort, string Servers) _options; // a change starts a new child
     private bool _retiring;
     private Guid? _conversation;
     private CancellationTokenSource? _idle;
@@ -193,7 +193,7 @@ public sealed class ClaudeCodeBrain : IAssistantBrain, IAsyncDisposable
             var oldConversation = conversation is { } next && _conversation is { } used && used != next;
             var idleExpired = conversation is not null && _idle is not null && _clock.GetElapsedTime(_idleSince) >= _idleTime;
             if ((!enabled || _retiring || _process.HasExited || _processInterval != interval ||
-                    _options != (config.CliModel, config.Effort) || oldConversation || idleExpired) && !await CloseProcessAsync())
+                    _options != Options(config) || oldConversation || idleExpired) && !await CloseProcessAsync())
                 return null;
         }
 
@@ -221,12 +221,12 @@ public sealed class ClaudeCodeBrain : IAssistantBrain, IAsyncDisposable
             }
 
             Directory.CreateDirectory(_paths.WorkDir);
-            WriteMcpJson();
+            WriteMcpJson(config);
             interval.ThrowIfCancellationRequested();
             ct.ThrowIfCancellationRequested();
             _process = _start(install.Path, Args(config, _paths), _paths.WorkDir);
             _processInterval = interval;
-            _options = (config.CliModel, config.Effort);
+            _options = Options(config);
             _status = new(true, $"Claude Code {install.Version} ready");
             return _process;
         }
@@ -238,24 +238,32 @@ public sealed class ClaudeCodeBrain : IAssistantBrain, IAsyncDisposable
         }
     }
 
-    private void WriteMcpJson()
+    private static (string, string, string) Options(AssistantConfig config) =>
+        (config.CliModel, config.Effort, string.Join('\n', config.McpServers));
+
+    /// <summary>
+    /// PhoneBox's own server, then the owner's chosen servers as Claude Code's settings file has them (their entries can
+    /// hold secrets: they go only into this file, which only the owner can read).
+    /// </summary>
+    private void WriteMcpJson(AssistantConfig config)
     {
+        var servers = new System.Text.Json.Nodes.JsonObject
+        {
+            [OwnerMcpServers.Reserved] = JsonSerializer.SerializeToNode(new
+            {
+                type = "http",
+                url = FormattableString.Invariant($"http://127.0.0.1:{_localPort}/mcp/phonebox"),
+                headers = new { Authorization = $"Bearer {_token.Value}" },
+            }),
+        };
+        if (config.McpServers.Count > 0 && OwnerMcpServers.Read(_paths.ClaudeJson) is { } owned)
+            foreach (var (name, entry) in owned)
+                if (config.McpServers.Contains(name)) servers[name] = System.Text.Json.Nodes.JsonNode.Parse(entry.GetRawText());
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(_paths.McpJson))!);
         using var file = AppPaths.CreatePrivate(_paths.McpJson);
         if (OperatingSystem.IsLinux() || OperatingSystem.IsMacOS())
             File.SetUnixFileMode(file.SafeFileHandle, UnixFileMode.UserRead | UnixFileMode.UserWrite);
-        JsonSerializer.Serialize(file, new
-        {
-            mcpServers = new
-            {
-                phonebox = new
-                {
-                    type = "http",
-                    url = FormattableString.Invariant($"http://127.0.0.1:{_localPort}/mcp/phonebox"),
-                    headers = new { Authorization = $"Bearer {_token.Value}" },
-                },
-            },
-        });
+        JsonSerializer.Serialize(file, new System.Text.Json.Nodes.JsonObject { ["mcpServers"] = servers });
     }
 
     private static async Task<BrainFailed?> WriteAsync(IClaudeProcess process, string text, CancellationToken ct)

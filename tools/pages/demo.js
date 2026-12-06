@@ -1394,6 +1394,8 @@
       if (!url || !keySet) return json({ ok: false, note: 'Enter an address and key.' });
       return json({ ok: true, note: 'Connected', ...(id === 'trackit' ? { keyEnds: '2027-11-30', scopes: ['stocks', 'cash'] } : {}) });
     }
+    // the names of the owner's MCP servers in Claude Code's settings (names only, never an entry)
+    if (path === '/api/settings/assistant/mcp-servers') return json({ found: true, servers: ['github', 'home-files'] });
     // the voice assistant's state for the settings page: the demo has no phone and no Claude Code to report
     if (path === '/api/settings/assistant') return json({
       privacy: { on: false, reportedAt: 0 },

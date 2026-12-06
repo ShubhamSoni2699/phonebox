@@ -26,6 +26,12 @@ internal static class AssistantApi
         });
         // The Settings page asks for privacy on. Under /api/settings, so local only. There is no route for "off".
         app.MapPost("/api/settings/mic-privacy-on", ([FromServices] MicPrivacyState privacy) => Results.Json(new { request = privacy.RequestOn() }));
+        // The owner's MCP servers that the settings page offers: their names only, never an entry (it can hold secrets).
+        app.MapGet("/api/settings/assistant/mcp-servers", ([FromServices] AssistantPaths paths) =>
+        {
+            var names = OwnerMcpServers.Names(paths.ClaudeJson);
+            return Results.Json(new { found = names is not null, servers = names ?? [] });
+        });
         app.MapGet("/api/settings/assistant", ([FromServices] MicPrivacyState privacy, [FromServices] IAssistantBrain brain, [FromServices] AssistantTools tools) =>
         {
             var status = brain.Status;

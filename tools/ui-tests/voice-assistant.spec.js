@@ -537,6 +537,24 @@ test.describe('Voice assistant settings', () => {
   });
 });
 
+test.describe('Owner MCP servers in the settings', () => {
+  test('a chosen server gets a tier, Tap first; a cleared one loses it', async ({page}) => {
+    await page.goto('/settings/#general');
+    const github = page.getByRole('checkbox', {name: 'github'});
+    await expect(github).not.toBeChecked();
+    await expect(page.getByLabel('Tier')).toHaveCount(0);
+    await github.check();
+    expect(await page.evaluate(() => cfg.assistant.mcpServers)).toEqual(['github']);
+    await expect(page.getByLabel('Tier')).toHaveValue('tap');
+    await page.getByLabel('Tier').selectOption('auto');
+    expect(await page.evaluate(() => cfg.assistant.tiers['mcp:github'])).toBe('auto');
+    await expect(page.locator('#save')).toBeEnabled();
+    await github.uncheck();
+    expect(await page.evaluate(() => [cfg.assistant.mcpServers, cfg.assistant.tiers['mcp:github']])).toEqual([[], undefined]);
+    await expect(page.getByLabel('Tier')).toHaveCount(0);
+  });
+});
+
 test('confirmAnswer accepts only a clear yes', async ({page}) => {
   await page.goto('/panel/');
   const r = await page.evaluate(async () => {

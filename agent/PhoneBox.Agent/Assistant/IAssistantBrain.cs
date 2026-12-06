@@ -23,8 +23,11 @@ public interface IClaudeProcess : IAsyncDisposable
     bool HasExited { get; }
 }
 
-public sealed record AssistantPaths(string WorkDir, string McpJson)
+/// <param name="OwnerConfig">Claude Code's settings file with the owner's MCP servers; null: <see cref="OwnerMcpServers.DefaultPath"/>.</param>
+public sealed record AssistantPaths(string WorkDir, string McpJson, string? OwnerConfig = null)
 {
+    internal string ClaudeJson => OwnerConfig ?? OwnerMcpServers.DefaultPath;
+
     private const int DefaultPort = 8765;
     private const string FolderName = "assistant";
     private const string DevelopmentPrefix = FolderName + "-";

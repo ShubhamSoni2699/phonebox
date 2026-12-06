@@ -66,7 +66,10 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.ai_task_background": "Background AI task",
       "s.assistant.tool.docker_action": "Start and stop containers",
       "s.assistant.tool.kill_process": "End a process",
-      "s.assistant.tool.type_on_laptop": "Type on the laptop"
+      "s.assistant.tool.type_on_laptop": "Type on the laptop",
+      "s.assistant.mcpHint": "Claude Code's own MCP servers that the assistant may use. Each use of their tools follows the tier you set here.",
+      "s.assistant.mcpNone": "Claude Code has no MCP servers in its settings.",
+      "s.assistant.mcpTier": "Tier"
     }
   },
   "tr": {
@@ -120,7 +123,10 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.ai_task_background": "Arka planda yapay zekâ görevi",
       "s.assistant.tool.docker_action": "Kapsayıcıları başlat ve durdur",
       "s.assistant.tool.kill_process": "Bir işlemi sonlandır",
-      "s.assistant.tool.type_on_laptop": "Dizüstü bilgisayarda yaz"
+      "s.assistant.tool.type_on_laptop": "Dizüstü bilgisayarda yaz",
+      "s.assistant.mcpHint": "Asistanın kullanabileceği Claude Code MCP sunucuları. Araçlarının her kullanımı burada seçtiğiniz düzeye uyar.",
+      "s.assistant.mcpNone": "Claude Code ayarlarında MCP sunucusu yok.",
+      "s.assistant.mcpTier": "Düzey"
     }
   },
   "de": {
@@ -174,7 +180,10 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.ai_task_background": "KI-Aufgabe im Hintergrund",
       "s.assistant.tool.docker_action": "Container starten und stoppen",
       "s.assistant.tool.kill_process": "Prozess beenden",
-      "s.assistant.tool.type_on_laptop": "Auf dem Laptop tippen"
+      "s.assistant.tool.type_on_laptop": "Auf dem Laptop tippen",
+      "s.assistant.mcpHint": "Die eigenen MCP-Server von Claude Code, die der Assistent verwenden darf. Jede Nutzung ihrer Werkzeuge folgt der hier gewählten Stufe.",
+      "s.assistant.mcpNone": "Claude Code hat in seinen Einstellungen keine MCP-Server.",
+      "s.assistant.mcpTier": "Stufe"
     }
   },
   "fr": {
@@ -228,7 +237,10 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.ai_task_background": "Tâche d'IA en arrière-plan",
       "s.assistant.tool.docker_action": "Démarrer et arrêter des conteneurs",
       "s.assistant.tool.kill_process": "Arrêter un processus",
-      "s.assistant.tool.type_on_laptop": "Saisir sur l'ordinateur portable"
+      "s.assistant.tool.type_on_laptop": "Saisir sur l'ordinateur portable",
+      "s.assistant.mcpHint": "Les serveurs MCP de Claude Code que l'assistant peut utiliser. Chaque utilisation de leurs outils suit le niveau choisi ici.",
+      "s.assistant.mcpNone": "Claude Code n'a aucun serveur MCP dans ses réglages.",
+      "s.assistant.mcpTier": "Niveau"
     }
   },
   "es": {
@@ -282,7 +294,10 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.ai_task_background": "Tarea de IA en segundo plano",
       "s.assistant.tool.docker_action": "Iniciar y detener contenedores",
       "s.assistant.tool.kill_process": "Finalizar un proceso",
-      "s.assistant.tool.type_on_laptop": "Escribir en el portátil"
+      "s.assistant.tool.type_on_laptop": "Escribir en el portátil",
+      "s.assistant.mcpHint": "Los servidores MCP de Claude Code que puede usar el asistente. Cada uso de sus herramientas sigue el nivel que elijas aquí.",
+      "s.assistant.mcpNone": "Claude Code no tiene servidores MCP en su configuración.",
+      "s.assistant.mcpTier": "Nivel"
     }
   },
   "it": {
@@ -336,7 +351,10 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.ai_task_background": "Attività IA in background",
       "s.assistant.tool.docker_action": "Avviare e fermare container",
       "s.assistant.tool.kill_process": "Terminare un processo",
-      "s.assistant.tool.type_on_laptop": "Scrivere sul portatile"
+      "s.assistant.tool.type_on_laptop": "Scrivere sul portatile",
+      "s.assistant.mcpHint": "I server MCP di Claude Code che l'assistente può usare. Ogni uso dei loro strumenti segue il livello scelto qui.",
+      "s.assistant.mcpNone": "Claude Code non ha server MCP nelle sue impostazioni.",
+      "s.assistant.mcpTier": "Livello"
     }
   },
   "pt": {
@@ -390,7 +408,10 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.ai_task_background": "Tarefa de IA em segundo plano",
       "s.assistant.tool.docker_action": "Iniciar e parar contentores",
       "s.assistant.tool.kill_process": "Terminar um processo",
-      "s.assistant.tool.type_on_laptop": "Escrever no portátil"
+      "s.assistant.tool.type_on_laptop": "Escrever no portátil",
+      "s.assistant.mcpHint": "Os servidores MCP do Claude Code que o assistente pode usar. Cada utilização das suas ferramentas segue o nível escolhido aqui.",
+      "s.assistant.mcpNone": "O Claude Code não tem servidores MCP nas definições.",
+      "s.assistant.mcpTier": "Nível"
     }
   },
   "pt-BR": {
@@ -444,7 +465,10 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.ai_task_background": "Tarefa de IA em segundo plano",
       "s.assistant.tool.docker_action": "Iniciar e parar contêineres",
       "s.assistant.tool.kill_process": "Encerrar um processo",
-      "s.assistant.tool.type_on_laptop": "Digitar no notebook"
+      "s.assistant.tool.type_on_laptop": "Digitar no notebook",
+      "s.assistant.mcpHint": "Os servidores MCP do Claude Code que o assistente pode usar. Cada uso das ferramentas deles segue o nível escolhido aqui.",
+      "s.assistant.mcpNone": "O Claude Code não tem servidores MCP nas configurações.",
+      "s.assistant.mcpTier": "Nível"
     }
   },
   "ro": {
@@ -498,7 +522,10 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.ai_task_background": "Sarcină AI în fundal",
       "s.assistant.tool.docker_action": "Pornire și oprire containere",
       "s.assistant.tool.kill_process": "Încheierea unui proces",
-      "s.assistant.tool.type_on_laptop": "Scriere pe laptop"
+      "s.assistant.tool.type_on_laptop": "Scriere pe laptop",
+      "s.assistant.mcpHint": "Serverele MCP ale Claude Code pe care le poate folosi asistentul. Fiecare folosire a instrumentelor lor urmează nivelul ales aici.",
+      "s.assistant.mcpNone": "Claude Code nu are servere MCP în setări.",
+      "s.assistant.mcpTier": "Nivel"
     }
   },
   "nl": {
@@ -552,7 +579,10 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.ai_task_background": "AI-taak op de achtergrond",
       "s.assistant.tool.docker_action": "Containers starten en stoppen",
       "s.assistant.tool.kill_process": "Een proces beëindigen",
-      "s.assistant.tool.type_on_laptop": "Typen op de laptop"
+      "s.assistant.tool.type_on_laptop": "Typen op de laptop",
+      "s.assistant.mcpHint": "De eigen MCP-servers van Claude Code die de assistent mag gebruiken. Elk gebruik van hun tools volgt het niveau dat u hier kiest.",
+      "s.assistant.mcpNone": "Claude Code heeft geen MCP-servers in zijn instellingen.",
+      "s.assistant.mcpTier": "Niveau"
     }
   },
   "pl": {
@@ -606,7 +636,10 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.ai_task_background": "Zadanie AI w tle",
       "s.assistant.tool.docker_action": "Uruchamianie i zatrzymywanie kontenerów",
       "s.assistant.tool.kill_process": "Zakończenie procesu",
-      "s.assistant.tool.type_on_laptop": "Pisanie na laptopie"
+      "s.assistant.tool.type_on_laptop": "Pisanie na laptopie",
+      "s.assistant.mcpHint": "Serwery MCP Claude Code, których może używać asystent. Każde użycie ich narzędzi podlega poziomowi wybranemu tutaj.",
+      "s.assistant.mcpNone": "Claude Code nie ma serwerów MCP w ustawieniach.",
+      "s.assistant.mcpTier": "Poziom"
     }
   },
   "ru": {
@@ -660,7 +693,10 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.ai_task_background": "Фоновая задача ИИ",
       "s.assistant.tool.docker_action": "Запуск и остановка контейнеров",
       "s.assistant.tool.kill_process": "Завершение процесса",
-      "s.assistant.tool.type_on_laptop": "Ввод текста на ноутбуке"
+      "s.assistant.tool.type_on_laptop": "Ввод текста на ноутбуке",
+      "s.assistant.mcpHint": "MCP-серверы Claude Code, которыми может пользоваться ассистент. Каждое использование их инструментов подчиняется уровню, выбранному здесь.",
+      "s.assistant.mcpNone": "В настройках Claude Code нет MCP-серверов.",
+      "s.assistant.mcpTier": "Уровень"
     }
   },
   "el": {
@@ -714,7 +750,10 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.ai_task_background": "Εργασία ΤΝ στο παρασκήνιο",
       "s.assistant.tool.docker_action": "Εκκίνηση και διακοπή κοντέινερ",
       "s.assistant.tool.kill_process": "Τερματισμός διεργασίας",
-      "s.assistant.tool.type_on_laptop": "Πληκτρολόγηση στον φορητό"
+      "s.assistant.tool.type_on_laptop": "Πληκτρολόγηση στον φορητό",
+      "s.assistant.mcpHint": "Οι διακομιστές MCP του Claude Code που μπορεί να χρησιμοποιεί ο βοηθός. Κάθε χρήση των εργαλείων τους ακολουθεί το επίπεδο που ορίζετε εδώ.",
+      "s.assistant.mcpNone": "Το Claude Code δεν έχει διακομιστές MCP στις ρυθμίσεις του.",
+      "s.assistant.mcpTier": "Επίπεδο"
     }
   },
   "vi": {
@@ -768,7 +807,10 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.ai_task_background": "Tác vụ AI chạy nền",
       "s.assistant.tool.docker_action": "Khởi động và dừng container",
       "s.assistant.tool.kill_process": "Kết thúc một tiến trình",
-      "s.assistant.tool.type_on_laptop": "Gõ trên laptop"
+      "s.assistant.tool.type_on_laptop": "Gõ trên laptop",
+      "s.assistant.mcpHint": "Các máy chủ MCP của Claude Code mà trợ lý được dùng. Mỗi lần dùng công cụ của chúng theo cấp bạn chọn ở đây.",
+      "s.assistant.mcpNone": "Claude Code không có máy chủ MCP nào trong cài đặt.",
+      "s.assistant.mcpTier": "Cấp"
     }
   },
   "zh": {
@@ -822,7 +864,10 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.ai_task_background": "后台 AI 任务",
       "s.assistant.tool.docker_action": "启动和停止容器",
       "s.assistant.tool.kill_process": "结束进程",
-      "s.assistant.tool.type_on_laptop": "在笔记本电脑上输入"
+      "s.assistant.tool.type_on_laptop": "在笔记本电脑上输入",
+      "s.assistant.mcpHint": "助手可以使用的 Claude Code MCP 服务器。每次使用其工具都遵循你在这里设置的级别。",
+      "s.assistant.mcpNone": "Claude Code 的设置中没有 MCP 服务器。",
+      "s.assistant.mcpTier": "级别"
     }
   },
   "ja": {
@@ -876,7 +921,10 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.ai_task_background": "バックグラウンドの AI タスク",
       "s.assistant.tool.docker_action": "コンテナーの開始と停止",
       "s.assistant.tool.kill_process": "プロセスを終了",
-      "s.assistant.tool.type_on_laptop": "ノートパソコンで入力"
+      "s.assistant.tool.type_on_laptop": "ノートパソコンで入力",
+      "s.assistant.mcpHint": "アシスタントが使ってよい Claude Code の MCP サーバーです。ツールを使うたびに、ここで選んだレベルに従います。",
+      "s.assistant.mcpNone": "Claude Code の設定に MCP サーバーはありません。",
+      "s.assistant.mcpTier": "レベル"
     }
   },
   "ko": {
@@ -930,7 +978,10 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.ai_task_background": "백그라운드 AI 작업",
       "s.assistant.tool.docker_action": "컨테이너 시작 및 중지",
       "s.assistant.tool.kill_process": "프로세스 종료",
-      "s.assistant.tool.type_on_laptop": "노트북에서 입력"
+      "s.assistant.tool.type_on_laptop": "노트북에서 입력",
+      "s.assistant.mcpHint": "어시스턴트가 사용할 수 있는 Claude Code MCP 서버입니다. 도구를 사용할 때마다 여기서 정한 단계를 따릅니다.",
+      "s.assistant.mcpNone": "Claude Code 설정에 MCP 서버가 없습니다.",
+      "s.assistant.mcpTier": "단계"
     }
   },
   "id": {
@@ -984,7 +1035,10 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.ai_task_background": "Tugas AI di latar belakang",
       "s.assistant.tool.docker_action": "Mulai dan hentikan kontainer",
       "s.assistant.tool.kill_process": "Akhiri proses",
-      "s.assistant.tool.type_on_laptop": "Ketik di laptop"
+      "s.assistant.tool.type_on_laptop": "Ketik di laptop",
+      "s.assistant.mcpHint": "Server MCP Claude Code yang boleh dipakai asisten. Setiap pemakaian alatnya mengikuti tingkat yang Anda pilih di sini.",
+      "s.assistant.mcpNone": "Claude Code tidak punya server MCP di pengaturannya.",
+      "s.assistant.mcpTier": "Tingkat"
     }
   },
   "th": {
@@ -1038,7 +1092,10 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.ai_task_background": "งาน AI เบื้องหลัง",
       "s.assistant.tool.docker_action": "เริ่มและหยุดคอนเทนเนอร์",
       "s.assistant.tool.kill_process": "สิ้นสุดโปรเซส",
-      "s.assistant.tool.type_on_laptop": "พิมพ์บนแล็ปท็อป"
+      "s.assistant.tool.type_on_laptop": "พิมพ์บนแล็ปท็อป",
+      "s.assistant.mcpHint": "เซิร์ฟเวอร์ MCP ของ Claude Code ที่ผู้ช่วยใช้ได้ การใช้เครื่องมือแต่ละครั้งเป็นไปตามระดับที่คุณตั้งไว้ที่นี่",
+      "s.assistant.mcpNone": "การตั้งค่าของ Claude Code ไม่มีเซิร์ฟเวอร์ MCP",
+      "s.assistant.mcpTier": "ระดับ"
     }
   },
   "uk": {
@@ -1092,7 +1149,10 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.ai_task_background": "Фонове завдання ШІ",
       "s.assistant.tool.docker_action": "Запуск і зупинка контейнерів",
       "s.assistant.tool.kill_process": "Завершення процесу",
-      "s.assistant.tool.type_on_laptop": "Введення тексту на ноутбуці"
+      "s.assistant.tool.type_on_laptop": "Введення тексту на ноутбуці",
+      "s.assistant.mcpHint": "MCP-сервери Claude Code, якими може користуватися асистент. Кожне використання їхніх інструментів підпорядковується рівню, вибраному тут.",
+      "s.assistant.mcpNone": "У налаштуваннях Claude Code немає MCP-серверів.",
+      "s.assistant.mcpTier": "Рівень"
     }
   },
   "hi": {
@@ -1146,7 +1206,10 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.ai_task_background": "पृष्ठभूमि में AI कार्य",
       "s.assistant.tool.docker_action": "कंटेनर शुरू और बंद करें",
       "s.assistant.tool.kill_process": "प्रक्रिया समाप्त करें",
-      "s.assistant.tool.type_on_laptop": "लैपटॉप पर टाइप करें"
+      "s.assistant.tool.type_on_laptop": "लैपटॉप पर टाइप करें",
+      "s.assistant.mcpHint": "Claude Code के MCP सर्वर जिन्हें सहायक इस्तेमाल कर सकता है। उनके टूल का हर इस्तेमाल यहाँ चुने गए स्तर के अनुसार होता है।",
+      "s.assistant.mcpNone": "Claude Code की सेटिंग्स में कोई MCP सर्वर नहीं है।",
+      "s.assistant.mcpTier": "स्तर"
     }
   },
   "cs": {
@@ -1200,7 +1263,10 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.ai_task_background": "Úloha AI na pozadí",
       "s.assistant.tool.docker_action": "Spouštění a zastavování kontejnerů",
       "s.assistant.tool.kill_process": "Ukončení procesu",
-      "s.assistant.tool.type_on_laptop": "Psaní na notebooku"
+      "s.assistant.tool.type_on_laptop": "Psaní na notebooku",
+      "s.assistant.mcpHint": "Servery MCP Claude Code, které smí asistent používat. Každé použití jejich nástrojů se řídí úrovní nastavenou zde.",
+      "s.assistant.mcpNone": "Claude Code nemá v nastavení žádné servery MCP.",
+      "s.assistant.mcpTier": "Úroveň"
     }
   },
   "ar": {
@@ -1254,7 +1320,10 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.ai_task_background": "مهمة ذكاء اصطناعي في الخلفية",
       "s.assistant.tool.docker_action": "تشغيل الحاويات وإيقافها",
       "s.assistant.tool.kill_process": "إنهاء عملية",
-      "s.assistant.tool.type_on_laptop": "الكتابة على الحاسوب المحمول"
+      "s.assistant.tool.type_on_laptop": "الكتابة على الحاسوب المحمول",
+      "s.assistant.mcpHint": "خوادم MCP في Claude Code التي يمكن للمساعد استخدامها. يتبع كل استخدام لأدواتها المستوى الذي تحدده هنا.",
+      "s.assistant.mcpNone": "لا توجد خوادم MCP في إعدادات Claude Code.",
+      "s.assistant.mcpTier": "المستوى"
     }
   },
   "zh-Hant": {
@@ -1308,7 +1377,10 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.ai_task_background": "背景 AI 任務",
       "s.assistant.tool.docker_action": "啟動和停止容器",
       "s.assistant.tool.kill_process": "結束處理程序",
-      "s.assistant.tool.type_on_laptop": "在筆記型電腦上輸入"
+      "s.assistant.tool.type_on_laptop": "在筆記型電腦上輸入",
+      "s.assistant.mcpHint": "助理可以使用的 Claude Code MCP 伺服器。每次使用其工具都依照你在這裡設定的層級。",
+      "s.assistant.mcpNone": "Claude Code 的設定中沒有 MCP 伺服器。",
+      "s.assistant.mcpTier": "層級"
     }
   }
 }));

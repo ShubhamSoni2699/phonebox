@@ -819,6 +819,8 @@ nav a.on::before { color: var(--accent); }
         <div class="field"><label for="assistantFollowUp" data-i18n="s.assistant.followUp">Follow-up time (seconds)</label><input id="assistantFollowUp" type="number" min="30" max="600" step="1" data-bind="assistant.followUpSeconds" data-type="int"></div>
         <p class="hint" style="margin:10px 0 6px" data-i18n="s.assistant.tiersHint">How each action runs. Auto: at once. Confirm: PhoneBox asks first. Tap: Allow on the phone. Off: never.</p>
         <div id="assistantTiers"></div>
+        <p class="hint" style="margin:12px 0 6px" data-i18n="s.assistant.mcpHint">Claude Code's own MCP servers that the assistant may use. Each use of their tools follows the tier you set here.</p>
+        <div id="assistantMcp"></div>
       </div>
 
       <div class="card">
@@ -3412,6 +3414,45 @@ function renderAssistantTiers() {
     return h('div', { class: 'field' }, h('label', { for: id, 'data-i18n': 's.assistant.tool.' + name }, t('s.assistant.tool.' + name)), select);
   }));
 }
+// The owner's own MCP servers (names only, from Claude Code's settings file on this computer): a check box each, and for
+// a chosen one its tier, bound to assistant.tiers["mcp:<name>"] (default Tap). Not setPath: a name can hold a dot.
+let assistantMcp = null;   // {found, servers} from GET /api/settings/assistant/mcp-servers
+async function loadAssistantMcp() {
+  try { assistantMcp = await (await fetch('/api/settings/assistant/mcp-servers', { cache: 'no-store' })).json(); }
+  catch (_) { assistantMcp = { found: false, servers: [] }; }
+  renderAssistantMcp();
+}
+function renderAssistantMcp() {
+  const box = $('assistantMcp');
+  if (!box || !assistantMcp) return;
+  const servers = Array.isArray(assistantMcp.servers) ? assistantMcp.servers.filter((n) => typeof n === 'string' && n) : [];
+  if (!servers.length) { box.replaceChildren(h('p', { class: 'hint', 'data-i18n': 's.assistant.mcpNone' }, t('s.assistant.mcpNone'))); return; }
+  const a = cfg.assistant || {};
+  const chosen = new Set(Array.isArray(a.mcpServers) ? a.mcpServers : []);
+  box.replaceChildren(...servers.map((name, i) => {
+    const check = h('input', { type: 'checkbox', id: 'assistantMcp-' + i });
+    check.checked = chosen.has(name);
+    const tierId = 'assistantMcpTier-' + i;
+    const select = h('select', { id: tierId }, ...['off', 'auto', 'confirm', 'tap'].map((tier) =>
+      h('option', { value: tier, 'data-i18n': 's.assistant.tier.' + tier }, t('s.assistant.tier.' + tier))));
+    select.value = (a.tiers || {})['mcp:' + name] || 'tap';
+    const tier = h('span', { style: { display: 'inline-flex', gap: '6px', alignItems: 'center' } },
+      h('label', { for: tierId, 'data-i18n': 's.assistant.mcpTier' }, t('s.assistant.mcpTier')), select);
+    check.onchange = () => {
+      cfg.assistant ??= {};
+      const list = (Array.isArray(cfg.assistant.mcpServers) ? cfg.assistant.mcpServers : []).filter((n) => n !== name);
+      if (check.checked) list.push(name);
+      else if (cfg.assistant.tiers) delete cfg.assistant.tiers['mcp:' + name];
+      cfg.assistant.mcpServers = list;
+      changed();
+      renderAssistantMcp();
+    };
+    select.onchange = () => { cfg.assistant ??= {}; (cfg.assistant.tiers ??= {})['mcp:' + name] = select.value; changed(); };
+    return h('div', { class: 'row', style: 'margin-bottom:6px;gap:12px;flex-wrap:wrap' },
+      h('label', { class: 'check' }, check, ' ', h('span', {}, name)), check.checked ? tier : null);
+  }));
+}
+loadAssistantMcp();
 $('assistantPrivacyOn').onclick = async () => {
   try { await fetch('/api/settings/mic-privacy-on', { method: 'POST' }); } catch (_) {}
   renderAssistantState();
@@ -4883,6 +4924,7 @@ function bindForm() {
   renderClaudeAnswers();
   renderPhotoSource();
   renderAssistantTiers();
+  renderAssistantMcp();
   $('nbv').textContent = Math.round(cfg.night.brightness * 100) + '%';
 }
 

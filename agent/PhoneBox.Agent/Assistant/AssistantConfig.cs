@@ -33,8 +33,9 @@ public sealed partial class AssistantConfig
     public bool SpeakReplies { get; set; } = true;
     /// <summary>How long the assistant keeps listening for a follow-up, 30..600 seconds.</summary>
     public int FollowUpSeconds { get; set; } = 120;
-    /// <summary>tool → auto | confirm | tap | off</summary>
+    /// <summary>tool → auto | confirm | tap | off; "mcp:&lt;server&gt;" → the tier of each tool of an owner MCP server (default tap)</summary>
     public Dictionary<string, string> Tiers { get; set; } = new();
+    /// <summary>The owner's own MCP servers (Claude Code's ~/.claude.json) that the assistant may use; see <see cref="OwnerMcpServers"/>.</summary>
     public List<string> McpServers { get; set; } = [];
 
     // A leading letter or digit, so the value can never be read as a flag.
@@ -47,7 +48,11 @@ public sealed partial class AssistantConfig
         return v is not null && allowed.Contains(v) ? v : fallback;
     }
 
-    internal void Normalize()
+    /// <param name="ownerServers">
+    /// The server names in Claude Code's settings file, read only when a server or an "mcp:" tier is set. A chosen
+    /// server that is not there goes; null (the file cannot be read now) keeps the choice as it is.
+    /// </param>
+    internal void Normalize(Func<IReadOnlyCollection<string>?>? ownerServers = null)
     {
         Phrase = OneOf(Phrase, Phrases, "dexter");
         Sensitivity = OneOf(Sensitivity, Sensitivities, "normal");
@@ -56,6 +61,11 @@ public sealed partial class AssistantConfig
         Effort = OneOf(Effort, Efforts, "low");
         CliModel = CliModel?.Trim() is { } m && SafeModel().IsMatch(m) ? m : "";
         FollowUpSeconds = Math.Clamp(FollowUpSeconds, 30, 600);
+        var chosen = (McpServers ?? []).Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim())
+            .Where(s => s != OwnerMcpServers.Reserved).Distinct().Take(MaxServers).ToList();
+        if (chosen.Count > 0 && ownerServers?.Invoke() is { } existing)
+            chosen = chosen.Where(existing.Contains).ToList();
+        McpServers = chosen;
         var tiers = new Dictionary<string, string>();
         foreach (var (key, value) in Tiers ?? new())
         {
@@ -63,12 +73,11 @@ public sealed partial class AssistantConfig
             var v = value.Trim().ToLowerInvariant();
             if (!TierValues.Contains(v)) continue;
             var k = key.Trim();
-            if (!AssistantTools.Names.Contains(k)) continue;
+            if (!AssistantTools.Names.Contains(k) && !(k.StartsWith("mcp:", StringComparison.Ordinal) && McpServers.Contains(k[4..]))) continue;
             if (tiers.Count >= MaxTiers && !tiers.ContainsKey(k)) continue;
             tiers[k] = v; // keys that differ only in spaces: the later one wins
         }
         Tiers = tiers;
-        McpServers = (McpServers ?? []).Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim()).Distinct().Take(MaxServers).ToList();
     }
 
     /// <summary>What the phone may see.</summary>
