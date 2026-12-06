@@ -168,7 +168,9 @@ Anti-goals (a failure even if everything else works):
   `hey-dexter` ("Hey Dexter"), `hey-jarvis` ("Hey Jarvis").
 - One short word causes more false triggers than a longer phrase. If `dexter` fails the false-trigger target of the
   spike at every sensitivity, `hey-dexter` becomes the default. `hey-jarvis` stays as a preset because the openWakeWord
-  fallback has a ready model only for it; "Dexter" would need a trained openWakeWord model.
+  fallback has a ready model only for it; "Dexter" would need a trained openWakeWord model. If sherpa-onnx cannot run
+  on the phone (the phone part of the spike is no-go), the openWakeWord fallback makes `hey-jarvis` the default until a
+  "Dexter" model exists.
 - Sensitivity: `low` = threshold 0.35, boosting score 1.0; `normal` = 0.25, 1.5; `high` = 0.15, 2.0. The spike
   (Phase 0) may change these values.
 - The listener runs only when all of these are true: the assistant and the wake word are on in the settings; privacy is
@@ -201,7 +203,9 @@ breath can lose the first words of the request; the beep tells the owner when to
    16 KB, the limit of the existing `/api/panel-home/voice`). The answer is `202 {"turn": "<id>"}` at once.
 4. The agent sends `assistant` events on `/api/stream`. Each event has `{"turn", "type", ...}`:
    `say` `{text, final}`, `action` `{tool, text, ok}`, `confirm` `{id, text, timeoutMs}`, `approval` `{id, text}`,
-   `done`, `error` `{code, text}`. The panel ignores events of other turns.
+   `done`, `error` `{code, text}`. The panel ignores events of other turns. One event has no turn: `notice` `{text}`,
+   a message that comes after its turn ended (the spoken summary of `ai_task_background`); the panel shows and speaks
+   it outside a turn.
 5. The panel shows the reply text as it arrives and speaks it with Android `TextToSpeech` when the reply is final
    (setting "Speak replies", default on).
 6. Confirmation: `POST /api/panel-home/assistant-confirm?id=<confirm uuid>&value=yes|no`.
@@ -231,7 +235,7 @@ breath can lose the first words of the request; the beep tells the owner when to
   claude -p --input-format stream-json --output-format stream-json --include-partial-messages --verbose
     --strict-mcp-config --mcp-config ~/.local/share/phonebox/assistant/mcp.json
     --tools "" --allowedTools "mcp__phonebox__*"
-    --permission-prompt-tool mcp__phonebox__approve
+    --permission-prompt-tool mcp__phonebox__approve --permission-mode default
     --no-session-persistence --disable-slash-commands
     --settings '{"disableAllHooks":true}'
     --append-system-prompt <voice rules>
@@ -334,7 +338,7 @@ The laptop settings page gets a "Voice assistant" card with these keys, a tier l
 | Privacy on, Record tapped | "The microphone is off (privacy). Turn privacy off to use it." |
 | Microphone busy | indicator "Microphone busy"; the wake word retries every 30 s |
 | Laptop offline | indicator "Laptop offline"; the wake word does not listen |
-| Claude Code missing or not logged in | settings status line and the sheet: "Claude Code is not ready on the laptop: <problem>." Phrase rules still work. |
+| Claude Code missing or not logged in | settings status line and the sheet: "Claude Code is not ready on the laptop: <problem>." The problem text has no final period. Phrase rules still work. |
 | Turn longer than 45 s | "That took too long." |
 | Stream lost during a turn | "Lost the laptop connection." within 10 s |
 | A tool is denied | the brain says so in one sentence |
