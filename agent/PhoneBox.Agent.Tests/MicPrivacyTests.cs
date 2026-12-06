@@ -166,6 +166,45 @@ public sealed class MicPrivacyTests : IAsyncLifetime
         Assert.True(mic.Wanted(_store.Get().PhoneMic));
     }
 
+    /// <summary>A live connection that sends nothing: a read ends only when its token is cancelled.</summary>
+    private sealed class SilentStream : Stream
+    {
+        private readonly TaskCompletionSource _reading = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public Task Reading => _reading.Task;
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken ct = default)
+        {
+            _reading.TrySetResult();
+            await Task.Delay(Timeout.Infinite, ct);
+            return 0;
+        }
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override void Flush() { }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
+
+    [Fact]
+    public async Task RunningPhoneMicStopsWithin200ms()
+    {
+        var mic = new PhoneMic(_store, null, NullLogger<PhoneMic>.Instance, (_, _, _) => new NoOutput(), _state);
+        using var stream = new SilentStream();
+        var run = mic.StreamPackets(stream, _store.Get().PhoneMic, "serial", CancellationToken.None);
+        await stream.Reading.WaitAsync(TimeSpan.FromSeconds(5));
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        _state.Report(true);
+        var first = await Task.WhenAny(run, Task.Delay(TimeSpan.FromSeconds(3)));
+        watch.Stop();
+        Assert.Same(run, first);
+        Assert.True(watch.ElapsedMilliseconds < 200, $"the capture took {watch.ElapsedMilliseconds} ms to stop");
+        await run; // ended without an error
+    }
+
     [Theory]
     [InlineData("usb")]
     [InlineData("wifi")]

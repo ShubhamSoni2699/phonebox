@@ -377,7 +377,7 @@ class MainActivity : Activity(), SensorEventListener {
                 try {
                     val value = if (micGate.on) "on" else "off"
                     val id = java.util.UUID.randomUUID()
-                    val reply = link.request("POST", "/api/panel-home/mic-privacy?id=$id&value=$value", ByteArray(0), "text/plain", 23000)
+                    val reply = link.request("POST", "/api/panel-home/mic-privacy?id=$id&value=$value", ByteArray(0), "text/plain", 2000)
                     reply.body.use { }
                 } catch (e: Exception) {
                     Unit

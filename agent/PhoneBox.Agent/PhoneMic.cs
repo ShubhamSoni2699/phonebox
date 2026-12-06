@@ -31,6 +31,8 @@ public sealed class PhoneMic : BackgroundService
     private readonly AdbReverse? _adb;
     private readonly ILogger<PhoneMic> _log;
     private readonly MicPrivacyState? _privacy;
+    private readonly HashSet<CancellationTokenSource> _stoppable = []; // what privacy cancels: sessions and their reads
+    private volatile TaskCompletionSource _nudge = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly Func<string, int, PcmJitterBuffer, IPcmOutput>? _outputFactory;
     private readonly HashSet<string> _pushed = []; // phones that have the checked server at RemotePath (this run)
     private string? _verifiedServer;               // local server file whose hash matched, "path|size|mtime"
@@ -45,9 +47,9 @@ public sealed class PhoneMic : BackgroundService
     {
         _cfg = cfg; _adb = adb; _log = log; _outputFactory = output; _privacy = privacy;
         Buffer.Muted = cfg.Get().PhoneMic.StartMuted;
-        // A running stream looks at the settings and at privacy once a second (ConfigCheckMs): it ends there, by the
-        // same check that ends it when the mic is turned off. This only makes the log say why.
-        if (privacy is not null) privacy.Changed += on => { if (on && _state is "live" or "connecting") _log.LogInformation("phone mic: stopped, microphone privacy is on"); };
+        // Privacy on ends a running capture at once (the per-second check in StreamPackets stays as a backstop) and
+        // wakes the output loop so the playback device closes at once too.
+        if (privacy is not null) privacy.Changed += on => { if (on) StopNow(); };
     }
 
     private static Func<string, int, PcmJitterBuffer, IPcmOutput>? DefaultOutput()
@@ -254,6 +256,7 @@ public sealed class PhoneMic : BackgroundService
         {
             while (!ct.IsCancellationRequested)
             {
+                var nudge = _nudge = new(TaskCreationOptions.RunContinuationsAsynchronously); // set by privacy on: look at once
                 // each pass on its own: a COM error from a device that was just removed must not end playback for good
                 try
                 {
@@ -282,7 +285,7 @@ public sealed class PhoneMic : BackgroundService
                     if (output is not null) { try { output.Dispose(); } catch { } output = null; }
                     _outputDevice = null;
                 }
-                await Delay(output is null ? 3000 : 1000, ct);
+                await Task.WhenAny(Delay(output is null ? 3000 : 1000, ct), nudge.Task);
             }
         }
         finally
@@ -290,6 +293,32 @@ public sealed class PhoneMic : BackgroundService
             try { output?.Dispose(); } catch { }
             _outputDevice = null;
         }
+    }
+
+    /// <summary>A token that ends with <paramref name="ct"/> and when microphone privacy turns on. Pass the source to <see cref="Release"/>.</summary>
+    private CancellationTokenSource Stoppable(CancellationToken ct)
+    {
+        var source = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        lock (_stoppable) _stoppable.Add(source);
+        if (_privacy?.On == true) source.Cancel();
+        return source;
+    }
+
+    private void Release(CancellationTokenSource source)
+    {
+        lock (_stoppable) _stoppable.Remove(source);
+        source.Dispose();
+    }
+
+    private void StopNow()
+    {
+        CancellationTokenSource[] all;
+        lock (_stoppable) all = [.. _stoppable];
+        foreach (var source in all)
+        {
+            try { source.Cancel(); } catch (ObjectDisposedException) { }
+        }
+        _nudge.TrySetResult();
     }
 
     /// <summary>One server run: push if needed, start, connect, stream until it ends. How long audio flowed (ms), or -1.</summary>
@@ -304,13 +333,14 @@ public sealed class PhoneMic : BackgroundService
         await AdbReverse.Adb(adb, $"-s {serial} forward tcp:{port} localabstract:{ScrcpyAudio.SocketName(scid)}", ct);
         Process? server = null;
         var started = Environment.TickCount64;
+        var stop = Stoppable(ct); // privacy on ends the connection and the reads here at once
         try
         {
             server = StartServer(adb, serial, scid, source);
-            using var socket = await Connect(port, server, ct);
+            using var socket = await Connect(port, server, stop.Token);
             using var stream = new NetworkStream(socket, ownsSocket: false);
             var meta = new byte[ScrcpyAudio.MetaLength];
-            await ReadExactly(stream, meta, ct);
+            await ReadExactly(stream, meta, stop.Token);
             var (device, codec) = ScrcpyAudio.ParseMeta(meta);
             if (ScrcpyAudio.CodecProblem(codec) is { } problem) throw new PhoneMicUnsupportedException(problem);
 
@@ -321,6 +351,47 @@ public sealed class PhoneMic : BackgroundService
             _log.LogInformation("phone mic: live from {Device} ({Source}) after {Ms} ms{Recovery}", device, source,
                 Environment.TickCount64 - started, lost != 0 ? $", {LastRecoveryMs} ms after the stream was lost" : "");
 
+            await StreamPackets(stream, c, serial, stop.Token);
+            return LiveFor();
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            _log.LogInformation("phone mic: stopped, microphone privacy is on");
+            return LiveFor();
+        }
+        catch (IOException) when (_state == "live")
+        {
+            _log.LogInformation("phone mic: the stream was cut (phone unplugged, or another tool stopped the server)");
+            return LiveFor();
+        }
+        finally
+        {
+            Release(stop);
+            if (server is not null)
+            {
+                // The local "adb shell" is never killed: ending a live one is what left the adb server hung here (every
+                // adb command, other tools' too, then waits forever). The socket is closed by now, so the phone's server
+                // ends on its next write and the shell with it; one that never accepted is ended on the phone. A shell
+                // that still hasn't ended is left to finish by itself: only our handle to it is released.
+                if (!await Exited(server, 1500))
+                {
+                    try { await AdbReverse.Adb(adb, $"-s {serial} shell pkill -f '[s]cid={scid:x8}'", CancellationToken.None, anyExit: true); } catch { }
+                    if (!await Exited(server, 3000))
+                        _log.LogInformation("phone mic: the adb shell is still ending; leaving it to finish by itself");
+                }
+                server.Dispose();
+            }
+            try { await AdbReverse.Adb(adb, $"-s {serial} forward --remove tcp:{port}", CancellationToken.None, anyExit: true); } catch { }
+        }
+    }
+
+    /// <summary>Reads packets into the buffer until the stream ends, the settings stop wanting it or <paramref name="ct"/> ends.</summary>
+    internal async Task StreamPackets(Stream stream, PhoneMicConfig c, string serial, CancellationToken outer)
+    {
+        var stop = Stoppable(outer);
+        var ct = stop.Token;
+        try
+        {
             var header = new byte[ScrcpyAudio.HeaderLength];
             var payload = new byte[64 * 1024];
             // packets arrive about 50 times a second: the settings (a lock and a file check each time) are looked at once
@@ -341,31 +412,9 @@ public sealed class PhoneMic : BackgroundService
                 await ReadExactly(stream, payload.AsMemory(0, h.Length), ct);
                 if (!h.Config) Buffer.Write(payload.AsSpan(0, h.Length));
             }
-            return LiveFor();
         }
-        catch (IOException) when (_state == "live")
-        {
-            _log.LogInformation("phone mic: the stream was cut (phone unplugged, or another tool stopped the server)");
-            return LiveFor();
-        }
-        finally
-        {
-            if (server is not null)
-            {
-                // The local "adb shell" is never killed: ending a live one is what left the adb server hung here (every
-                // adb command, other tools' too, then waits forever). The socket is closed by now, so the phone's server
-                // ends on its next write and the shell with it; one that never accepted is ended on the phone. A shell
-                // that still hasn't ended is left to finish by itself: only our handle to it is released.
-                if (!await Exited(server, 1500))
-                {
-                    try { await AdbReverse.Adb(adb, $"-s {serial} shell pkill -f '[s]cid={scid:x8}'", CancellationToken.None, anyExit: true); } catch { }
-                    if (!await Exited(server, 3000))
-                        _log.LogInformation("phone mic: the adb shell is still ending; leaving it to finish by itself");
-                }
-                server.Dispose();
-            }
-            try { await AdbReverse.Adb(adb, $"-s {serial} forward --remove tcp:{port}", CancellationToken.None, anyExit: true); } catch { }
-        }
+        catch (OperationCanceledException) when (!outer.IsCancellationRequested) { } // privacy turned on: ended on purpose
+        finally { Release(stop); }
     }
 
     private long LiveFor() => _state == "live" ? Environment.TickCount64 - Interlocked.Read(ref _liveSince) : -1;
