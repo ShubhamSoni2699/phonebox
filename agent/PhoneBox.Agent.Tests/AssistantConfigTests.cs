@@ -61,9 +61,14 @@ public class AssistantConfigTests
         Assert.Equal(expected, Normalized(x => x.FollowUpSeconds = given).FollowUpSeconds);
 
     [Fact]
-    public void TiersKeepOnlyKnownValues()
+    public void TiersKeepOnlyKnownToolsAndValues()
     {
-        var c = Normalized(x => x.Tiers = new() { ["ha_switch"] = "auto", ["get_status"] = "yolo" });
+        var c = Normalized(x => x.Tiers = new()
+        {
+            ["ha_switch"] = "auto",
+            ["get_status"] = "yolo",
+            ["unknown_tool"] = "tap",
+        });
         Assert.Equal(new Dictionary<string, string> { ["ha_switch"] = "auto" }, c.Tiers);
     }
 

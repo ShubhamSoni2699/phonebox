@@ -75,6 +75,8 @@ public static class HaAddress
 public sealed class HomeAssistant(ConfigStore config, ILogger<HomeAssistant> log)
 {
     private const string TokenRefused = "Home Assistant refused the token";
+    internal const string SwitchNotAllowed = "switching this entity is not allowed in the widget's settings";
+    internal const string SwitchSettingsChanged = "Home Assistant settings changed; try again";
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(10) };
     private Dictionary<string, HaEntity> _states = [];
     private DateTime _statesAt = DateTime.MinValue;
@@ -127,21 +129,40 @@ public sealed class HomeAssistant(ConfigStore config, ILogger<HomeAssistant> log
     {
         // credentials and the visible entities come from one settings snapshot, so a save in between cannot expose
         // the old server's entity under the new widget list
-        var cfg = config.Get();
+        var (configured, error, entities) = await StatesAsync(config.Get(), ids, CancellationToken.None);
+        if (!configured) return new { configured, error, entities };
+        return new { configured, error, refused = error == TokenRefused, entities };
+    }
+
+    internal async Task<(bool Configured, string? Error, IReadOnlyList<HaEntity> Entities)> StatesAsync(
+        AgentConfig cfg, IEnumerable<string> ids, CancellationToken ct)
+    {
         var ha = cfg.HomeAssistant;
         if (string.IsNullOrWhiteSpace(ha.Url) || string.IsNullOrWhiteSpace(ha.Token))
-            return new { configured = false, error = "Set up Home Assistant in Settings › General", entities = Array.Empty<HaEntity>() };
-        var (error, states) = await ReadStatesAsync(cfg, ids);
+            return (false, "Set up Home Assistant in Settings › General", []);
+        var (error, states) = await ReadStatesAsync(cfg, ids, ct: ct);
         var list = states.Select(s => s.Entity ?? new HaEntity(s.Id, "unknown", s.Id, null, null, null, 0)).ToList();
-        return new { configured = true, error, refused = error == TokenRefused, entities = list };
+        return (true, error, list);
     }
+
+    private static string ServerKey(HomeAssistantConfig settings) => $"{settings.Url?.TrimEnd('/')}\n{settings.Token}";
+
+    // Describing a call must not issue an HTTP request or wait on an in-flight state read.
+    internal string? CachedSwitchName(AgentConfig cfg, string id)
+    {
+        if (!MaySwitch(cfg, id) || !_lock.Wait(0)) return null;
+        try { return _statesServer == ServerKey(cfg.HomeAssistant) ? _states.GetValueOrDefault(id)?.Name : null; }
+        finally { _lock.Release(); }
+    }
+
 
     /// <summary>
     /// The requested entities that a widget in <paramref name="cfg"/> lists, each with its state from Home Assistant
     /// (null when the latest successful read for these settings did not include it), and the read error if any.
     /// The connection must be set in <paramref name="cfg"/>.
     /// </summary>
-    private async Task<(string? Error, List<(string Id, HaEntity? Entity)> States)> ReadStatesAsync(AgentConfig cfg, IEnumerable<string> ids, bool fresh = false)
+    private async Task<(string? Error, List<(string Id, HaEntity? Entity)> States)> ReadStatesAsync(
+        AgentConfig cfg, IEnumerable<string> ids, bool fresh = false, CancellationToken ct = default)
     {
         var ha = cfg.HomeAssistant;
         var widgets = cfg.Widgets(enabledPagesOnly: true).ToArray();
@@ -149,10 +170,10 @@ public sealed class HomeAssistant(ConfigStore config, ILogger<HomeAssistant> log
             .SelectMany(EntitiesOf).ToHashSet();
         var media = widgets.Where(w => w.Type is "ha-media" or "ha-player").SelectMany(EntitiesOf).ToHashSet();
         var alerts = widgets.Where(w => w.Type == "ha-alerts").SelectMany(EntitiesOf).ToHashSet();
-        var server = $"{ha.Url!.TrimEnd('/')}\n{ha.Token}";
+        var server = ServerKey(ha);
         static string Ids(HashSet<string> set) => string.Join(',', set.Order(StringComparer.Ordinal));
         var key = $"{server}\n{Ids(allowed)}\n{Ids(media)}\n{Ids(alerts)}";
-        await _lock.WaitAsync();
+        await _lock.WaitAsync(ct);
         try
         {
             if (fresh || DateTime.UtcNow - _statesAt > TimeSpan.FromSeconds(3) || _cacheKey != key)
@@ -160,11 +181,11 @@ public sealed class HomeAssistant(ConfigStore config, ILogger<HomeAssistant> log
                 try
                 {
                     using var req = Request(HttpMethod.Get, "/api/states", ha);
-                    using var res = await Http.SendAsync(req);
+                    using var res = await Http.SendAsync(req, ct);
                     if (res.StatusCode is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden)
                         throw new HttpRequestException(TokenRefused);
                     if (!res.IsSuccessStatusCode) throw new HttpRequestException($"Home Assistant answered {(int)res.StatusCode} {res.ReasonPhrase}");
-                    using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync());
+                    using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(ct));
                     var map = new Dictionary<string, HaEntity>();
                     foreach (var e in doc.RootElement.EnumerateArray())
                     {
@@ -193,7 +214,7 @@ public sealed class HomeAssistant(ConfigStore config, ILogger<HomeAssistant> log
                     _cacheKey = key;
                     _statesAt = DateTime.UtcNow;
                 }
-                catch (Exception ex)
+                catch (Exception ex) when (!ct.IsCancellationRequested)
                 {
                     _error = ex is TaskCanceledException ? "Home Assistant did not answer" : ex.Message;
                     // states read from another server or token must not answer for these settings
@@ -363,8 +384,7 @@ public sealed class HomeAssistant(ConfigStore config, ILogger<HomeAssistant> log
     {
         // the permission and the connection come from one settings snapshot
         var cfg = config.Get();
-        const string notAllowed = "switching this entity is not allowed in the widget's settings";
-        if (!MaySwitch(cfg, id)) return notAllowed;
+        if (!MaySwitch(cfg, id)) return SwitchNotAllowed;
         var ha = cfg.HomeAssistant;
         if (string.IsNullOrWhiteSpace(ha.Url) || string.IsNullOrWhiteSpace(ha.Token)
             || !Uri.TryCreate(ha.Url, UriKind.Absolute, out var address) || address.Scheme is not ("http" or "https"))
@@ -384,8 +404,8 @@ public sealed class HomeAssistant(ConfigStore config, ILogger<HomeAssistant> log
             state = entity.State;
             // the read awaited Home Assistant: the widget may have been hidden or the connection replaced meanwhile
             var now = config.Get();
-            if (!MaySwitch(now, id)) return notAllowed;
-            if (now.HomeAssistant.Url != ha.Url || now.HomeAssistant.Token != ha.Token) return "Home Assistant settings changed; try again";
+            if (!MaySwitch(now, id)) return SwitchNotAllowed;
+            if (now.HomeAssistant.Url != ha.Url || now.HomeAssistant.Token != ha.Token) return SwitchSettingsChanged;
         }
         var (svcDomain, service) = domain switch
         {
@@ -519,13 +539,39 @@ public sealed class HomeAssistant(ConfigStore config, ILogger<HomeAssistant> log
         }
     }
 
-    /// <summary>Turns an entity on or off (the charge guard's smart plug; set in the local-only settings).</summary>
-    public async Task<string?> SwitchAsync(string id, bool on) =>
-        (await SwitchAsync(id, on, config.Get().HomeAssistant)).Error;
+    /// <summary>Sets an entity's state if a widget allows it.</summary>
+    public Task<string?> SwitchAsync(string id, bool on) => SwitchAsync(id, on, null, CancellationToken.None);
+
+    internal static (string Domain, string Service, string Verb) WidgetSwitchAction(string id, bool on) =>
+        id.Split('.', 2)[0].ToLowerInvariant() switch
+        {
+            "lock" => ("lock", on ? "lock" : "unlock", on ? "Lock" : "Unlock"),
+            "cover" => ("cover", on ? "open_cover" : "close_cover", on ? "Open" : "Close"),
+            "media_player" => ("media_player", on ? "media_play" : "media_pause", on ? "Play" : "Pause"),
+            _ => ("homeassistant", on ? "turn_on" : "turn_off", on ? "Turn on" : "Turn off"),
+        };
+
+    internal async Task<string?> SwitchAsync(string id, bool on, AgentConfig? turnConfig, CancellationToken ct)
+    {
+        var cfg = config.Get();
+        if (!MaySwitch(cfg, id)) return SwitchNotAllowed;
+        var settings = cfg.HomeAssistant;
+        if (turnConfig is not null &&
+            (settings.Url != turnConfig.HomeAssistant.Url || settings.Token != turnConfig.HomeAssistant.Token))
+            return SwitchSettingsChanged;
+        if (string.IsNullOrWhiteSpace(settings.Token)) return "Set up Home Assistant in Settings › General";
+        var (domain, service, _) = WidgetSwitchAction(id, on);
+        return (await SendSwitchAsync(id, domain, service, settings, ct)).Error;
+    }
 
     internal sealed record PowerSwitchResult(string? Error, bool Submitted);
 
-    internal async Task<PowerSwitchResult> SwitchAsync(string id, bool on, HomeAssistantConfig settings)
+    /// <summary>Uses the smart plug configured for the charge guard.</summary>
+    internal Task<PowerSwitchResult> SwitchAsync(string id, bool on, HomeAssistantConfig settings) =>
+        SendSwitchAsync(id, "homeassistant", on ? "turn_on" : "turn_off", settings, CancellationToken.None);
+
+    private async Task<PowerSwitchResult> SendSwitchAsync(
+        string id, string domain, string service, HomeAssistantConfig settings, CancellationToken ct)
     {
         if (!id.Contains('.')) return new("not an entity id", false);
         if (!Uri.TryCreate(settings.Url, UriKind.Absolute, out var address)
@@ -534,14 +580,19 @@ public sealed class HomeAssistant(ConfigStore config, ILogger<HomeAssistant> log
         var submitted = false;
         try
         {
-            using var req = Request(HttpMethod.Post, $"/api/services/homeassistant/{(on ? "turn_on" : "turn_off")}", settings);
+            using var req = Request(HttpMethod.Post, $"/api/services/{domain}/{service}", settings);
             req.Content = new StringContent(JsonSerializer.Serialize(new { entity_id = id }), Encoding.UTF8, "application/json");
             submitted = true;
-            using var res = await Http.SendAsync(req);
-            _statesAt = DateTime.MinValue;
+            using var res = await Http.SendAsync(req, ct);
             return new(res.IsSuccessStatusCode ? null : $"Home Assistant answered {(int)res.StatusCode}", true);
         }
-        catch (Exception ex) { return new(ex is TaskCanceledException ? "Home Assistant did not answer" : ex.Message, submitted); }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        { return new(ex is TaskCanceledException ? "Home Assistant did not answer" : ex.Message, submitted); }
+        finally
+        {
+            // Even a cancelled request may already have reached Home Assistant.
+            if (submitted) await InvalidateStatesAsync();
+        }
     }
 
     /// <summary>Settings › Test: checks a URL and token (possibly unsaved).</summary>

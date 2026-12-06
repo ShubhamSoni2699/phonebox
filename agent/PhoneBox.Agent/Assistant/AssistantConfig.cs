@@ -63,6 +63,7 @@ public sealed partial class AssistantConfig
             var v = value.Trim().ToLowerInvariant();
             if (!TierValues.Contains(v)) continue;
             var k = key.Trim();
+            if (!AssistantTools.Names.Contains(k)) continue;
             if (tiers.Count >= MaxTiers && !tiers.ContainsKey(k)) continue;
             tiers[k] = v; // keys that differ only in spaces: the later one wins
         }
