@@ -32,8 +32,13 @@ async function open(page, withBridge = true, config = cfg, requiredKey = null) {
         },
         wakeState(key) { return requiredKey && key !== requiredKey ? '' : 'armed'; },
         releaseWake() { window.releases++; },
-        listen() { window.listens++; return 7; }
+        listen() { window.listens++; return 7; },
+        speak(key, text, id) { window.spoken.push([text, id]); return window.speakOk; },
+        stopSpeaking() { window.stops++; }
       });
+      window.spoken = [];
+      window.speakOk = true;
+      window.stops = 0;
     }
   }, {cfg: config, withBridge, requiredKey});
   await page.goto('/panel/');
@@ -86,22 +91,31 @@ test('the panel forwards the request id', async ({page}) => {
 });
 
 const assistant = {enabled: true, wakeWord: true, phrase: 'dexter', sensitivity: 'normal', mode: 'review'};
-async function openWake(page, {voiceControl = true, phrase = 'dexter', requiredKey = null} = {}) {
+async function openWake(page, {voiceControl = true, phrase = 'dexter', requiredKey = null, settings = {}} = {}) {
   const config = JSON.parse(JSON.stringify(cfg));
   config.pages[0].widgets[0].options.voiceControl = voiceControl;
-  config.assistant = {...assistant, phrase};
+  config.assistant = {...assistant, phrase, ...settings};
   await open(page, true, config, requiredKey);
   await page.evaluate(async () => {
     const main = await import('/panel/main.js');
     // The demo also handles requests inside the tab. Observe fetch before they reach its handler.
     window.posts = [];
+    window.requests = [];
+    window.down = false;
     const fetch = window.fetch;
     window.fetch = (url, options) => {
-      const path = new URL(url, location.href).pathname;
-      if (options?.method === 'POST') window.posts.push(path);
+      const u = new URL(url, location.href), path = u.pathname;
+      if (window.down && path.endsWith('/state')) return Promise.reject(new TypeError('Failed to fetch'));
+      if (options?.method === 'POST') {
+        window.posts.push(path);
+        window.requests.push({path, query: Object.fromEntries(u.searchParams), body: options.body ? JSON.parse(options.body) : null});
+      }
       if (path.endsWith('/panel-home/voice')) return Promise.resolve(Response.json({
         clients: ['codex'], workspaces: [{id: 'project', name: 'phonebox'}]
       }));
+      if (path.endsWith('/panel-home/assistant') && options?.method === 'POST')
+        return Promise.resolve(Response.json({turn: u.searchParams.get('id')}, {status: 202}));
+      if (path.endsWith('/panel-home/assistant-cancel')) return Promise.resolve(Response.json({ok: true}));
       return fetch.call(window, url, options);
     };
     main.setOnline(true);
@@ -118,6 +132,24 @@ async function detect(page) {
 }
 
 const counters = page => page.evaluate(() => ({posts: window.posts, releases: window.releases}));
+let seq = 900000;
+const reply = (page, data) => page.evaluate(([data, seq]) => window.onAgentStream('event',
+  JSON.stringify({seq, kind: 'assistant', data, at: Date.now()})), [data, ++seq]);
+const asks = page => page.evaluate(() => window.requests.filter(r => r.path.endsWith('/panel-home/assistant')));
+async function askedTurn(page, count = 1) {
+  await expect.poll(async () => (await asks(page)).length).toBe(count);
+  return (await asks(page))[count - 1].query.id;
+}
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+/** Opens Voice command with a tap (no wake hold), records "text" and taps Ask; returns the sheet and the turn id. */
+async function ask(page, text, count = 1) {
+  const sheet = page.getByRole('dialog', {name: 'Voice command'});
+  if (!await sheet.isVisible()) await page.locator('#homeNav .home-voice').click();
+  await sheet.getByRole('button', {name: 'Record'}).click();
+  await speech(page, 'final', text);
+  await sheet.getByRole('button', {name: 'Ask', exact: true}).click();
+  return {sheet, turn: await askedTurn(page, count)};
+}
 const speech = (page, kind, text) => page.evaluate(([kind, text]) => window.onAndroidSpeech(kind, text, 7), [kind, text]);
 const lastConfig = page => page.evaluate(() => window.wakeConfigs[window.wakeConfigs.length - 1]);
 
@@ -128,21 +160,27 @@ for (const viewport of [{width: 780, height: 360}, {width: 610, height: 320}]) {
     test('wake word opens Voice command and listens', async ({page}) => {
       await openWake(page);
       const sheet = await detect(page);
+      await expect(sheet.getByRole('button', {name: 'Ask PhoneBox'})).toHaveAttribute('aria-pressed', 'true');
       await speech(page, 'final', 'next track');
       await expect(sheet.getByLabel('Your command')).toHaveValue('next track');
-      await expect(sheet.getByRole('button', {name: 'Run action'})).toBeEnabled();
+      await expect(sheet.getByRole('button', {name: 'Ask', exact: true})).toBeEnabled();
       expect(await counters(page)).toEqual({posts: [], releases: 0});
       await sheet.getByRole('button', {name: 'Close'}).click();
       expect(await counters(page)).toEqual({posts: [], releases: 1});
     });
 
-    test('an explicitly confirmed command runs and releases once', async ({page}) => {
+    test('a reviewed request is asked and releases once after the reply', async ({page}) => {
       await openWake(page);
       const sheet = await detect(page);
       await speech(page, 'final', 'next track');
-      await sheet.getByRole('button', {name: 'Run action'}).click();
-      await expect(sheet.getByRole('status')).toContainText('Sent to the laptop');
-      expect(await counters(page)).toEqual({posts: [expect.stringMatching(/\/media\/next$/)], releases: 1});
+      await sheet.getByRole('button', {name: 'Ask', exact: true}).click();
+      const turn = await askedTurn(page);
+      expect(await counters(page)).toEqual({posts: [expect.stringMatching(/\/panel-home\/assistant$/)], releases: 0});
+      await reply(page, {turn, type: 'say', text: 'Skipped to the next track.', final: true});
+      await expect(sheet.getByRole('status')).toContainText('Skipped to the next track.');
+      expect(await page.evaluate(() => window.releases)).toBe(0);
+      await page.evaluate(turn => window.onSpeechDone(turn, true), turn);
+      expect(await page.evaluate(() => window.releases)).toBe(1);
       await sheet.getByRole('button', {name: 'Close'}).click();
       expect(await page.evaluate(() => window.releases)).toBe(1);
     });
@@ -158,7 +196,7 @@ for (const viewport of [{width: 780, height: 360}, {width: 610, height: 320}]) {
         await speech(page, 'error', 'privacy');
         await speech(page, 'final', 'late transcript');
         await expect(sheet.getByLabel('Your command')).toHaveValue('');
-        await expect(sheet.getByRole('button', {name: 'Run action'})).toBeDisabled();
+        await expect(sheet.getByRole('button', {name: 'Ask', exact: true})).toBeDisabled();
         await expect(sheet.getByText('The microphone is off (privacy). Turn privacy off to use it.', {exact: true})).toBeVisible();
         expect(await counters(page)).toEqual({posts: [], releases: 1});
         await sheet.getByRole('button', {name: 'Close'}).click();
@@ -166,15 +204,16 @@ for (const viewport of [{width: 780, height: 360}, {width: 610, height: 320}]) {
       });
     }
 
-    test('wake word restores the last command mode', async ({page}) => {
+    test('wake word opens Ask PhoneBox after another mode', async ({page}) => {
       await openWake(page);
       const sheet = page.getByRole('dialog', {name: 'Voice command'});
       await page.locator('#homeNav .home-voice').click();
       await sheet.getByRole('button', {name: 'New AI task'}).click();
       await sheet.getByRole('button', {name: 'Close'}).click();
       await detect(page);
-      await expect(sheet.getByRole('button', {name: 'New AI task'})).toHaveAttribute('aria-pressed', 'true');
+      await expect(sheet.getByRole('button', {name: 'Ask PhoneBox'})).toHaveAttribute('aria-pressed', 'true');
       await speech(page, 'final', '');
+      await expect(sheet.getByText('I did not hear a request.', {exact: true})).toBeVisible();
       expect(await counters(page)).toEqual({posts: [], releases: 1});
     });
 
@@ -229,6 +268,115 @@ for (const viewport of [{width: 780, height: 360}, {width: 610, height: 320}]) {
       await expect(page.locator('#homeNav .home-voice')).toHaveAccessibleName(/Listening for “Dexter”/);
     });
 
+    test('ask mode sends the reviewed text', async ({page}) => {
+      await openWake(page);
+      await page.locator('#homeNav .home-voice').click();
+      const sheet = page.getByRole('dialog', {name: 'Voice command'});
+      await expect(sheet.getByRole('button', {name: 'Ask PhoneBox'})).toHaveAttribute('aria-pressed', 'true');
+      await sheet.getByRole('button', {name: 'Record'}).click();
+      await speech(page, 'final', 'is the server ok');
+      await expect(sheet.getByLabel('Your command')).toHaveValue('is the server ok');
+      expect(await asks(page)).toEqual([]);
+      await sheet.getByRole('button', {name: 'Ask', exact: true}).click();
+      await askedTurn(page);
+      const [request] = await asks(page);
+      expect(request.query.mode).toBe('review');
+      expect(request.query.id).toMatch(UUID);
+      expect(request.query.conv).toMatch(UUID);
+      expect(request.body).toEqual({text: 'is the server ok', lang: expect.any(String)});
+    });
+
+    test('reply is shown and spoken', async ({page}) => {
+      await openWake(page);
+      const {sheet, turn} = await ask(page, 'is the server ok');
+      await expect(sheet.getByRole('button', {name: 'Cancel'})).toBeVisible();
+      await reply(page, {turn, type: 'say', text: 'All', final: false});
+      await expect(sheet.getByRole('status')).toContainText('All');
+      await reply(page, {turn, type: 'action', tool: 'service_status', text: 'Check the home-server services', ok: true});
+      await reply(page, {turn, type: 'say', text: 'All services are up.', final: true});
+      await reply(page, {turn, type: 'done'});
+      await expect(sheet.getByRole('status')).toContainText('All services are up.');
+      await expect(sheet.getByRole('status')).toContainText('✓ Check the home-server services');
+      await expect(sheet.getByRole('button', {name: 'Cancel'})).toBeHidden();
+      expect(await page.evaluate(() => window.spoken)).toEqual([['All services are up.', turn]]);
+    });
+
+    test('events of an old turn are ignored', async ({page}) => {
+      await openWake(page);
+      const {sheet, turn} = await ask(page, 'is the server ok');
+      await reply(page, {turn: '00000000-0000-4000-8000-000000000000', type: 'say', text: 'From another turn.', final: true});
+      await reply(page, {turn, type: 'say', text: 'This turn.', final: false});
+      await expect(sheet.getByRole('status')).toContainText('This turn.');
+      await expect(sheet.getByRole('status')).not.toContainText('From another turn.');
+      expect(await page.evaluate(() => window.spoken)).toEqual([]);
+    });
+
+    test('empty transcript sends nothing', async ({page}) => {
+      await openWake(page);
+      await page.locator('#homeNav .home-voice').click();
+      const sheet = page.getByRole('dialog', {name: 'Voice command'});
+      await sheet.getByRole('button', {name: 'Record'}).click();
+      await speech(page, 'final', '');
+      await expect(sheet.getByText('I did not hear a request.', {exact: true})).toBeVisible();
+      await expect(sheet.getByRole('button', {name: 'Ask', exact: true})).toBeDisabled();
+      expect(await asks(page)).toEqual([]);
+    });
+
+    test('stop word cancels the turn', async ({page}) => {
+      await openWake(page);
+      const {sheet, turn} = await ask(page, 'tell me a long story');
+      await sheet.getByRole('button', {name: 'Record'}).click();
+      await speech(page, 'final', 'Stop.');
+      await expect(sheet).toBeHidden();
+      const cancels = await page.evaluate(() => window.requests.filter(r => r.path.endsWith('/panel-home/assistant-cancel')));
+      expect(cancels.map(r => r.query.id)).toEqual([turn]);
+      expect(await asks(page)).toHaveLength(1);
+    });
+
+    test('not-ready error is shown and spoken', async ({page}) => {
+      await openWake(page);
+      const {sheet, turn} = await ask(page, 'what is the weather');
+      const text = 'Claude Code is not ready on the laptop: Claude Code is not installed on this laptop.';
+      await reply(page, {turn, type: 'error', code: 'not-ready', text});
+      await expect(sheet.getByRole('status')).toContainText(text);
+      await expect(sheet.getByRole('button', {name: 'Cancel'})).toBeHidden();
+      expect(await page.evaluate(() => window.spoken)).toEqual([[text, turn]]);
+    });
+
+    for (const [name, settings, speakOk] of [['speakReplies off', {speakReplies: false}, true], ['speak() refused', {}, false]]) {
+      test('hold is released when nothing is spoken: ' + name, async ({page}) => {
+        await openWake(page, {settings});
+        await page.evaluate(ok => { window.speakOk = ok; }, speakOk);
+        const sheet = await detect(page);
+        await speech(page, 'final', 'is the server ok');
+        await sheet.getByRole('button', {name: 'Ask', exact: true}).click();
+        const turn = await askedTurn(page);
+        expect(await page.evaluate(() => window.releases)).toBe(0);
+        await reply(page, {turn, type: 'say', text: 'All services are up.', final: true});
+        await expect(sheet.getByRole('status')).toContainText('All services are up.');
+        expect(await page.evaluate(() => window.releases)).toBe(1);
+        await reply(page, {turn, type: 'done'});
+        await sheet.getByRole('button', {name: 'Close'}).click();
+        expect(await page.evaluate(() => window.releases)).toBe(1);
+      });
+    }
+
+    test('sheet fits with a three-line reply', async ({page}) => {
+      await openWake(page);
+      const {sheet, turn} = await ask(page, 'is the server ok');
+      await reply(page, {turn, type: 'say', final: false,
+        text: 'The home server is up. Home Assistant answers, the intercom answers and AI Dev answers. Cadence and It\'s a Plan need a sign-in.'});
+      await expect(sheet.getByRole('status')).toContainText('need a sign-in');
+      for (const name of ['Cancel', 'Ask']) {
+        const button = sheet.getByRole('button', {name, exact: true});
+        await button.scrollIntoViewIfNeeded();
+        await expect(button).toBeVisible();
+        await expect(button).toBeInViewport();
+      }
+      const overflow = await sheet.evaluate(el => el.scrollWidth - el.clientWidth);
+      expect(overflow).toBeLessThanOrEqual(0);
+    });
+
     test('wake word is off without voiceControl', async ({page}) => {
       await openWake(page, {voiceControl: false});
       await expect(page.locator('#homeNav .home-voice')).toHaveCount(0);
@@ -236,3 +384,65 @@ for (const viewport of [{width: 780, height: 360}, {width: 610, height: 320}]) {
     });
   });
 }
+
+test.describe('Ask PhoneBox over time', () => {
+  test('stream lost during a turn', async ({page}) => {
+    await page.clock.install();
+    await openWake(page);
+    const {sheet} = await ask(page, 'is the server ok');
+    await page.evaluate(() => { window.down = true; window.onAgentStream('close', '{}'); });
+    await page.clock.fastForward(10000);
+    await expect(sheet.getByRole('status')).toContainText('Lost the laptop connection.');
+    await expect(sheet.getByRole('button', {name: 'Cancel'})).toBeHidden();
+  });
+
+  test('a working poll keeps the turn when the stream closes', async ({page}) => {
+    await page.clock.install();
+    await openWake(page);
+    const {sheet, turn} = await ask(page, 'is the server ok');
+    await page.evaluate(() => window.onAgentStream('close', '{}'));
+    const stateAt = () => page.evaluate(async () => (await import('/panel/main.js')).lastStateAt);
+    // 15 s in steps of 1 s: the state poll answers between the steps, as it does every second on the phone
+    for (let i = 0; i < 15; i++) {
+      const before = await stateAt();
+      await page.clock.fastForward(1000);
+      await expect.poll(stateAt).toBeGreaterThan(before);
+    }
+    await expect(sheet.getByRole('button', {name: 'Cancel'})).toBeVisible();
+    await reply(page, {turn, type: 'say', text: 'All services are up.', final: true});
+    await expect(sheet.getByRole('status')).toContainText('All services are up.');
+    await expect(sheet.getByRole('status')).not.toContainText('Lost the laptop connection.');
+  });
+
+  test('follow-up keeps the conversation', async ({page}) => {
+    await page.clock.install();
+    await openWake(page);
+    const first = await ask(page, 'turn on the desk lamp');
+    await reply(page, {turn: first.turn, type: 'say', text: 'Done.', final: true});
+    await reply(page, {turn: first.turn, type: 'done'});
+    await page.clock.fastForward(30000);
+    const second = await ask(page, 'turn it off again', 2);
+    await reply(page, {turn: second.turn, type: 'say', text: 'Done.', final: true});
+    await reply(page, {turn: second.turn, type: 'done'});
+    await page.clock.fastForward(121000);
+    await ask(page, 'what time is it', 3);
+    const convs = (await asks(page)).map(r => r.query.conv);
+    expect(convs[1]).toBe(convs[0]);
+    expect(convs[2]).not.toBe(convs[1]);
+  });
+});
+
+test.describe('Voice assistant settings', () => {
+  test('the tier list shows each tool with its tier and saves a change', async ({page}) => {
+    await page.goto('/settings/#general');
+    await expect(page.locator('#assistantBrainState')).toHaveText('Claude Code is ready on this laptop.');
+    const tiers = page.locator('#assistantTiers select');
+    await expect(tiers).toHaveCount(11);
+    await expect(page.locator('#assistantTiers label').first()).toHaveText('Laptop status');
+    await expect(page.locator('#assistantTier-run_shortcut')).toHaveValue('confirm');
+    await expect(page.getByLabel('Laptop volume')).toHaveValue('auto');
+    await page.getByLabel('Laptop volume').selectOption('tap');
+    expect(await page.evaluate(() => cfg.assistant.tiers.set_volume)).toBe('tap');
+    await expect(page.locator('#save')).toBeEnabled();
+  });
+});

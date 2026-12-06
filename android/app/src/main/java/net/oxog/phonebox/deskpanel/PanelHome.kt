@@ -135,6 +135,28 @@ internal class PanelHome(private val activity: Activity, private val link: Agent
         }
     }
 
+    /**
+     * A request to the voice assistant (POST /api/panel-home/assistant). The laptop answers 202 with the turn id; the
+     * reply comes as stream events. The WebView cannot send a request body through the panel's own requests.
+     */
+    fun ask(id: String, mode: String, conversation: String, json: String) {
+        if (closed || json.length > 16_000 || mode !in setOf("review", "direct")) return
+        if (runCatching { UUID.fromString(id).toString() }.getOrNull() != id) return
+        if (runCatching { UUID.fromString(conversation).toString() }.getOrNull() != conversation) return
+        workers.execute {
+            val result = runCatching {
+                val reply = link.request("POST", "/api/panel-home/assistant?id=$id&mode=$mode&conv=$conversation",
+                    json.toByteArray(), "application/json", 10000)
+                val text = reply.body.bufferedReader().use { it.readText() }
+                val obj = runCatching { JSONObject(text) }.getOrElse { JSONObject() }
+                obj.put("status", reply.code)
+                if (reply.code !in 200..299 && !obj.has("error")) obj.put("error", "Request failed (HTTP ${reply.code}).")
+                obj
+            }.getOrElse { JSONObject().put("error", "The laptop did not answer. Check that it is awake.") }
+            activity.runOnUiThread { if (!closed) notify("window.onHomeAssistantResult?.(${JSONObject.quote(id)},$result)") }
+        }
+    }
+
     fun voice(id: String, json: String) {
         if (json.length <= 6000) post("voice", id, "application/json", json.toByteArray()) { result ->
             notify("window.onHomeVoiceResult?.(${JSONObject.quote(id)},$result)")

@@ -813,9 +813,12 @@ nav a.on::before { color: var(--accent); }
         <div class="field"><label for="assistantMode" data-i18n="s.assistant.mode">Mode</label><select id="assistantMode" data-bind="assistant.mode"><option value="review" data-i18n="s.assistant.modeReview">Review</option><option value="direct" data-i18n="s.assistant.modeDirect">Direct</option></select></div>
         <p class="hint" style="margin:0 0 8px" data-i18n="s.assistant.modeHint">Direct: a spoken request runs without a tap. Actions marked Tap still need a tap on the phone.</p>
         <div class="field"><label for="assistantBrain" data-i18n="s.assistant.brain">Brain</label><select id="assistantBrain" data-bind="assistant.brain"><option value="claude-code">Claude Code</option><option value="rules" data-i18n="s.assistant.brainRules">Rules only</option></select></div>
+        <p class="hint" id="assistantBrainState" style="margin:0 0 8px"></p>
         <div class="field"><label for="assistantCliModel" data-i18n="s.assistant.cliModel">Claude Code model (empty: its default)</label><input id="assistantCliModel" type="text" data-bind="assistant.cliModel" maxlength="64" spellcheck="false" autocomplete="off"></div>
         <div class="field"><label for="assistantEffort" data-i18n="s.assistant.effort">Effort</label><select id="assistantEffort" data-bind="assistant.effort"><option value="low" data-i18n="s.assistant.low">Low</option><option value="medium" data-i18n="s.assistant.medium">Medium</option><option value="high" data-i18n="s.assistant.high">High</option></select></div>
         <div class="field"><label for="assistantFollowUp" data-i18n="s.assistant.followUp">Follow-up time (seconds)</label><input id="assistantFollowUp" type="number" min="30" max="600" step="1" data-bind="assistant.followUpSeconds" data-type="int"></div>
+        <p class="hint" style="margin:10px 0 6px" data-i18n="s.assistant.tiersHint">How each action runs. Auto: at once. Confirm: PhoneBox asks first. Tap: Allow on the phone. Off: never.</p>
+        <div id="assistantTiers"></div>
       </div>
 
       <div class="card">
@@ -3379,14 +3382,35 @@ $('phoneMicMute').onclick = async () => {
 };
 setInterval(renderPhoneMicState, 2000);
 
-// Voice assistant: the phone's microphone privacy switch. This page can only turn it on; the phone turns it off.
+// Voice assistant: the phone's microphone privacy switch (this page can only turn it on; the phone turns it off), whether
+// Claude Code is ready, and the risk tier of each assistant tool.
+let assistantTools = [];   // [{name, default}] in the agent's order (GET /api/settings/assistant)
 async function renderAssistantState() {
   if (document.hidden || !$('assistantPrivacyState')) return;
   try {
-    const p = (await (await fetch('/api/settings/assistant', { cache: 'no-store' })).json()).privacy;
+    const a = await (await fetch('/api/settings/assistant', { cache: 'no-store' })).json();
+    const p = a.privacy;
     $('assistantPrivacyState').textContent = t(p.reportedAt === 0 && !p.on ? 's.assistant.privacyUnknown' : p.on ? 's.assistant.privacyOn' : 's.assistant.privacyOff');
     $('assistantPrivacyOn').disabled = p.on;
-  } catch (_) { $('assistantPrivacyState').textContent = ''; }
+    // the reason comes from the laptop as it is: it names a file or a command, which stay as they are
+    $('assistantBrainState').textContent = !a.brain ? '' : a.brain.ready ? t('s.assistant.brainReady') : t('s.assistant.brainNotReady') + ' ' + String(a.brain.text || '');
+    const tools = Array.isArray(a.tools) ? a.tools.filter((x) => x && typeof x.name === 'string') : [];
+    if (tools.map((x) => x.name).join() !== assistantTools.map((x) => x.name).join()) { assistantTools = tools; renderAssistantTiers(); }
+  } catch (_) { $('assistantPrivacyState').textContent = ''; $('assistantBrainState').textContent = ''; }
+}
+/** One select per assistant tool, bound to assistant.tiers.<name>; a tool with no setting shows its default tier. */
+function renderAssistantTiers() {
+  const box = $('assistantTiers');
+  if (!box) return;
+  const tiers = cfg.assistant?.tiers || {};
+  box.replaceChildren(...assistantTools.map(({ name, default: fallback }) => {
+    const id = 'assistantTier-' + name;
+    const select = h('select', { id }, ...['off', 'auto', 'confirm', 'tap'].map((tier) =>
+      h('option', { value: tier, 'data-i18n': 's.assistant.tier.' + tier }, t('s.assistant.tier.' + tier))));
+    select.value = tiers[name] || fallback || 'auto';
+    select.onchange = () => { setPath(cfg, 'assistant.tiers.' + name, select.value); changed(); };
+    return h('div', { class: 'field' }, h('label', { for: id, 'data-i18n': 's.assistant.tool.' + name }, t('s.assistant.tool.' + name)), select);
+  }));
 }
 $('assistantPrivacyOn').onclick = async () => {
   try { await fetch('/api/settings/mic-privacy-on', { method: 'POST' }); } catch (_) {}
@@ -4858,6 +4882,7 @@ function bindForm() {
   renderBridge();
   renderClaudeAnswers();
   renderPhotoSource();
+  renderAssistantTiers();
   $('nbv').textContent = Math.round(cfg.night.brightness * 100) + '%';
 }
 

@@ -3,6 +3,7 @@
 // the laptop is off and the phone still reaches the home server over Tailscale.
 import { api, API, PANEL_HEADERS, PREVIEW, bridge, cfg, curPage, pages, online, h, icon, gotoPageRef, LOCALE, hour12, store, idle } from './main.js';
 import { speechHandlers } from './widgets/dictate.js';
+import { startTurn, cancelTurn, onTurn, isStopWord } from './assistant.js';
 
 // Each group: its name, its icon, the page ids it collects (in swipe order) and the colour of its icon.
 const families = [
@@ -289,9 +290,11 @@ async function loadServices(gen) {
   } catch (_) { /* Keep the last settings received from the paired laptop. */ }
   finally { fetchingServices = false; }
 }
+// True while the open sheet must outlive a lost connection: an Ask PhoneBox turn then ends with its own message.
+let keepSheet = null;
 export function homeConnectionReset() {
   generation++; sample = null; nextSync = nextServices = probeAt = 0; pending = false;
-  probeGen++; statuses = {}; if (online && !serverRequested()) hideServer(); else closeHomeDialog();
+  probeGen++; statuses = {}; if (online && !serverRequested()) hideServer(); else if (!keepSheet?.()) closeHomeDialog();
 }
 export function homePulse() {
   if (PREVIEW || idle()) return;
@@ -458,6 +461,10 @@ export function openRecorder() {
 
 const clientNames = { claude: 'Claude Code', codex: 'Codex', agy: 'Antigravity' };
 const aiExamples = ['Summarize my Downloads folder', 'Run the project tests'];
+const askExamples = ['Is the home server OK?', 'What is playing?', 'Next track'];
+// The phone says the reply aloud (MainActivity's Speaker); it calls this when the reply ends (ok false: it did not finish).
+let speechDone = null;
+window.onSpeechDone = (id, ok) => speechDone?.(String(id), ok === true);
 /** Two of the most recently added shortcuts (not the intercom announcements), the volume and the next track. */
 function laptopExamples() {
   const intercom = new Set((cfg.pages || []).flatMap((p) => p.widgets || [])
@@ -544,14 +551,21 @@ export function openVoice(session = null) {
   if (session) openSessionVoice(session); else openCommand();
 }
 
-/** Voice command: a laptop action, or a new conversation with one of the laptop's AI command-line tools. */
+/**
+ * Voice command: a request to the voice assistant (Ask PhoneBox, when it is on), a laptop action, or a new conversation
+ * with one of the laptop's AI command-line tools.
+ */
 function openCommand(generation = 0) {
   const fromWake = generation !== 0;
+  const askOn = cfg.assistant?.enabled === true;
   const body = sheet('Voice command', { cls: 'home-command' });
   let mode = 'laptop', busy = false, note = '', request = uuid(), clients = [], loaded = false, failed = false;
+  // Ask PhoneBox: the turn this sheet follows, whether it still runs, the words it asked, and the turn whose reply is spoken
+  let turn = null, running = false, asked = false, askedText = '', spoken = null;
+  const askMode = button('Ask PhoneBox', () => setMode('ask'));
   const laptopMode = button('Laptop action', () => setMode('laptop'));
   const aiMode = button('New AI task', () => setMode('ai'));
-  const modes = h('div', 'home-modes', laptopMode, aiMode);
+  const modes = h('div', 'home-modes' + (askOn ? ' three' : ''), ...(askOn ? [askMode] : []), laptopMode, aiMode);
   modes.setAttribute('role', 'group'); modes.setAttribute('aria-label', 'Send the command to');
   const client = h('select'), folder = h('select');
   const options = h('div', 'home-options', h('label', null, 'Client', client), h('label', null, 'Start in', folder));
@@ -562,8 +576,13 @@ function openCommand(generation = 0) {
   const examples = h('div', 'home-examples');
   examples.setAttribute('role', 'group'); examples.setAttribute('aria-label', 'Examples');
   const feedback = h('p', 'home-feedback'); feedback.setAttribute('aria-live', 'polite');
-  const mic = action('mic', 'Record'), run = action(null, 'Run action', 'primary');
-  const composer = h('div', 'home-composer', modes, options, label, text, examples, feedback, h('div', 'home-actions', mic, run));
+  const mic = action('mic', 'Record'), run = action(null, 'Run action', 'primary'), stop = action(null, 'Cancel');
+  // The reply of the assistant: its words, a line per action (✓ or ✗), a note (waiting, or a tap on the phone) and an error
+  const replyText = h('p', 'home-reply-text'), replyLines = h('ul', 'home-reply-actions');
+  const replyNote = h('p', 'home-reply-note'), replyError = h('p', 'home-reply-error');
+  const reply = h('div', 'home-reply', replyText, replyLines, replyNote, replyError);
+  reply.setAttribute('role', 'status'); reply.setAttribute('aria-live', 'polite');
+  const composer = h('div', 'home-composer', modes, options, label, text, examples, feedback, reply, h('div', 'home-actions', mic, stop, run));
   const result = h('p', 'home-result'); result.setAttribute('role', 'status');
   const another = action(null, 'Another command', 'primary'), sessions = sessionsPage(), view = action(null, 'View sessions');
   const receipt = h('div', 'home-receipt', result, h('div', 'home-actions', another, view));
@@ -578,11 +597,55 @@ function openCommand(generation = 0) {
     if (generation === wakeGeneration) bridge?.releaseWake?.();
   }
   const speech = speechSession((said) => { text.value = said.slice(0, text.maxLength); paint(); }, (kind, said) => {
+    // "Cancel" or "Stop" alone ends the running turn and closes the sheet
+    if (mode === 'ask' && kind === 'final' && isStopWord(said)) { endTurn(); closeHomeDialog(); return; }
     if (kind === 'error' || !said.trim()) {
       if (fromWake) text.value = '';
       releaseWake();
     }
-    note = kind === 'error' ? speechError(said) : said.trim() ? '' : 'No speech was recognized. Try again, or type it.';
+    note = kind === 'error' ? speechError(said) : said.trim() ? ''
+      : mode === 'ask' ? 'I did not hear a request.' : 'No speech was recognized. Try again, or type it.';
+    paint();
+  });
+  /** Stops the reply that the phone says aloud. */
+  function silence() {
+    if (spoken === null) return;
+    spoken = null;
+    try { bridge?.stopSpeaking?.(); } catch (_) { /* the shell has no speaker */ }
+  }
+  /** The final words or the error of the turn: said aloud when the settings allow it; the hold ends after them. */
+  function finish(words) {
+    replyNote.textContent = '';
+    if (words && cfg.assistant?.speakReplies !== false && bridge?.speak) {
+      let ok = false;
+      try { ok = bridge.speak(String(words), turn) === true; } catch (_) { ok = false; }
+      if (ok) { spoken = turn; return; }
+    }
+    releaseWake();
+  }
+  /** Cancels the running turn on the laptop and stops its reply. */
+  function endTurn() {
+    if (running) cancelTurn();
+    running = false;
+    silence();
+    releaseWake();
+  }
+  speechDone = (id) => { if (id === spoken) { spoken = null; releaseWake(); } };
+  const offTurn = onTurn((e) => {
+    if (e.turn !== turn) return;
+    if (e.type === 'say' || e.type === 'action' || e.type === 'error') { if (replyNote.dataset.waiting) { replyNote.textContent = ''; delete replyNote.dataset.waiting; } }
+    if (e.type === 'say') {
+      replyText.textContent = String(e.text || '');
+      if (e.final) finish(replyText.textContent);
+    } else if (e.type === 'action') {
+      replyLines.append(h('li', e.ok ? 'ok' : 'failed', (e.ok ? '✓ ' : '✗ ') + String(e.text || e.tool || '')));
+    } else if (e.type === 'approval') {
+      replyNote.textContent = String(e.text || '');
+    } else if (e.type === 'error') {
+      running = false;
+      replyError.textContent = String(e.text || 'Something went wrong.');
+      finish(replyError.textContent);
+    } else if (e.type === 'done') running = false;
     paint();
   });
   if (fromWake) cancelWakeSpeech = () => {
@@ -594,27 +657,34 @@ function openCommand(generation = 0) {
     paint();
   };
   const cleanup = cleanDialog;
-  cleanDialog = () => { cancelWakeSpeech = null; speech.cancel(); releaseWake(); cleanup(); };
+  // Closing the sheet keeps a running turn on the laptop (an action may wait for its card) but stops its spoken reply.
+  cleanDialog = () => { cancelWakeSpeech = null; keepSheet = null; speech.cancel(); offTurn(); speechDone = null; silence(); releaseWake(); cleanup(); };
+  keepSheet = () => running;
   const folderName = () => folder.selectedOptions[0]?.textContent || 'the laptop';
   function paint() {
-    const ai = mode === 'ai', value = text.value.trim(), listening = speech.on;
-    const match = ai ? null : recognizeAction(value);
-    laptopMode.setAttribute('aria-pressed', String(!ai)); aiMode.setAttribute('aria-pressed', String(ai));
+    const ask = mode === 'ask', ai = mode === 'ai', value = text.value.trim(), listening = speech.on;
+    const match = ai || ask ? null : recognizeAction(value);
+    askMode.setAttribute('aria-pressed', String(ask));
+    laptopMode.setAttribute('aria-pressed', String(mode === 'laptop')); aiMode.setAttribute('aria-pressed', String(ai));
     options.hidden = !ai;
-    run.lastChild.textContent = ai ? 'Start with ' + (clientNames[client.value] || 'a client') : 'Run action';
+    run.lastChild.textContent = ask ? 'Ask' : ai ? 'Start with ' + (clientNames[client.value] || 'a client') : 'Run action';
     mic.replaceChildren(icon(listening ? 'square' : 'mic'), h('span', null, listening ? 'Stop' : 'Record'));
     mic.classList.toggle('stop', listening);
     mic.disabled = busy || !canSpeak();
-    laptopMode.disabled = busy || listening;
-    aiMode.disabled = busy || listening || (loaded && !clients.length);
+    askMode.disabled = laptopMode.disabled = busy || listening || running;
+    aiMode.disabled = busy || listening || running || (loaded && !clients.length);
     client.disabled = folder.disabled = busy || listening;
     text.readOnly = busy || listening;
-    examples.hidden = listening;
-    run.disabled = busy || listening || online !== true || !value || (ai ? !client.value || !folder.value : !match);
+    examples.hidden = listening || (ask && asked);
+    reply.hidden = !ask || !asked;
+    stop.hidden = !ask || !running;
+    run.disabled = busy || listening || online !== true || !value
+      || (ask ? running && value === askedText : ai ? !client.value || !folder.value : !match);
     feedback.textContent = online !== true ? 'Connect the laptop to run voice commands.'
       : listening ? 'Listening…'
       : note ? note
       : busy ? 'Sending…'
+      : ask ? (value && !running && value !== askedText ? 'Check the words, then tap Ask.' : '')
       : ai && failed ? 'The laptop voice service is unavailable.'
       : ai && loaded && !clients.length ? 'No AI command-line tools are installed on the laptop.'
       : !value ? ''
@@ -624,12 +694,13 @@ function openCommand(generation = 0) {
   }
   function setMode(next) {
     speech.cancel(); mode = next; store.set('homeCommandMode', mode); note = ''; request = uuid();
-    examples.replaceChildren(...(next === 'ai' ? aiExamples : laptopExamples()).map((sample) =>
+    examples.replaceChildren(...(next === 'ai' ? aiExamples : next === 'ask' ? askExamples : laptopExamples()).map((sample) =>
       button(sample, () => { text.value = sample; note = ''; request = uuid(); paint(); text.focus({ preventScroll: true }); })));
     paint();
   }
   mic.onclick = () => {
     if (speech.on) { speech.stop(); return; }
+    silence(); // the microphone must not hear the reply
     note = ''; request = uuid();
     if (micOn || bridge?.micPrivacy?.()) {
       note = speechError('privacy');
@@ -643,6 +714,17 @@ function openCommand(generation = 0) {
   };
   run.onclick = async () => {
     if (run.disabled) return;
+    if (mode === 'ask') {
+      const value = text.value.trim();
+      if (isStopWord(value)) { endTurn(); closeHomeDialog(); return; }
+      silence();
+      replyText.textContent = replyError.textContent = ''; replyLines.replaceChildren();
+      replyNote.textContent = 'Waiting for the reply…'; replyNote.dataset.waiting = '1';
+      note = ''; asked = true; askedText = value; running = true;
+      turn = startTurn(value, 'review');
+      paint();
+      return;
+    }
     releaseWake();
     const ai = mode === 'ai', value = text.value.trim();
     busy = true; note = ''; paint();
@@ -661,6 +743,7 @@ function openCommand(generation = 0) {
     } catch (e) { note = failure(e); }
     finally { busy = false; paint(); }
   };
+  stop.onclick = () => { endTurn(); note = 'Cancelled.'; paint(); };
   another.onclick = () => {
     receipt.hidden = true; composer.hidden = false; text.value = ''; note = ''; request = uuid(); paint();
     (canSpeak() ? mic : text).focus({ preventScroll: true });
@@ -668,7 +751,7 @@ function openCommand(generation = 0) {
   view.onclick = () => { closeHomeDialog(); if (sessions) gotoPageRef(sessions.id); };
   client.onchange = folder.onchange = () => { note = ''; request = uuid(); paint(); };
   text.oninput = () => { note = ''; request = uuid(); paint(); };
-  setMode(fromWake && store.get('homeCommandMode', 'laptop') === 'ai' ? 'ai' : 'laptop');
+  setMode(askOn ? 'ask' : fromWake && store.get('homeCommandMode', 'laptop') === 'ai' ? 'ai' : 'laptop');
   if (fromWake) mic.onclick();
   api('/panel-home/voice').then((o) => {
     clients = Array.isArray(o?.clients) ? o.clients : [];

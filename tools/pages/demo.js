@@ -1394,6 +1394,14 @@
       if (!url || !keySet) return json({ ok: false, note: 'Enter an address and key.' });
       return json({ ok: true, note: 'Connected', ...(id === 'trackit' ? { keyEnds: '2027-11-30', scopes: ['stocks', 'cash'] } : {}) });
     }
+    // the voice assistant's state for the settings page: the demo has no phone and no Claude Code to report
+    if (path === '/api/settings/assistant') return json({
+      privacy: { on: false, reportedAt: 0 },
+      brain: { ready: true, text: 'Claude Code is ready.' },
+      tools: ['get_status', 'now_playing', 'media_control', 'set_volume', 'run_shortcut', 'list_ai_sessions', 'start_ai_task',
+        'calendar_today', 'ha_states', 'ha_switch', 'service_status'].map((name) =>
+        ({ name, default: ['run_shortcut', 'start_ai_task', 'ha_switch'].includes(name) ? 'confirm' : 'auto' })),
+    });
     if (path === '/api/settings') {
       if (method === 'PUT') {
         // a save over settings that changed since this page loaded them is refused, as by the agent (X-Config-Version)

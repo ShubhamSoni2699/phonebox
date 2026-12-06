@@ -179,6 +179,7 @@ body.home-server-only { filter: none !important; opacity: 1 !important; }
 .home-modes button { min-height: 34px; border-radius: 6px; color: var(--hm-muted); font-size: 13px; font-weight: 600; }
 .home-modes [aria-pressed="true"] { background: var(--hm-s3); color: var(--hm-ink); }
 .home-modes button:disabled { opacity: .45; cursor: default; }
+.home-modes.three { grid-template-columns: repeat(3, 1fr); }
 .home-options { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 10px; }
 .home-options label, .home-label { color: var(--hm-ink2); font-size: 12px; font-weight: 600; }
 .home-options select {
@@ -208,6 +209,16 @@ body.home-server-only { filter: none !important; opacity: 1 !important; }
 .home-btn:disabled { opacity: .4; cursor: default; }
 .home-btn:active:enabled { filter: brightness(1.13); }
 .home-result { margin: 2px 0 0; font-size: 15px; font-weight: 500; line-height: 1.35; }
+/* Ask PhoneBox: the reply of the running or last turn */
+.home-reply {
+  max-height: 30vh; margin-top: 8px; padding: 8px 10px; overflow: auto; overflow-wrap: anywhere;
+  background: var(--hm-bg); border: 1px solid var(--hm-line); border-radius: 9px; font-size: 14px; line-height: 1.4;
+}
+.home-reply p { margin: 0; }
+.home-reply-text:empty, .home-reply-note:empty, .home-reply-error:empty, .home-reply-actions:empty { display: none; }
+.home-reply-actions { margin: 4px 0 0; padding: 0; list-style: none; color: var(--hm-ink2); font-size: 12px; }
+.home-reply-actions .failed, .home-reply-error { color: #ffb4bb; }
+.home-reply-note { color: var(--hm-muted); font-size: 12px; }
 .home-voice-card { padding: 12px; background: var(--hm-card); border: 1px solid var(--hm-line); border-radius: 14px; }
 .home-phase { margin: 0; font-size: 19px; font-weight: 550; letter-spacing: -.02em; }
 /* The frame and the recorder page share one color scheme, so the frame stays clear over the panel. */
@@ -269,6 +280,7 @@ body.home-server-only { filter: none !important; opacity: 1 !important; }
   .home-session .home-text { height: 54px; }
   .home-btn { min-height: 32px; padding: 6px 12px !important; }
   .home-actions { margin-top: 7px; }
+  .home-reply { max-height: 26vh; margin-top: 6px; padding: 6px 8px; font-size: 13px; }
   .home-voice-card { padding: 9px 10px; }
   .home-phase { font-size: 17px; }
 }

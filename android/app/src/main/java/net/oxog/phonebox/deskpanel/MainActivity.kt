@@ -96,6 +96,14 @@ class MainActivity : Activity(), SensorEventListener {
     // The wake word: one listener on its own thread (null without a WebView). The panel turns it on with setWake.
     @Volatile private var wake: WakeLoop? = null
     private var wakeBeep: ToneGenerator? = null
+    // The voice assistant's spoken replies. While it talks, the wake word does not listen (WakeGate's speaking input).
+    private val speakerLazy: Lazy<Speaker> = lazy {
+        Speaker(this) { id, ok ->
+            wake?.change { it.copy(speaking = speaker.speaking) }
+            if (!destroyed) web.evaluateJavascript("window.onSpeechDone && window.onSpeechDone(${JSONObject.quote(id)}, $ok)", null)
+        }
+    }
+    private val speaker by speakerLazy
     @Volatile private var resumed = false
     @Volatile private var volumeKeysFlipPages = true
     private val sensors by lazy { getSystemService(Context.SENSOR_SERVICE) as SensorManager? }
@@ -911,6 +919,7 @@ class MainActivity : Activity(), SensorEventListener {
         wake?.change { it.copy(resumed = false) }
         if (hasWeb) panelHome.closeRecorder()
         dictation.cancel(0) // the microphone is never left open behind another app or a dark screen
+        if (speakerLazy.isInitialized()) speaker.stop() // nobody is in front of the panel to hear the reply
         sensors?.unregisterListener(this)
         stream.stop()
         // WebView.onPause() leaves JavaScript running: tell the panel to stop polling and refreshing while nobody sees it
@@ -935,6 +944,7 @@ class MainActivity : Activity(), SensorEventListener {
         wake?.close()
         wakeBeep?.release()
         wakeBeep = null
+        if (speakerLazy.isInitialized()) speaker.close()
         dictation.cancel(0)
         dictation.release()
         removeMicListener?.invoke()
@@ -1366,6 +1376,27 @@ class MainActivity : Activity(), SensorEventListener {
         /** The panel ended the turn that the wake word started: the phone listens again 1.5 s later. */
         @JavascriptInterface
         fun releaseWake(key: String) { if (ok(key)) wake?.release() }
+
+        /**
+         * Says a reply of the voice assistant aloud; window.onSpeechDone(id, ok) follows when it ends. False: the phone has
+         * no text-to-speech engine, or the panel is not in front.
+         */
+        @JavascriptInterface
+        fun speak(key: String, text: String, id: String): Boolean {
+            if (!ok(key) || !resumed || text.length > 4000 || id.length > 64) return false
+            if (!speaker.speak(text, id)) return false
+            wake?.change { it.copy(speaking = true) }
+            return true
+        }
+
+        @JavascriptInterface
+        fun stopSpeaking(key: String) { if (ok(key) && speakerLazy.isInitialized()) speaker.stop() }
+
+        /** A request to the voice assistant, posted by the app: the answer comes as window.onHomeAssistantResult(id, result). */
+        @JavascriptInterface
+        fun askAssistant(key: String, id: String, mode: String, conversation: String, json: String) {
+            if (ok(key) && resumed) panelHome.ask(id, mode, conversation, json)
+        }
     }
 
     companion object {
