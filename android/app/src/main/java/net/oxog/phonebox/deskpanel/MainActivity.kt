@@ -83,6 +83,8 @@ class MainActivity : Activity(), SensorEventListener {
     private lateinit var link: AgentLink
     private val panelHome by lazy { PanelHome(this, link) { script -> if (!destroyed) web.evaluateJavascript(script, null) } }
     private lateinit var stream: AgentStream
+    private val micGate by lazy { MicGates.of(this) }
+    private var removeMicListener: (() -> Unit)? = null
     @Volatile private var resumed = false
     @Volatile private var volumeKeysFlipPages = true
     private val sensors by lazy { getSystemService(Context.SENSOR_SERVICE) as SensorManager? }
@@ -499,6 +501,9 @@ class MainActivity : Activity(), SensorEventListener {
         if (documentStartKey)
             WebViewCompat.addDocumentStartJavaScript(web, panelBootstrap(), setOf(PANEL_ORIGIN))
         web.addJavascriptInterface(Bridge(), "Android")
+        removeMicListener = micGate.addListener { on ->
+            runOnUiThread { if (!destroyed) web.evaluateJavascript("window.onMicPrivacy && window.onMicPrivacy($on)", null) }
+        }
         // Lets you debug the panel from the computer via chrome://inspect.
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
 
@@ -826,6 +831,8 @@ class MainActivity : Activity(), SensorEventListener {
         standbyScreenReceiver?.let { runCatching { unregisterReceiver(it) } }
         standbyProbes.shutdownNow()
         dictation.cancel(0)
+        dictation.release()
+        removeMicListener?.invoke()
         sensors?.unregisterListener(this)
         stream.stop()
         if (hasWeb) panelHome.destroy()
@@ -942,6 +949,14 @@ class MainActivity : Activity(), SensorEventListener {
     inner class Bridge {
         private fun ok(key: String) = key == bridgeKey
 
+        /** Microphone privacy: true when the microphone is off. */
+        @JavascriptInterface fun micPrivacy(key: String): Boolean = ok(key) && micGate.on
+        /** [source] is "panel" or "laptop"; a blank [request] means none. */
+        @JavascriptInterface fun setMicPrivacy(key: String, on: Boolean, source: String, request: String) {
+            if (!ok(key)) return
+            val from = if (source == "laptop") MicGate.Source.LAPTOP else MicGate.Source.PANEL
+            micGate.set(on, from, request.take(64))
+        }
         @JavascriptInterface fun recordIntercom(key: String) { if (ok(key)) runOnUiThread { if (resumed) panelHome.recorder() } }
         @JavascriptInterface fun closeIntercom(key: String) { if (ok(key)) runOnUiThread { panelHome.closeRecorder() } }
         @JavascriptInterface fun submitHomeVoice(key: String, id: String, json: String) { if (ok(key) && resumed) panelHome.voice(id, json) }

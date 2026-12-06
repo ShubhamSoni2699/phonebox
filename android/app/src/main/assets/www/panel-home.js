@@ -417,6 +417,7 @@ function recognizeAction(text) {
 function speechError(code) {
   if (code === 'cancelled') return '';
   if (code === 'permission' || code === 'permission-blocked') return 'Allow microphone access for PhoneBox, then try again.';
+  if (code === 'privacy') return 'The microphone is off (privacy). Turn privacy off to use it.';
   if (code === 'unavailable') return 'Speech recognition is unavailable on this phone. Type the command instead.';
   if (code === '6' || code === '7') return 'No speech was recognized. Try again, or type it.';
   if (code === '2' || code === '4') return 'Speech recognition needs a network connection. Try again, or type it.';

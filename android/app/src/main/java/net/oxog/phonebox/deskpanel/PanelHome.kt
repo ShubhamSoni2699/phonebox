@@ -28,12 +28,19 @@ internal class PanelHome(private val activity: Activity, private val link: Agent
     private var dialog: Dialog? = null
     private var pendingPermission = false
     @Volatile private var closed = false
+    private val gate = MicGates.of(activity)
+    // Privacy on closes the recorder (the listener can run on any thread).
+    private val removeGateListener = gate.addListener { on -> if (on) activity.runOnUiThread { closeRecorder() } }
 
     fun closeRecorder() { dialog?.dismiss() }
-    fun destroy() { closed = true; pendingPermission = false; closeRecorder(); workers.shutdownNow() }
+    fun destroy() { closed = true; pendingPermission = false; removeGateListener(); closeRecorder(); workers.shutdownNow() }
 
     fun recorder() {
         if (closed || dialog != null || pendingPermission) return
+        if (!gate.canOpen()) {
+            android.widget.Toast.makeText(activity, "The microphone is off (privacy).", android.widget.Toast.LENGTH_LONG).show()
+            return
+        }
         if (Build.VERSION.SDK_INT >= 23 && activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             pendingPermission = true
             activity.requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 67)
@@ -64,7 +71,7 @@ internal class PanelHome(private val activity: Activity, private val link: Agent
         }
         view.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(req: PermissionRequest) {
-                if (dialog?.isShowing == true && req.origin.toString().trimEnd('/') == origin &&
+                if (gate.canOpen() && dialog?.isShowing == true && req.origin.toString().trimEnd('/') == origin &&
                     req.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) req.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
                 else req.deny()
             }
