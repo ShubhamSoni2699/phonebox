@@ -105,9 +105,16 @@ val fetchKwsModel = tasks.register<VerifiedDownload>("fetchKwsModel") {
     sha256.set(kwsModelSha256)
     file.set(layout.projectDirectory.file("libs/$kwsModel.tar.bz2"))
 }
+val dexterModelSha256 = "30f26242c4eb449f948e42cb302dd7a686cb29a3423a8367f99ff41780942498"
+val fetchDexterModel = tasks.register<VerifiedDownload>("fetchDexterModel") {
+    url.set("https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip")
+    sha256.set(dexterModelSha256)
+    file.set(layout.buildDirectory.file("generated/dexterAssets/dexter-model.zip"))
+}
 tasks.named("preBuild") { dependsOn(fetchSherpaOnnx, fetchKwsModel) }
 
 android {
+    sourceSets.getByName("main").assets.srcDir(fetchDexterModel.map { it.file.get().asFile.parentFile })
     namespace = "net.oxog.phonebox.deskpanel"
     compileSdk = 35
 
@@ -120,6 +127,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // the app copies the wake-word model out of the APK again when this changes
         buildConfigField("String", "KWS_MODEL_SHA256", "\"$kwsModelSha256\"")
+        buildConfigField("String", "DEXTER_MODEL_SHA256", "\"$dexterModelSha256\"")
         // sherpa-onnx's native libraries: the ARM phones only (the AAR also has x86 and x86_64)
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
@@ -182,6 +190,8 @@ androidComponents {
 
 dependencies {
     implementation(files(fetchSherpaOnnx.flatMap { it.file }))
+    implementation("com.alphacephei:vosk-android:0.3.75@aar")
+    implementation("net.java.dev.jna:jna:5.18.1@aar")
     implementation("androidx.webkit:webkit:1.12.1")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")

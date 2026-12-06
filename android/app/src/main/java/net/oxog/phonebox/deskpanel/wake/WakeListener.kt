@@ -44,10 +44,9 @@ class WakeListener(
             return false
         }
         for (i in 0 until n) floats[i] = shorts[i] / 32768f
-        val keyword = e.accept(if (n == CHUNK) floats else floats.copyOf(n)) ?: return true
+        if (e.accept(if (n == CHUNK) floats else floats.copyOf(n)) == null) return true
         // The microphone closes before anything else runs on the detection.
         closeSource()
-        e.reset()
         heldUntil = clock() + HOLD_MAX_MS
         emit(WakeState.BUSY)
         onDetected(inputs.phrase)
@@ -114,8 +113,11 @@ class WakeListener(
     }
 
     private fun closeSource() {
-        source?.close()
+        val active = source ?: return
+        active.close()
         source = null
+        // An utterance awaiting its trailing silence must not fire after privacy or pause ends.
+        if (!closed) eng?.reset()
     }
 
     private fun closeEngine() {

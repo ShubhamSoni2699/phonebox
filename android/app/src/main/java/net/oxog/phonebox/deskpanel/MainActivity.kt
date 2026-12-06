@@ -52,6 +52,7 @@ import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import net.oxog.phonebox.deskpanel.wake.MicAudioSource
 import net.oxog.phonebox.deskpanel.wake.Sensitivity
+import net.oxog.phonebox.deskpanel.wake.DexterWakeEngine
 import net.oxog.phonebox.deskpanel.wake.SherpaWakeEngine
 import net.oxog.phonebox.deskpanel.wake.WakeLoop
 import net.oxog.phonebox.deskpanel.wake.WakePhrases
@@ -463,7 +464,12 @@ class MainActivity : Activity(), SensorEventListener {
      */
     private fun startWake() {
         val loop = WakeLoop(
-            engine = { SherpaWakeEngine.create(this, it.phrase, it.sensitivity) },
+            engine = {
+                when (it.phrase) {
+                    "dexter", "hey-dexter" -> DexterWakeEngine.create(this, it.phrase, it.sensitivity)
+                    else -> SherpaWakeEngine.create(this, it.phrase, it.sensitivity)
+                }
+            },
             audio = { MicAudioSource(this) },
             clock = SystemClock::elapsedRealtime,
             onDetected = { phrase ->

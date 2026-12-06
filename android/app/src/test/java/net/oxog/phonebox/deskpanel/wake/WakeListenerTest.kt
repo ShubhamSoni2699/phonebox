@@ -93,6 +93,15 @@ class WakeListenerTest {
         assertEquals(WakeState.PRIVACY, states.last())
     }
 
+    @Test fun privacyDropsAnUnfinishedPhraseBeforeListeningAgain() {
+        l.update(inputs)
+        repeat(2) { l.step() }
+        l.update(inputs.copy(privacy = true))
+        l.update(inputs)
+        l.step()
+        assertTrue(detected.isEmpty())
+    }
+
     @Test fun busyMicrophoneRetriesAfterThirtySeconds() {
         audio.fail = true; l.update(inputs); assertEquals(WakeState.MIC_BUSY, states.last())
         assertEquals(30_000L, l.nextCheckAt())
