@@ -98,6 +98,13 @@ builder.Services.AddSingleton<PushStore>();
 builder.Services.AddSingleton<MicPrivacyState>();
 builder.Services.AddSingleton<AssistantTools>();
 builder.Services.AddSingleton(new McpToken());
+builder.Services.AddSingleton(AssistantPaths.ForPort(Port));
+builder.Services.AddSingleton<IAssistantBrain>(sp => new ClaudeCodeBrain(
+    sp.GetRequiredService<AssistantPaths>(),
+    sp.GetRequiredService<ConfigStore>(),
+    sp.GetRequiredService<McpToken>(),
+    sp.GetRequiredService<TimeProvider>(),
+    sp.GetRequiredService<ILogger<ClaudeCodeBrain>>(), Port));
 builder.Services.AddSingleton<IAssistantTurns, NoAssistantTurns>();
 builder.Services.AddSingleton<AssistantMcpEndpoint>();
 builder.Services.AddSingleton<StockService>();
@@ -505,7 +512,11 @@ app.MapPut("/api/settings", async (HttpRequest req, ConfigStore cfg, ControlDeck
     }
     string? err;
     long savedVersion;
-    lock (IconCommit) err = cfg.Save(body, expected, out savedVersion);
+    lock (IconCommit)
+    {
+        err = cfg.Save(body, expected, out savedVersion);
+        if (err is null) WarmAssistant();
+    }
     if (err == ConfigStore.Conflict) return Results.Json(new { error = err }, statusCode: StatusCodes.Status409Conflict);
     if (err is not null) return Results.BadRequest(new { error = err });
     deck.StopDisabledControls();
@@ -1075,21 +1086,21 @@ app.MapGet("/api/stream", async (HttpContext ctx, PushStore push, SessionMonitor
 });
 
 // Claude Code PermissionRequest hook (local only): waits for Allow / Deny from the phone, prints nothing otherwise.
-app.MapPost(ClaudeHook.Endpoint, async (HttpRequest req, ConfigStore cfg, ApprovalStore approvals, SessionMonitor sessions) =>
+app.MapPost(ClaudeHook.Endpoint, async (HttpRequest req, ConfigStore cfg, ApprovalStore approvals, SessionMonitor sessions, AssistantPaths paths) =>
 {
     JsonElement input;
     try { using var doc = await JsonDocument.ParseAsync(req.Body, cancellationToken: req.HttpContext.RequestAborted); input = doc.RootElement.Clone(); }
     catch (JsonException) { return Results.Text(""); }
-    var output = await ClaudeHook.HandleAsync(input, cfg, approvals, sessions, req.HttpContext.RequestAborted);
+    var output = await ClaudeHook.HandleAsync(input, cfg, approvals, sessions, req.HttpContext.RequestAborted, paths);
     return output is null ? Results.Text("") : Results.Json(output);
 });
 // Claude Code Stop hook (local only): with Reply from the phone on, waits for a typed reply, prints nothing otherwise.
-app.MapPost(ClaudeHook.StopEndpoint, async (HttpRequest req, ConfigStore cfg, ApprovalStore approvals, SessionMonitor sessions) =>
+app.MapPost(ClaudeHook.StopEndpoint, async (HttpRequest req, ConfigStore cfg, ApprovalStore approvals, SessionMonitor sessions, AssistantPaths paths) =>
 {
     JsonElement input;
     try { using var doc = await JsonDocument.ParseAsync(req.Body, cancellationToken: req.HttpContext.RequestAborted); input = doc.RootElement.Clone(); }
     catch (JsonException) { return Results.Text(""); }
-    var output = await ClaudeHook.HandleStopAsync(input, cfg, approvals, sessions, req.HttpContext.RequestAborted);
+    var output = await ClaudeHook.HandleStopAsync(input, cfg, approvals, sessions, req.HttpContext.RequestAborted, paths);
     return output is null ? Results.Text("") : Results.Json(output);
 });
 // Claude Code went on without the phone (answered in its own window): withdraw that card (local only)
@@ -1439,6 +1450,12 @@ if (lanPortProblem is not null)
         lanCfg.Port, lanPortProblem,
         OperatingSystem.IsWindows() && lanPortProblem == "reserved"
             ? "; `netsh interface ipv4 show excludedportrange protocol=tcp` lists the ports Windows reserves" : ""));
+
+// Wait until Kestrel binds the MCP endpoint before starting the child.
+app.Lifetime.ApplicationStarted.Register(WarmAssistant);
+
+void WarmAssistant() =>
+    _ = ((ClaudeCodeBrain)app.Services.GetRequiredService<IAssistantBrain>()).WarmAsync(app.Lifetime.ApplicationStopping);
 
 // macOS, running as PhoneBox.app: the main thread belongs to the menu bar icon and the host runs beside it (MenuBarHost)
 if (!MenuBarHost.TryRun(app, args, endpoint, configDir)) app.Run();
