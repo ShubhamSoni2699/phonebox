@@ -42,6 +42,9 @@ class Dictation(private val activity: Activity, private val js: (String) -> Unit
 
     private data class Request(val id: Int, val lang: String, val offline: Boolean)
 
+    /** True when a session starts; false when it ends, fails or is cancelled. Runs on the main thread. */
+    var onActive: (Boolean) -> Unit = {}
+
     fun available(): Boolean = SpeechRecognizer.isRecognitionAvailable(activity)
 
     /** Starts a session and returns its id; asks for the microphone first if needed. [lang] is BCP 47 or "". */
@@ -110,6 +113,7 @@ class Dictation(private val activity: Activity, private val js: (String) -> Unit
         }
         recognizer = r
         session = request.id
+        onActive(true) // before the recognizer opens the microphone
         val id = request.id
         r.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) = send("ready", "", id)
@@ -134,9 +138,11 @@ class Dictation(private val activity: Activity, private val js: (String) -> Unit
 
     private fun end() {
         main.removeCallbacks(timeLimit)
-        recognizer?.let { it.cancel(); it.destroy() }
+        val was = recognizer
+        was?.let { it.cancel(); it.destroy() }
         recognizer = null
         session = 0
+        if (was != null) onActive(false)
     }
 
     private fun first(b: Bundle?) = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: ""

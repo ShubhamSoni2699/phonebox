@@ -16,6 +16,8 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.media.AudioManager
+import android.media.ToneGenerator
 import android.os.Handler
 import android.os.Looper
 import android.os.BatteryManager
@@ -48,6 +50,11 @@ import android.webkit.WebViewClient
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import net.oxog.phonebox.deskpanel.wake.MicAudioSource
+import net.oxog.phonebox.deskpanel.wake.Sensitivity
+import net.oxog.phonebox.deskpanel.wake.SherpaWakeEngine
+import net.oxog.phonebox.deskpanel.wake.WakeLoop
+import net.oxog.phonebox.deskpanel.wake.WakePhrases
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.Executors
@@ -85,6 +92,9 @@ class MainActivity : Activity(), SensorEventListener {
     private lateinit var stream: AgentStream
     private val micGate by lazy { MicGates.of(this) }
     private var removeMicListener: (() -> Unit)? = null
+    // The wake word: one listener on its own thread (null without a WebView). The panel turns it on with setWake.
+    @Volatile private var wake: WakeLoop? = null
+    private var wakeBeep: ToneGenerator? = null
     @Volatile private var resumed = false
     @Volatile private var volumeKeysFlipPages = true
     private val sensors by lazy { getSystemService(Context.SENSOR_SERVICE) as SensorManager? }
@@ -446,6 +456,58 @@ class MainActivity : Activity(), SensorEventListener {
         standbyDismissKeyguard()
     }
 
+    /**
+     * The wake word listens on the "wake" thread (WakeLoop). Its inputs: the panel (setWake: on, phrase, sensitivity,
+     * laptop online), the lifecycle (resumed), the privacy switch, the microphone permission, Dictation and the Intercom
+     * recorder. Every change is posted to that thread.
+     */
+    private fun startWake() {
+        val loop = WakeLoop(
+            engine = { SherpaWakeEngine.create(this, it.phrase, it.sensitivity) },
+            audio = { MicAudioSource(this) },
+            clock = SystemClock::elapsedRealtime,
+            onDetected = { phrase ->
+                runOnUiThread { onWakeWord(phrase) }
+            },
+            onState = { s ->
+                runOnUiThread { if (!destroyed) web.evaluateJavascript("window.onWakeState && window.onWakeState('${s.js}')", null) }
+            },
+            onError = { e -> Log.e(WAKE_TAG, "wake word stopped", e) },
+        )
+        wake = loop
+        dictation.onActive = { active -> loop.change { it.copy(dictating = active) } }
+        panelHome.onRecording = { on -> loop.change { it.copy(recording = on) } }
+        loop.start()
+    }
+
+    // below Android 6 the microphone is granted when the app is installed
+    private fun micGranted() = Build.VERSION.SDK_INT < 23 ||
+        checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
+    /** A detection (the listener has closed the microphone): a short beep, a tick, then the panel takes the turn. */
+    private fun onWakeWord(phrase: String) {
+        if (destroyed || !resumed || !micGate.canOpen()) {
+            wake?.release()
+            return
+        }
+        Log.i(WAKE_TAG, "detected $phrase")
+        val beep = wakeBeep ?: try {
+            ToneGenerator(AudioManager.STREAM_MUSIC, 80).also { wakeBeep = it }
+        } catch (e: RuntimeException) {
+            null // some phones refuse a tone generator
+        }
+        beep?.startTone(ToneGenerator.TONE_PROP_BEEP, 120)
+        hapticTick()
+        web.evaluateJavascript("window.onWakeWord && window.onWakeWord(${JSONObject.quote(phrase)})", null)
+    }
+
+    private fun hapticTick() {
+        val v = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator? ?: return
+        if (!v.hasVibrator()) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) v.vibrate(VibrationEffect.createOneShot(14, VibrationEffect.DEFAULT_AMPLITUDE))
+        else @Suppress("DEPRECATION") v.vibrate(14)
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -523,9 +585,14 @@ class MainActivity : Activity(), SensorEventListener {
         if (documentStartKey)
             WebViewCompat.addDocumentStartJavaScript(web, panelBootstrap(), setOf(PANEL_ORIGIN))
         web.addJavascriptInterface(Bridge(), "Android")
-        removeMicListener = micGate.addListener { on ->
-            runOnUiThread { if (!destroyed) web.evaluateJavascript("window.onMicPrivacy && window.onMicPrivacy($on)", null) }
-            reportMicPrivacy()
+        startWake()
+        synchronized(micGate) {
+            wake?.privacyChanged(micGate.on)
+            removeMicListener = micGate.addListener { on ->
+                wake?.privacyChanged(on)
+                runOnUiThread { if (!destroyed) web.evaluateJavascript("window.onMicPrivacy && window.onMicPrivacy($on)", null) }
+                reportMicPrivacy()
+            }
         }
         // Lets you debug the panel from the computer via chrome://inspect.
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
@@ -793,6 +860,8 @@ class MainActivity : Activity(), SensorEventListener {
         ClipboardService.sync(applicationContext) // Phone bridge: starts, stops or reconnects it to match the switch
         if (!hasWeb) return
         resumed = true
+        val granted = micGranted() // the permission may have changed in Android's settings meanwhile
+        wake?.change { it.copy(resumed = true, micGranted = granted) }
         if (standbyMode != "off") {
             standbyHandler.removeCallbacks(standbyTick)
             standbyHandler.post(standbyTick)
@@ -820,6 +889,8 @@ class MainActivity : Activity(), SensorEventListener {
         if (requestCode == 67) panelHome.permission(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
         if (requestCode == Dictation.PERMISSION_REQUEST)
             dictation.onPermission(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
+        val granted = micGranted()
+        wake?.change { it.copy(micGranted = granted) }
     }
 
     private fun pushPhoneMedia(json: String) {
@@ -831,6 +902,7 @@ class MainActivity : Activity(), SensorEventListener {
         resumed = false
         link.searchesAutomatically = false
         PhoneMediaMonitor.onChange = null
+        wake?.change { it.copy(resumed = false) }
         if (hasWeb) panelHome.closeRecorder()
         dictation.cancel(0) // the microphone is never left open behind another app or a dark screen
         sensors?.unregisterListener(this)
@@ -854,6 +926,9 @@ class MainActivity : Activity(), SensorEventListener {
         standbyScreenReceiver?.let { runCatching { unregisterReceiver(it) } }
         standbyProbes.shutdownNow()
         micReports.shutdownNow()
+        wake?.close()
+        wakeBeep?.release()
+        wakeBeep = null
         dictation.cancel(0)
         dictation.release()
         removeMicListener?.invoke()
@@ -1054,13 +1129,7 @@ class MainActivity : Activity(), SensorEventListener {
         }
 
         @JavascriptInterface
-        fun haptic(key: String) {
-            if (!ok(key)) return
-            val v = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator? ?: return
-            if (!v.hasVibrator()) return
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) v.vibrate(VibrationEffect.createOneShot(14, VibrationEffect.DEFAULT_AMPLITUDE))
-            else @Suppress("DEPRECATION") v.vibrate(14)
-        }
+        fun haptic(key: String) { if (ok(key)) hapticTick() }
 
         /** Notification vibration; pattern is a "wait,vibrate,wait,vibrate..." list of milliseconds. */
         @JavascriptInterface
@@ -1261,9 +1330,34 @@ class MainActivity : Activity(), SensorEventListener {
 
         @JavascriptInterface
         fun cancelListening(key: String, id: Int) { if (ok(key) && id > 0) dictation.cancel(id) }
+
+        /**
+         * Wake word: [json] is {enabled, phrase, sensitivity, online} (the assistant's settings and whether the laptop
+         * answers). A detection reaches the panel as window.onWakeWord(phraseId); each state as window.onWakeState(state).
+         */
+        @JavascriptInterface
+        fun setWake(key: String, json: String) {
+            if (!ok(key)) return
+            val o = try { JSONObject(json) } catch (e: org.json.JSONException) { return }
+            val enabled = o.optBoolean("enabled", false)
+            val phrase = WakePhrases.normalize(o.optString("phrase", ""))
+            val sensitivity = Sensitivity.entries.firstOrNull { it.name.equals(o.optString("sensitivity", ""), ignoreCase = true) }
+                ?: Sensitivity.NORMAL
+            val online = o.optBoolean("online", false)
+            wake?.change { it.copy(enabled = enabled, phrase = phrase, sensitivity = sensitivity, online = online) }
+        }
+
+        /** The wake word's state: armed, off, privacy, offline, busy, mic-busy, no-permission or unsupported. */
+        @JavascriptInterface
+        fun wakeState(key: String): String = if (ok(key)) wake?.state?.js ?: "unsupported" else ""
+
+        /** The panel ended the turn that the wake word started: the phone listens again 1.5 s later. */
+        @JavascriptInterface
+        fun releaseWake(key: String) { if (ok(key)) wake?.release() }
     }
 
     companion object {
+        private const val WAKE_TAG = "PhoneBoxWake"
         private const val ASSET_HOST = "appassets.androidplatform.net"
         private const val PANEL_ORIGIN = "http://$ASSET_HOST"
         private const val STORAGE_MOVED = "storage-moved-to-http"

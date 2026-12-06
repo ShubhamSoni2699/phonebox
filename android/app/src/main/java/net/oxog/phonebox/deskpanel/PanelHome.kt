@@ -32,6 +32,9 @@ internal class PanelHome(private val activity: Activity, private val link: Agent
     // Privacy on closes the recorder (the listener can run on any thread).
     private val removeGateListener = gate.addListener { on -> if (on) activity.runOnUiThread { closeRecorder() } }
 
+    /** True when the recorder shows; false when it closes. Runs on the main thread. */
+    var onRecording: (Boolean) -> Unit = {}
+
     fun closeRecorder() { dialog?.dismiss() }
     fun destroy() { closed = true; pendingPermission = false; removeGateListener(); closeRecorder(); workers.shutdownNow() }
 
@@ -110,8 +113,10 @@ internal class PanelHome(private val activity: Activity, private val link: Agent
                 view.removeJavascriptInterface("Recorder")
                 (view.parent as? ViewGroup)?.removeView(view)
                 view.destroy()
+                onRecording(false)
             }
             show()
+            onRecording(true) // the page opens the microphone only after it loads
             window?.clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
         }
         view.loadUrl("$origin/assets/www/recorder.html")

@@ -416,8 +416,31 @@ The laptop part of the Task 0 spike ran on 2026-12-06 with Claude Code 2.1.337 a
 Every run used `--settings '{"disableAllHooks":true}'`, `--strict-mcp-config` and a stub MCP server with the tools
 `echo`, `other`, `slow` and `approve`.
 
-Pending (needs the phone and the owner): API level, ABIs, sherpa-onnx go or no-go, AAR source, version and SHA-256,
-lowest API level, detection, false triggers, CPU, APK size, sensitivity values.
+Pending (needs the phone and the owner): API level, ABIs, sherpa-onnx go or no-go, lowest API level, detection, false
+triggers, CPU, sensitivity values, and whether the keywords form below works.
+
+### sherpa-onnx AAR and model in the app (Task 6)
+
+The Android build downloads both files (Gradle tasks `fetchSherpaOnnx` and `fetchKwsModel`, which `preBuild` depends
+on) into `android/app/libs/` (git-ignored), checks the SHA-256 and fails on a mismatch. A verified copy is not
+downloaded again. Neither file is in the repository.
+
+- AAR: sherpa-onnx 2.0.3 (official release `v2.0.3` of k2-fsa/sherpa-onnx, 2026-11-22, the newest stable on 2026-12-06),
+  `https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.3/sherpa-onnx-2.0.3.aar`, 52 411 426 bytes, SHA-256
+  `4c766e2e74c9d33d595338c21fe3b305c73ba45d47e96a235675c33142a2ec50` (the same as the digest GitHub shows for the
+  asset). Its manifest asks for `minSdkVersion` 21, so no `tools:overrideLibrary` is needed. It has native libraries
+  for `arm64-v8a`, `armeabi-v7a`, `x86` and `x86_64`; the APK keeps `arm64-v8a` and `armeabi-v7a`, and only
+  `libsherpa-onnx-jni.so` and `libonnxruntime.so` (the JNI library needs no other).
+- Model files in the APK under `assets/kws/` (the `.onnx` files stored uncompressed), from the archive below:
+  `encoder-epoch-12-avg-2-chunk-16-left-64.int8.onnx`, `decoder-epoch-12-avg-2-chunk-16-left-64.onnx` (float32),
+  `joiner-epoch-12-avg-2-chunk-16-left-64.int8.onnx`, `tokens.txt`, and `README.md`, which states the licence of the
+  model: Apache License 2.0. The archive has no other licence file.
+- The Task 6 debug APK measured 31,076,656 bytes with the model and the native libraries.
+- Keywords form: a keywords file in `cacheDir` with the one line of `WakePhrases.keywordLine`, and the spotter made from
+  files (`KeywordSpotter(config = …)` without an `AssetManager`), with the model copied once from the APK to
+  `noBackupFilesDir/kws/`. The Kotlin API has `createStream(keywords)`, but it adds those phrases to the phrases of
+  the keywords file of the config, which must exist (with an `AssetManager`, as an asset); so it cannot give one
+  phrase that changes at run time. Task 0B checks this form on the phone.
 
 ### Wake-word token lines
 
@@ -436,7 +459,7 @@ lines are exact:
 ▁HE Y ▁JA R VI S @HEY_JARVIS
 ```
 
-Not yet checked: which keywords form works on the phone (`createStream(keywords)` or a keywords file).
+The keywords form that the app uses is in the section above. Not yet checked: whether it works on the phone.
 
 ### Claude Code facts
 
