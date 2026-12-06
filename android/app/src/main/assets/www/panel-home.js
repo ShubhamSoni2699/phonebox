@@ -78,6 +78,9 @@ export function groupedButtons(box, page) {
 }
 
 let navKey = '';
+// The phone's microphone privacy switch, as the phone last told us; null until we ask.
+let micOn = null;
+window.onMicPrivacy = (on) => { micOn = !!on; homeNav(); };
 export function homeNav() {
   const home = pages.find((p) => groupWidget([p]));
   document.body.classList.toggle('group-home', !!home);
@@ -92,7 +95,9 @@ export function homeNav() {
   const family = list.find((g) => g.items.includes(here));
   const voice = groupWidget([home]).options.voiceControl === true;
   const connections = family?.name === 'Home Server' && !!savedServices().control;
-  const key = JSON.stringify([here?.id, home.id, family?.name, family?.items.map((p) => [p.id, p.title]), voice, connections]);
+  if (bridge?.micPrivacy && micOn === null) micOn = !!bridge.micPrivacy();
+  const privacy = bridge?.micPrivacy && bridge?.setMicPrivacy ? micOn : null;
+  const key = JSON.stringify([here?.id, home.id, family?.name, family?.items.map((p) => [p.id, p.title]), voice, connections, privacy]);
   if (key === navKey) return;
   navKey = key;
 
@@ -100,6 +105,11 @@ export function homeNav() {
   if (connections) corner.append(iconButton('radio-tower', 'Connections', () => { location.hash = 'home-server'; }, 'home-link'));
   if (family) corner.append(iconButton('arrow-left', 'Home', () => gotoPageRef(home.id), 'home-link home-back'));
   else corner.append(h('span', 'home-status home-reference', clockSource()));
+  if (privacy !== null) {
+    const priv = iconButton(privacy ? 'mic-off' : 'mic', 'Microphone privacy', () => bridge.setMicPrivacy(!micOn, 'panel', ''), 'home-privacy');
+    priv.setAttribute('aria-pressed', String(privacy));
+    corner.append(priv);
+  }
   if (voice) {
     const mic = iconButton('mic', 'Voice command', () => openVoice(), 'home-voice');
     mic.setAttribute('aria-haspopup', 'dialog');

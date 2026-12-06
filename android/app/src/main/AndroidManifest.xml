@@ -202,5 +202,19 @@
             </intent-filter>
             <meta-data android:name="android.service.quicksettings.ACTIVE_TILE" android:value="false" />
         </service>
+
+        <!-- Quick Settings tile: the microphone privacy switch (same Android 7.0+ rule as PanelTile). -->
+        <service
+            android:name=".MicPrivacyTile"
+            android:enabled="@bool/quick_settings_tile"
+            android:exported="true"
+            android:icon="@drawable/ic_mic_tile"
+            android:label="@string/mic_privacy_tile"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            tools:targetApi="n">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

@@ -44,7 +44,16 @@ body {
   font-size: 12px; font-weight: 600; white-space: nowrap;
 }
 .home-voice .ico { width: 16px; height: 16px; color: var(--hm-accent); }
-.home-voice:active, .home-link:active { filter: brightness(1.2); }
+.home-voice:active, .home-link:active, .home-privacy:active { filter: brightness(1.2); }
+/* Microphone privacy: icon only (the accessible name stays); a red icon while privacy is on */
+.home-privacy {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 34px; min-height: 34px; padding: 0 !important;
+  border: 1px solid var(--hm-line2) !important; border-radius: 9px; background: var(--hm-s2) !important; color: var(--hm-ink2);
+}
+.home-privacy > span { display: none; }
+.home-privacy .ico { width: 16px; height: 16px; color: var(--hm-accent); }
+.home-privacy[aria-pressed="true"] .ico { color: #ff6b6b; }
+.home-privacy[aria-pressed="true"] { border-color: #ff6b6b !important; }
 
 /* ---------------------------------------------------------------- bottom bar: the pages of the group you are in */
 .home-slides {
@@ -242,6 +251,7 @@ body.home-server-only { filter: none !important; opacity: 1 !important; }
 @media (orientation: landscape) and (max-height: 390px) {
   body { --home-bar: 36px; --home-slides: 32px; }
   .home-voice, .home-link { min-height: 30px; }
+  .home-privacy { min-width: 30px; min-height: 30px; }
   .home-voice { padding: 3px 9px !important; }
   body.group-home #pager > .page { padding-top: calc(var(--home-bar) + 6px); }
   body.group-home #pager > .page.home-slide-page { padding-bottom: calc(var(--home-slides) + 6px); }
