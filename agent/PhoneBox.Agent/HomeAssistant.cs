@@ -82,6 +82,9 @@ public sealed class HomeAssistant(ConfigStore config, ILogger<HomeAssistant> log
     private DateTime _statesAt = DateTime.MinValue;
     private string _cacheKey = "";
     private string _statesServer = ""; // the server and token _states was read with
+    /// <summary>The first text-to-speech entity (tts.*) of the last good states read, and the server it came from.</summary>
+    private sealed record TtsSeen(string Server, string? Entity);
+    private volatile TtsSeen? _tts;
     private string? _error;
     private readonly SemaphoreSlim _lock = new(1, 1);
 
@@ -187,9 +190,12 @@ public sealed class HomeAssistant(ConfigStore config, ILogger<HomeAssistant> log
                     if (!res.IsSuccessStatusCode) throw new HttpRequestException($"Home Assistant answered {(int)res.StatusCode} {res.ReasonPhrase}");
                     using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(ct));
                     var map = new Dictionary<string, HaEntity>();
+                    string? tts = null;
                     foreach (var e in doc.RootElement.EnumerateArray())
                     {
                         var id = e.GetProperty("entity_id").GetString()!;
+                        // the voice assistant's announce speaks through it; it is in no widget, and only its id is kept
+                        if (tts is null && id.StartsWith("tts.", StringComparison.Ordinal)) tts = id;
                         if (!allowed.Contains(id)) continue;
                         var attrs = e.TryGetProperty("attributes", out var a) ? a : default;
                         string? A(string n) => attrs.ValueKind == JsonValueKind.Object && attrs.TryGetProperty(n, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
@@ -210,6 +216,7 @@ public sealed class HomeAssistant(ConfigStore config, ILogger<HomeAssistant> log
                     }
                     _states = map;
                     _statesServer = server;
+                    _tts = new TtsSeen(server, tts);
                     _error = null;
                     _cacheKey = key;
                     _statesAt = DateTime.UtcNow;
@@ -444,6 +451,55 @@ public sealed class HomeAssistant(ConfigStore config, ILogger<HomeAssistant> log
     /// gets and a fixed reason.
     /// </summary>
     internal sealed record SpeakerRefusal(int Status, string Error);
+
+    /// <summary>
+    /// For the voice assistant's announce tool: false when Home Assistant is not set up, or when the last good states
+    /// read from this server found no text-to-speech entity. True before the first read (the tool then checks). No
+    /// HTTP request.
+    /// </summary>
+    internal bool MayHaveTts()
+    {
+        var ha = config.Get().HomeAssistant;
+        if (string.IsNullOrWhiteSpace(ha.Url) || string.IsNullOrWhiteSpace(ha.Token)) return false;
+        var seen = _tts;
+        return seen is null || seen.Server != ServerKey(ha) || seen.Entity is not null;
+    }
+
+    /// <summary>
+    /// The voice assistant's announce: one <c>tts.speak</c> call with Home Assistant's first text-to-speech entity, on a
+    /// media player that a Speaker card on an enabled page lists with switching on. The message is never logged.
+    /// </summary>
+    /// <returns>Null when Home Assistant took the call, or why not.</returns>
+    internal async Task<SpeakerRefusal?> AnnounceAsync(string target, string message, CancellationToken ct)
+    {
+        if (!target.StartsWith("media_player.", StringComparison.Ordinal))
+            return new(StatusCodes.Status400BadRequest, "only a speaker can announce");
+        var cfg = config.Get();
+        if (!ControlAllowed(cfg, target, "ha-player"))
+            return new(StatusCodes.Status403Forbidden, "announcing on this speaker is not allowed in the widget's settings");
+        var ha = cfg.HomeAssistant;
+        if (string.IsNullOrWhiteSpace(ha.Url) || string.IsNullOrWhiteSpace(ha.Token)
+            || !Uri.TryCreate(ha.Url, UriKind.Absolute, out var address) || address.Scheme is not ("http" or "https"))
+            return new(StatusCodes.Status502BadGateway, "Set up Home Assistant in Settings › General");
+        var (error, _) = await ReadStatesAsync(cfg, [], ct: ct);
+        if (error is not null) return new(StatusCodes.Status502BadGateway, "Home Assistant did not answer");
+        if (_tts is not { } seen || seen.Server != ServerKey(ha) || seen.Entity is not { } engine)
+            return new(StatusCodes.Status409Conflict, "Home Assistant has no text-to-speech engine");
+        try
+        {
+            using var req = Request(HttpMethod.Post, "/api/services/tts/speak", ha);
+            req.Content = new StringContent(JsonSerializer.Serialize(new { entity_id = engine, media_player_entity_id = target, message }),
+                Encoding.UTF8, "application/json");
+            using var res = await Http.SendAsync(req, ct);
+            log.LogInformation("home assistant: tts.speak {Target} -> {Code}", target, (int)res.StatusCode);
+            return res.IsSuccessStatusCode ? null : new(StatusCodes.Status502BadGateway, $"Home Assistant answered {(int)res.StatusCode}");
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            log.LogWarning("home assistant: tts.speak {Target} failed ({Type})", target, ex.GetType().Name);
+            return new(StatusCodes.Status502BadGateway, "Home Assistant did not answer");
+        }
+    }
 
     /// <summary>MediaPlayerEntityFeature.PREVIOUS_TRACK and NEXT_TRACK in a media player's supported_features.</summary>
     internal const long PreviousTrackFeature = 16, NextTrackFeature = 32;

@@ -58,7 +58,15 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.calendar_today": "Today's calendar",
       "s.assistant.tool.ha_states": "Read Home Assistant",
       "s.assistant.tool.ha_switch": "Switch Home Assistant devices",
-      "s.assistant.tool.service_status": "Home server status"
+      "s.assistant.tool.service_status": "Home server status",
+      "s.assistant.tool.send_ai_followup": "Message an AI session",
+      "s.assistant.tool.speaker_volume": "Speaker volume",
+      "s.assistant.tool.speaker_skip": "Speaker tracks",
+      "s.assistant.tool.announce": "Announce on a speaker",
+      "s.assistant.tool.ai_task_background": "Background AI task",
+      "s.assistant.tool.docker_action": "Start and stop containers",
+      "s.assistant.tool.kill_process": "End a process",
+      "s.assistant.tool.type_on_laptop": "Type on the laptop"
     }
   },
   "tr": {
@@ -104,7 +112,15 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.calendar_today": "Bugünün takvimi",
       "s.assistant.tool.ha_states": "Home Assistant'ı oku",
       "s.assistant.tool.ha_switch": "Home Assistant cihazlarını aç/kapat",
-      "s.assistant.tool.service_status": "Ev sunucusu durumu"
+      "s.assistant.tool.service_status": "Ev sunucusu durumu",
+      "s.assistant.tool.send_ai_followup": "Yapay zekâ oturumuna mesaj gönder",
+      "s.assistant.tool.speaker_volume": "Hoparlör ses düzeyi",
+      "s.assistant.tool.speaker_skip": "Hoparlör parçaları",
+      "s.assistant.tool.announce": "Hoparlörde duyuru yap",
+      "s.assistant.tool.ai_task_background": "Arka planda yapay zekâ görevi",
+      "s.assistant.tool.docker_action": "Kapsayıcıları başlat ve durdur",
+      "s.assistant.tool.kill_process": "Bir işlemi sonlandır",
+      "s.assistant.tool.type_on_laptop": "Dizüstü bilgisayarda yaz"
     }
   },
   "de": {
@@ -150,7 +166,15 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.calendar_today": "Heutiger Kalender",
       "s.assistant.tool.ha_states": "Home Assistant lesen",
       "s.assistant.tool.ha_switch": "Home-Assistant-Geräte schalten",
-      "s.assistant.tool.service_status": "Status des Heimservers"
+      "s.assistant.tool.service_status": "Status des Heimservers",
+      "s.assistant.tool.send_ai_followup": "Nachricht an eine KI-Sitzung",
+      "s.assistant.tool.speaker_volume": "Lautsprecher-Lautstärke",
+      "s.assistant.tool.speaker_skip": "Lautsprecher-Titel",
+      "s.assistant.tool.announce": "Durchsage auf einem Lautsprecher",
+      "s.assistant.tool.ai_task_background": "KI-Aufgabe im Hintergrund",
+      "s.assistant.tool.docker_action": "Container starten und stoppen",
+      "s.assistant.tool.kill_process": "Prozess beenden",
+      "s.assistant.tool.type_on_laptop": "Auf dem Laptop tippen"
     }
   },
   "fr": {
@@ -196,7 +220,15 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.calendar_today": "Agenda du jour",
       "s.assistant.tool.ha_states": "Lire Home Assistant",
       "s.assistant.tool.ha_switch": "Commander les appareils Home Assistant",
-      "s.assistant.tool.service_status": "État du serveur domestique"
+      "s.assistant.tool.service_status": "État du serveur domestique",
+      "s.assistant.tool.send_ai_followup": "Message à une session d'IA",
+      "s.assistant.tool.speaker_volume": "Volume de l'enceinte",
+      "s.assistant.tool.speaker_skip": "Pistes de l'enceinte",
+      "s.assistant.tool.announce": "Annonce sur une enceinte",
+      "s.assistant.tool.ai_task_background": "Tâche d'IA en arrière-plan",
+      "s.assistant.tool.docker_action": "Démarrer et arrêter des conteneurs",
+      "s.assistant.tool.kill_process": "Arrêter un processus",
+      "s.assistant.tool.type_on_laptop": "Saisir sur l'ordinateur portable"
     }
   },
   "es": {
@@ -242,7 +274,15 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.calendar_today": "Calendario de hoy",
       "s.assistant.tool.ha_states": "Leer Home Assistant",
       "s.assistant.tool.ha_switch": "Controlar dispositivos de Home Assistant",
-      "s.assistant.tool.service_status": "Estado del servidor doméstico"
+      "s.assistant.tool.service_status": "Estado del servidor doméstico",
+      "s.assistant.tool.send_ai_followup": "Mensaje a una sesión de IA",
+      "s.assistant.tool.speaker_volume": "Volumen del altavoz",
+      "s.assistant.tool.speaker_skip": "Pistas del altavoz",
+      "s.assistant.tool.announce": "Anuncio en un altavoz",
+      "s.assistant.tool.ai_task_background": "Tarea de IA en segundo plano",
+      "s.assistant.tool.docker_action": "Iniciar y detener contenedores",
+      "s.assistant.tool.kill_process": "Finalizar un proceso",
+      "s.assistant.tool.type_on_laptop": "Escribir en el portátil"
     }
   },
   "it": {
@@ -288,7 +328,15 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.calendar_today": "Calendario di oggi",
       "s.assistant.tool.ha_states": "Leggi Home Assistant",
       "s.assistant.tool.ha_switch": "Comanda i dispositivi Home Assistant",
-      "s.assistant.tool.service_status": "Stato del server di casa"
+      "s.assistant.tool.service_status": "Stato del server di casa",
+      "s.assistant.tool.send_ai_followup": "Messaggio a una sessione IA",
+      "s.assistant.tool.speaker_volume": "Volume dell'altoparlante",
+      "s.assistant.tool.speaker_skip": "Brani dell'altoparlante",
+      "s.assistant.tool.announce": "Annuncio su un altoparlante",
+      "s.assistant.tool.ai_task_background": "Attività IA in background",
+      "s.assistant.tool.docker_action": "Avviare e fermare container",
+      "s.assistant.tool.kill_process": "Terminare un processo",
+      "s.assistant.tool.type_on_laptop": "Scrivere sul portatile"
     }
   },
   "pt": {
@@ -334,7 +382,15 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.calendar_today": "Calendário de hoje",
       "s.assistant.tool.ha_states": "Ler o Home Assistant",
       "s.assistant.tool.ha_switch": "Comandar dispositivos do Home Assistant",
-      "s.assistant.tool.service_status": "Estado do servidor doméstico"
+      "s.assistant.tool.service_status": "Estado do servidor doméstico",
+      "s.assistant.tool.send_ai_followup": "Mensagem para uma sessão de IA",
+      "s.assistant.tool.speaker_volume": "Volume do altifalante",
+      "s.assistant.tool.speaker_skip": "Faixas do altifalante",
+      "s.assistant.tool.announce": "Anúncio num altifalante",
+      "s.assistant.tool.ai_task_background": "Tarefa de IA em segundo plano",
+      "s.assistant.tool.docker_action": "Iniciar e parar contentores",
+      "s.assistant.tool.kill_process": "Terminar um processo",
+      "s.assistant.tool.type_on_laptop": "Escrever no portátil"
     }
   },
   "pt-BR": {
@@ -380,7 +436,15 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.calendar_today": "Agenda de hoje",
       "s.assistant.tool.ha_states": "Ler o Home Assistant",
       "s.assistant.tool.ha_switch": "Controlar dispositivos do Home Assistant",
-      "s.assistant.tool.service_status": "Status do servidor doméstico"
+      "s.assistant.tool.service_status": "Status do servidor doméstico",
+      "s.assistant.tool.send_ai_followup": "Mensagem para uma sessão de IA",
+      "s.assistant.tool.speaker_volume": "Volume do alto-falante",
+      "s.assistant.tool.speaker_skip": "Faixas do alto-falante",
+      "s.assistant.tool.announce": "Anúncio em um alto-falante",
+      "s.assistant.tool.ai_task_background": "Tarefa de IA em segundo plano",
+      "s.assistant.tool.docker_action": "Iniciar e parar contêineres",
+      "s.assistant.tool.kill_process": "Encerrar um processo",
+      "s.assistant.tool.type_on_laptop": "Digitar no notebook"
     }
   },
   "ro": {
@@ -426,7 +490,15 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.calendar_today": "Calendarul de azi",
       "s.assistant.tool.ha_states": "Citește Home Assistant",
       "s.assistant.tool.ha_switch": "Comută dispozitivele Home Assistant",
-      "s.assistant.tool.service_status": "Starea serverului de acasă"
+      "s.assistant.tool.service_status": "Starea serverului de acasă",
+      "s.assistant.tool.send_ai_followup": "Mesaj către o sesiune AI",
+      "s.assistant.tool.speaker_volume": "Volumul difuzorului",
+      "s.assistant.tool.speaker_skip": "Piesele difuzorului",
+      "s.assistant.tool.announce": "Anunț pe un difuzor",
+      "s.assistant.tool.ai_task_background": "Sarcină AI în fundal",
+      "s.assistant.tool.docker_action": "Pornire și oprire containere",
+      "s.assistant.tool.kill_process": "Încheierea unui proces",
+      "s.assistant.tool.type_on_laptop": "Scriere pe laptop"
     }
   },
   "nl": {
@@ -472,7 +544,15 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.calendar_today": "Agenda van vandaag",
       "s.assistant.tool.ha_states": "Home Assistant lezen",
       "s.assistant.tool.ha_switch": "Home Assistant-apparaten schakelen",
-      "s.assistant.tool.service_status": "Status van de thuisserver"
+      "s.assistant.tool.service_status": "Status van de thuisserver",
+      "s.assistant.tool.send_ai_followup": "Bericht naar een AI-sessie",
+      "s.assistant.tool.speaker_volume": "Luidsprekervolume",
+      "s.assistant.tool.speaker_skip": "Luidsprekernummers",
+      "s.assistant.tool.announce": "Omroepen op een luidspreker",
+      "s.assistant.tool.ai_task_background": "AI-taak op de achtergrond",
+      "s.assistant.tool.docker_action": "Containers starten en stoppen",
+      "s.assistant.tool.kill_process": "Een proces beëindigen",
+      "s.assistant.tool.type_on_laptop": "Typen op de laptop"
     }
   },
   "pl": {
@@ -518,7 +598,15 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.calendar_today": "Dzisiejszy kalendarz",
       "s.assistant.tool.ha_states": "Odczyt Home Assistant",
       "s.assistant.tool.ha_switch": "Przełączanie urządzeń Home Assistant",
-      "s.assistant.tool.service_status": "Stan serwera domowego"
+      "s.assistant.tool.service_status": "Stan serwera domowego",
+      "s.assistant.tool.send_ai_followup": "Wiadomość do sesji AI",
+      "s.assistant.tool.speaker_volume": "Głośność głośnika",
+      "s.assistant.tool.speaker_skip": "Utwory na głośniku",
+      "s.assistant.tool.announce": "Komunikat na głośniku",
+      "s.assistant.tool.ai_task_background": "Zadanie AI w tle",
+      "s.assistant.tool.docker_action": "Uruchamianie i zatrzymywanie kontenerów",
+      "s.assistant.tool.kill_process": "Zakończenie procesu",
+      "s.assistant.tool.type_on_laptop": "Pisanie na laptopie"
     }
   },
   "ru": {
@@ -564,7 +652,15 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.calendar_today": "Календарь на сегодня",
       "s.assistant.tool.ha_states": "Чтение Home Assistant",
       "s.assistant.tool.ha_switch": "Управление устройствами Home Assistant",
-      "s.assistant.tool.service_status": "Состояние домашнего сервера"
+      "s.assistant.tool.service_status": "Состояние домашнего сервера",
+      "s.assistant.tool.send_ai_followup": "Сообщение в сеанс ИИ",
+      "s.assistant.tool.speaker_volume": "Громкость колонки",
+      "s.assistant.tool.speaker_skip": "Треки на колонке",
+      "s.assistant.tool.announce": "Объявление на колонке",
+      "s.assistant.tool.ai_task_background": "Фоновая задача ИИ",
+      "s.assistant.tool.docker_action": "Запуск и остановка контейнеров",
+      "s.assistant.tool.kill_process": "Завершение процесса",
+      "s.assistant.tool.type_on_laptop": "Ввод текста на ноутбуке"
     }
   },
   "el": {
@@ -610,7 +706,15 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.calendar_today": "Σημερινό ημερολόγιο",
       "s.assistant.tool.ha_states": "Ανάγνωση Home Assistant",
       "s.assistant.tool.ha_switch": "Έλεγχος συσκευών Home Assistant",
-      "s.assistant.tool.service_status": "Κατάσταση οικιακού διακομιστή"
+      "s.assistant.tool.service_status": "Κατάσταση οικιακού διακομιστή",
+      "s.assistant.tool.send_ai_followup": "Μήνυμα σε συνεδρία ΤΝ",
+      "s.assistant.tool.speaker_volume": "Ένταση ηχείου",
+      "s.assistant.tool.speaker_skip": "Κομμάτια ηχείου",
+      "s.assistant.tool.announce": "Ανακοίνωση σε ηχείο",
+      "s.assistant.tool.ai_task_background": "Εργασία ΤΝ στο παρασκήνιο",
+      "s.assistant.tool.docker_action": "Εκκίνηση και διακοπή κοντέινερ",
+      "s.assistant.tool.kill_process": "Τερματισμός διεργασίας",
+      "s.assistant.tool.type_on_laptop": "Πληκτρολόγηση στον φορητό"
     }
   },
   "vi": {
@@ -656,7 +760,15 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.calendar_today": "Lịch hôm nay",
       "s.assistant.tool.ha_states": "Đọc Home Assistant",
       "s.assistant.tool.ha_switch": "Bật tắt thiết bị Home Assistant",
-      "s.assistant.tool.service_status": "Trạng thái máy chủ gia đình"
+      "s.assistant.tool.service_status": "Trạng thái máy chủ gia đình",
+      "s.assistant.tool.send_ai_followup": "Nhắn cho phiên AI",
+      "s.assistant.tool.speaker_volume": "Âm lượng loa",
+      "s.assistant.tool.speaker_skip": "Bài hát trên loa",
+      "s.assistant.tool.announce": "Thông báo trên loa",
+      "s.assistant.tool.ai_task_background": "Tác vụ AI chạy nền",
+      "s.assistant.tool.docker_action": "Khởi động và dừng container",
+      "s.assistant.tool.kill_process": "Kết thúc một tiến trình",
+      "s.assistant.tool.type_on_laptop": "Gõ trên laptop"
     }
   },
   "zh": {
@@ -702,7 +814,15 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.calendar_today": "今日日历",
       "s.assistant.tool.ha_states": "读取 Home Assistant",
       "s.assistant.tool.ha_switch": "控制 Home Assistant 设备",
-      "s.assistant.tool.service_status": "家庭服务器状态"
+      "s.assistant.tool.service_status": "家庭服务器状态",
+      "s.assistant.tool.send_ai_followup": "向 AI 会话发送消息",
+      "s.assistant.tool.speaker_volume": "音箱音量",
+      "s.assistant.tool.speaker_skip": "音箱曲目",
+      "s.assistant.tool.announce": "在音箱上播报",
+      "s.assistant.tool.ai_task_background": "后台 AI 任务",
+      "s.assistant.tool.docker_action": "启动和停止容器",
+      "s.assistant.tool.kill_process": "结束进程",
+      "s.assistant.tool.type_on_laptop": "在笔记本电脑上输入"
     }
   },
   "ja": {
@@ -748,7 +868,15 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.calendar_today": "今日の予定",
       "s.assistant.tool.ha_states": "Home Assistant を読み取る",
       "s.assistant.tool.ha_switch": "Home Assistant のデバイスを切り替える",
-      "s.assistant.tool.service_status": "ホームサーバーの状態"
+      "s.assistant.tool.service_status": "ホームサーバーの状態",
+      "s.assistant.tool.send_ai_followup": "AI セッションにメッセージ",
+      "s.assistant.tool.speaker_volume": "スピーカーの音量",
+      "s.assistant.tool.speaker_skip": "スピーカーの曲",
+      "s.assistant.tool.announce": "スピーカーでアナウンス",
+      "s.assistant.tool.ai_task_background": "バックグラウンドの AI タスク",
+      "s.assistant.tool.docker_action": "コンテナーの開始と停止",
+      "s.assistant.tool.kill_process": "プロセスを終了",
+      "s.assistant.tool.type_on_laptop": "ノートパソコンで入力"
     }
   },
   "ko": {
@@ -794,7 +922,15 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.calendar_today": "오늘 일정",
       "s.assistant.tool.ha_states": "Home Assistant 읽기",
       "s.assistant.tool.ha_switch": "Home Assistant 기기 전환",
-      "s.assistant.tool.service_status": "홈 서버 상태"
+      "s.assistant.tool.service_status": "홈 서버 상태",
+      "s.assistant.tool.send_ai_followup": "AI 세션에 메시지 보내기",
+      "s.assistant.tool.speaker_volume": "스피커 볼륨",
+      "s.assistant.tool.speaker_skip": "스피커 트랙",
+      "s.assistant.tool.announce": "스피커로 안내 방송",
+      "s.assistant.tool.ai_task_background": "백그라운드 AI 작업",
+      "s.assistant.tool.docker_action": "컨테이너 시작 및 중지",
+      "s.assistant.tool.kill_process": "프로세스 종료",
+      "s.assistant.tool.type_on_laptop": "노트북에서 입력"
     }
   },
   "id": {
@@ -840,7 +976,15 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.calendar_today": "Kalender hari ini",
       "s.assistant.tool.ha_states": "Baca Home Assistant",
       "s.assistant.tool.ha_switch": "Kendalikan perangkat Home Assistant",
-      "s.assistant.tool.service_status": "Status server rumah"
+      "s.assistant.tool.service_status": "Status server rumah",
+      "s.assistant.tool.send_ai_followup": "Kirim pesan ke sesi AI",
+      "s.assistant.tool.speaker_volume": "Volume speaker",
+      "s.assistant.tool.speaker_skip": "Lagu di speaker",
+      "s.assistant.tool.announce": "Umumkan di speaker",
+      "s.assistant.tool.ai_task_background": "Tugas AI di latar belakang",
+      "s.assistant.tool.docker_action": "Mulai dan hentikan kontainer",
+      "s.assistant.tool.kill_process": "Akhiri proses",
+      "s.assistant.tool.type_on_laptop": "Ketik di laptop"
     }
   },
   "th": {
@@ -886,7 +1030,15 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.calendar_today": "ปฏิทินวันนี้",
       "s.assistant.tool.ha_states": "อ่าน Home Assistant",
       "s.assistant.tool.ha_switch": "สั่งงานอุปกรณ์ Home Assistant",
-      "s.assistant.tool.service_status": "สถานะเซิร์ฟเวอร์ที่บ้าน"
+      "s.assistant.tool.service_status": "สถานะเซิร์ฟเวอร์ที่บ้าน",
+      "s.assistant.tool.send_ai_followup": "ส่งข้อความถึงเซสชัน AI",
+      "s.assistant.tool.speaker_volume": "ระดับเสียงลำโพง",
+      "s.assistant.tool.speaker_skip": "เพลงบนลำโพง",
+      "s.assistant.tool.announce": "ประกาศผ่านลำโพง",
+      "s.assistant.tool.ai_task_background": "งาน AI เบื้องหลัง",
+      "s.assistant.tool.docker_action": "เริ่มและหยุดคอนเทนเนอร์",
+      "s.assistant.tool.kill_process": "สิ้นสุดโปรเซส",
+      "s.assistant.tool.type_on_laptop": "พิมพ์บนแล็ปท็อป"
     }
   },
   "uk": {
@@ -932,7 +1084,15 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.calendar_today": "Календар на сьогодні",
       "s.assistant.tool.ha_states": "Читання Home Assistant",
       "s.assistant.tool.ha_switch": "Керування пристроями Home Assistant",
-      "s.assistant.tool.service_status": "Стан домашнього сервера"
+      "s.assistant.tool.service_status": "Стан домашнього сервера",
+      "s.assistant.tool.send_ai_followup": "Повідомлення в сеанс ШІ",
+      "s.assistant.tool.speaker_volume": "Гучність колонки",
+      "s.assistant.tool.speaker_skip": "Треки на колонці",
+      "s.assistant.tool.announce": "Оголошення на колонці",
+      "s.assistant.tool.ai_task_background": "Фонове завдання ШІ",
+      "s.assistant.tool.docker_action": "Запуск і зупинка контейнерів",
+      "s.assistant.tool.kill_process": "Завершення процесу",
+      "s.assistant.tool.type_on_laptop": "Введення тексту на ноутбуці"
     }
   },
   "hi": {
@@ -978,7 +1138,15 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.calendar_today": "आज का कैलेंडर",
       "s.assistant.tool.ha_states": "Home Assistant पढ़ें",
       "s.assistant.tool.ha_switch": "Home Assistant डिवाइस चालू/बंद करें",
-      "s.assistant.tool.service_status": "होम सर्वर की स्थिति"
+      "s.assistant.tool.service_status": "होम सर्वर की स्थिति",
+      "s.assistant.tool.send_ai_followup": "AI सत्र को संदेश",
+      "s.assistant.tool.speaker_volume": "स्पीकर का वॉल्यूम",
+      "s.assistant.tool.speaker_skip": "स्पीकर के ट्रैक",
+      "s.assistant.tool.announce": "स्पीकर पर घोषणा",
+      "s.assistant.tool.ai_task_background": "पृष्ठभूमि में AI कार्य",
+      "s.assistant.tool.docker_action": "कंटेनर शुरू और बंद करें",
+      "s.assistant.tool.kill_process": "प्रक्रिया समाप्त करें",
+      "s.assistant.tool.type_on_laptop": "लैपटॉप पर टाइप करें"
     }
   },
   "cs": {
@@ -1024,7 +1192,15 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.calendar_today": "Dnešní kalendář",
       "s.assistant.tool.ha_states": "Číst Home Assistant",
       "s.assistant.tool.ha_switch": "Přepínat zařízení Home Assistant",
-      "s.assistant.tool.service_status": "Stav domácího serveru"
+      "s.assistant.tool.service_status": "Stav domácího serveru",
+      "s.assistant.tool.send_ai_followup": "Zpráva do relace AI",
+      "s.assistant.tool.speaker_volume": "Hlasitost reproduktoru",
+      "s.assistant.tool.speaker_skip": "Skladby na reproduktoru",
+      "s.assistant.tool.announce": "Hlášení na reproduktoru",
+      "s.assistant.tool.ai_task_background": "Úloha AI na pozadí",
+      "s.assistant.tool.docker_action": "Spouštění a zastavování kontejnerů",
+      "s.assistant.tool.kill_process": "Ukončení procesu",
+      "s.assistant.tool.type_on_laptop": "Psaní na notebooku"
     }
   },
   "ar": {
@@ -1070,7 +1246,15 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.calendar_today": "تقويم اليوم",
       "s.assistant.tool.ha_states": "قراءة Home Assistant",
       "s.assistant.tool.ha_switch": "التحكم في أجهزة Home Assistant",
-      "s.assistant.tool.service_status": "حالة الخادم المنزلي"
+      "s.assistant.tool.service_status": "حالة الخادم المنزلي",
+      "s.assistant.tool.send_ai_followup": "رسالة إلى جلسة ذكاء اصطناعي",
+      "s.assistant.tool.speaker_volume": "مستوى صوت السماعة",
+      "s.assistant.tool.speaker_skip": "مقاطع السماعة",
+      "s.assistant.tool.announce": "إعلان عبر سماعة",
+      "s.assistant.tool.ai_task_background": "مهمة ذكاء اصطناعي في الخلفية",
+      "s.assistant.tool.docker_action": "تشغيل الحاويات وإيقافها",
+      "s.assistant.tool.kill_process": "إنهاء عملية",
+      "s.assistant.tool.type_on_laptop": "الكتابة على الحاسوب المحمول"
     }
   },
   "zh-Hant": {
@@ -1116,7 +1300,15 @@ window.PhoneBoxLocaleData = Object.assign(pbAssistantMerge(window.PhoneBoxLocale
       "s.assistant.tool.calendar_today": "今日行事曆",
       "s.assistant.tool.ha_states": "讀取 Home Assistant",
       "s.assistant.tool.ha_switch": "控制 Home Assistant 裝置",
-      "s.assistant.tool.service_status": "家用伺服器狀態"
+      "s.assistant.tool.service_status": "家用伺服器狀態",
+      "s.assistant.tool.send_ai_followup": "傳送訊息給 AI 工作階段",
+      "s.assistant.tool.speaker_volume": "喇叭音量",
+      "s.assistant.tool.speaker_skip": "喇叭曲目",
+      "s.assistant.tool.announce": "在喇叭上廣播",
+      "s.assistant.tool.ai_task_background": "背景 AI 任務",
+      "s.assistant.tool.docker_action": "啟動和停止容器",
+      "s.assistant.tool.kill_process": "結束處理程序",
+      "s.assistant.tool.type_on_laptop": "在筆記型電腦上輸入"
     }
   }
 }));

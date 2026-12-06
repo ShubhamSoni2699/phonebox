@@ -97,6 +97,7 @@ builder.Services.AddHostedService(sp => sp.GetRequiredService<ControlDeck>());
 builder.Services.AddSingleton<PushStore>();
 builder.Services.AddSingleton<MicPrivacyState>();
 builder.Services.AddSingleton<AssistantTools>();
+builder.Services.AddSingleton<BackgroundTasks>();
 builder.Services.AddSingleton(new McpToken());
 builder.Services.AddSingleton(AssistantPaths.ForPort(Port));
 builder.Services.AddSingleton<IAssistantBrain>(sp => new ClaudeCodeBrain(
@@ -1400,10 +1401,8 @@ app.MapPost("/api/apps/open", (string id, AppCatalog apps, CancellationToken ct)
 // ?name=X ends every instance of X; ?pid=N ends one process together with its children.
 app.MapPost("/api/procs/kill", (string? name, int? pid, ProcessMonitor procs, ConfigStore cfg) =>
 {
-    if (!cfg.Get().AllowKill())
-        return Results.Json(new KillResult(0, 0, "Terminating processes is disabled in the settings"), statusCode: 403);
-    var r = pid is { } id ? procs.KillPid(id) : procs.Kill(name ?? "");
-    return r.Killed > 0 ? Results.Json(r) : Results.Json(r, statusCode: 409);
+    var (status, result) = KillProcess(cfg.Get(), procs, name, pid);
+    return Results.Json(result, statusCode: status);
 });
 
 // ?value=37: a number for a key that takes one (its settings give a range); see ShortcutValues
@@ -1481,6 +1480,17 @@ internal sealed record PairClaim(string? Code);
 
 public partial class Program
 {
+    /// <summary>
+    /// Ends a process by pid, or every process with a name (the phone's process list and the voice assistant's
+    /// kill_process): 403 when no process widget on an enabled page allows it, 200 when one ended, else 409.
+    /// </summary>
+    internal static (int Status, KillResult Result) KillProcess(AgentConfig cfg, ProcessMonitor procs, string? name, int? pid)
+    {
+        if (!cfg.AllowKill()) return (403, new KillResult(0, 0, "Terminating processes is disabled in the settings"));
+        var result = pid is { } id ? procs.KillPid(id) : procs.Kill(name ?? "");
+        return (result.Killed > 0 ? 200 : 409, result);
+    }
+
     internal static async Task<(bool Ok, object? Media)> MediaAction(string action, long? ms, MediaMonitor media, ControlDeck deck, CancellationToken ct)
     {
         var outcome = await deck.RunWithMediaFocusAsync(async token =>

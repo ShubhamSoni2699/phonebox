@@ -438,6 +438,33 @@ for (const viewport of [{width: 780, height: 360}, {width: 610, height: 320}]) {
       expect(await page.evaluate(() => window.releases)).toBe(0); // the hold lasts until the reply
     });
 
+    test('notice is shown and spoken outside a turn', async ({page}) => {
+      await openWake(page);
+      const text = 'phonebox: All tests passed.';
+      await page.evaluate((text) => window.onAgentStream('event',
+        JSON.stringify({seq: 9, kind: 'assistant', data: {type: 'notice', text}, at: Date.now()})), text);
+      await expect(page.locator('#toast')).toContainText(text);
+      await expect(page.locator('#toast')).toBeInViewport();
+      expect(await page.evaluate(() => window.spoken)).toEqual([[text, expect.stringMatching(/^notice-/)]]);
+    });
+
+    test('notice is shown, not spoken, with spoken replies off', async ({page}) => {
+      await openWake(page, {settings: {speakReplies: false}});
+      await reply(page, {type: 'notice', text: 'phonebox: All tests passed.'});
+      await expect(page.locator('#toast')).toContainText('phonebox: All tests passed.');
+      expect(await page.evaluate(() => window.spoken)).toEqual([]);
+    });
+
+    test('a notice leaves the running turn alone', async ({page}) => {
+      await openWake(page);
+      const {sheet, turn} = await ask(page, 'is the server ok');
+      await reply(page, {type: 'notice', text: 'phonebox: All tests passed.'});
+      await expect(page.locator('#toast')).toContainText('phonebox: All tests passed.');
+      await expect(sheet.getByRole('status')).toContainText('Waiting for the reply');
+      await reply(page, {turn, type: 'say', text: 'All services are up.', final: true});
+      await expect(sheet.getByRole('status')).toContainText('All services are up.');
+    });
+
     test('wake word is off without voiceControl', async ({page}) => {
       await openWake(page, {voiceControl: false});
       await expect(page.locator('#homeNav .home-voice')).toHaveCount(0);
@@ -498,9 +525,11 @@ test.describe('Voice assistant settings', () => {
     await page.goto('/settings/#general');
     await expect(page.locator('#assistantBrainState')).toHaveText('Claude Code is ready on this laptop.');
     const tiers = page.locator('#assistantTiers select');
-    await expect(tiers).toHaveCount(11);
+    await expect(tiers).toHaveCount(19);
     await expect(page.locator('#assistantTiers label').first()).toHaveText('Laptop status');
     await expect(page.locator('#assistantTier-run_shortcut')).toHaveValue('confirm');
+    await expect(page.getByLabel('Start and stop containers')).toHaveValue('tap');
+    await expect(page.locator('#assistantTiers label').last()).toHaveText('Type on the laptop');
     await expect(page.getByLabel('Laptop volume')).toHaveValue('auto');
     await page.getByLabel('Laptop volume').selectOption('tap');
     expect(await page.evaluate(() => cfg.assistant.tiers.set_volume)).toBe('tap');

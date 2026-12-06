@@ -12,6 +12,7 @@ let conversation = null;
 let endedAt = -Infinity;     // when the last turn ended (Date.now()); a follow-up within followUpSeconds keeps the conversation
 let startedAt = 0, watch = 0;
 const listeners = new Set();
+const notices = new Set();
 const waiters = new Map();
 
 export function uuid() {
@@ -23,6 +24,15 @@ export function uuid() {
 export const isStopWord = (text) => STOP_WORDS.includes(String(text || '').trim().toLowerCase().replace(/[.!?]+$/, ''));
 
 export const currentTurn = () => current;
+
+/**
+ * listener({type: 'notice', text}) gets the messages that come after their turn ended (the result of a background
+ * task). They have no turn; onTurn never gets them. Returns the function that removes the listener.
+ */
+export function onNotice(listener) {
+  notices.add(listener);
+  return () => notices.delete(listener);
+}
 
 /** listener(event) gets the events of the current turn only. Returns the function that removes it. */
 export function onTurn(listener) {
@@ -45,7 +55,15 @@ function end() {
 
 window.addEventListener('phonebox-assistant', (ev) => {
   const e = ev.detail;
-  if (!e || typeof e !== 'object' || !current || e.turn !== current) return;
+  if (!e || typeof e !== 'object') return;
+  if (e.type === 'notice') {
+    if (typeof e.text !== 'string' || !e.text.trim()) return;
+    for (const listener of [...notices]) {
+      try { listener({ type: 'notice', text: e.text.trim() }); } catch (err) { console.error(err); }
+    }
+    return;
+  }
+  if (!current || e.turn !== current) return;
   deliver(e);
 });
 window.onHomeAssistantResult = (id, result) => waiters.get(id)?.(result);

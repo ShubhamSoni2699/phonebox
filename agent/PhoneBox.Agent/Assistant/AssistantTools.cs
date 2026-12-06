@@ -77,6 +77,84 @@ public sealed class AssistantTools
                 return $"{HomeAssistant.WidgetSwitchAction(id, on).Verb} {name}";
             }, HomeSwitchFloor),
         Register("service_status", "Check reachability of the configured home-server services", ReadServiceStatus),
+        // Phase 5
+        Register("send_ai_followup", "Send a follow-up message to a running Claude Code, Codex or Antigravity session, by its name from list_ai_sessions",
+            SendAiFollowup,
+            """
+            {"type":"object","properties":{"session":{"type":"string","maxLength":200},"text":{"type":"string","maxLength":2000}},
+             "required":["session","text"],"additionalProperties":false}
+            """,
+            Tier.Confirm, (sp, input, _) =>
+            {
+                var row = FindSession(sp, StringArg(input, "session"));
+                var name = row is null ? StringArg(input, "session").Trim() : $"{ClientName(row.Tool)} {row.Name}";
+                return $"Send to {name}: {Preview(StringArg(input, "text"))}";
+            }),
+        Register("speaker_volume", "Set the volume of a Home Assistant speaker that its Speaker widget lets the phone control",
+            async (sp, input, _, _) => SpeakerResult(await sp.GetRequiredService<HomeAssistant>().SetVolumeAsync(
+                StringArg(input, "entity"), input.GetProperty("level").GetInt32() / 100.0, ValueRateGate.Shared),
+                $"Set the volume of {StringArg(input, "entity")} to {input.GetProperty("level").GetInt32()} %."),
+            """
+            {"type":"object","properties":{"entity":{"type":"string","maxLength":255},"level":{"type":"integer","minimum":0,"maximum":100}},
+             "required":["entity","level"],"additionalProperties":false}
+            """),
+        Register("speaker_skip", "Skip to the next or previous track on a Home Assistant speaker that its Speaker widget lets the phone control",
+            async (sp, input, _, _) =>
+            {
+                var next = StringArg(input, "direction") == "next";
+                return SpeakerResult(await sp.GetRequiredService<HomeAssistant>().SkipTrackAsync(StringArg(input, "entity"), next, ValueRateGate.Shared),
+                    next ? "Skipped to the next track." : "Went back to the previous track.");
+            },
+            """
+            {"type":"object","properties":{"entity":{"type":"string","maxLength":255},"direction":{"type":"string","enum":["next","prev"]}},
+             "required":["entity","direction"],"additionalProperties":false}
+            """),
+        Register("announce", "Say a short message aloud on a Home Assistant speaker with Home Assistant's text-to-speech",
+            async (sp, input, _, ct) =>
+            {
+                var text = StringArg(input, "text").Trim();
+                if (text.Length == 0 || text.Any(char.IsControl)) return new(false, "Say a short message to announce.");
+                return SpeakerResult(await sp.GetRequiredService<HomeAssistant>().AnnounceAsync(StringArg(input, "target"), text, ct),
+                    $"Announced the message on {StringArg(input, "target")}.");
+            },
+            """
+            {"type":"object","properties":{"text":{"type":"string","maxLength":200},"target":{"type":"string","maxLength":255}},
+             "required":["text","target"],"additionalProperties":false}
+            """,
+            Tier.Confirm, (_, input, _) => $"Announce on {StringArg(input, "target")}: {Preview(StringArg(input, "text"))}",
+            available: sp => sp.GetService<HomeAssistant>()?.MayHaveTts() == true),
+        Register("ai_task_background", "Run a Claude Code task in the background in the home or project folder; its result is said aloud when it ends",
+            StartBackgroundTask,
+            """
+            {"type":"object","properties":{"prompt":{"type":"string","maxLength":2000},"workspace":{"type":"string","enum":["home","project"]}},
+             "required":["prompt"],"additionalProperties":false}
+            """,
+            Tier.Confirm, (_, input, _) => $"Run a background Claude Code task: {Preview(StringArg(input, "prompt"))}"),
+        Register("docker_action", "Start, stop or restart a Docker container, by its name or ID, when the Docker widget allows it", DockerAction,
+            """
+            {"type":"object","properties":{"container":{"type":"string","maxLength":128},"action":{"type":"string","enum":["start","stop","restart"]}},
+             "required":["container","action"],"additionalProperties":false}
+            """,
+            Tier.Tap, (sp, input, _) =>
+            {
+                var action = StringArg(input, "action");
+                return $"{char.ToUpperInvariant(action[0])}{action[1..]} the container {ContainerName(sp, StringArg(input, "container"))}";
+            }, _ => Tier.Tap),
+        Register("kill_process", "End a laptop process by its pid, or every process with a name, when the process widget allows it",
+            (sp, input, _, _) => Task.FromResult(KillProcess(sp, input)),
+            """
+            {"type":"object","properties":{"pid":{"type":"integer","minimum":0},"name":{"type":"string","maxLength":255}},
+             "additionalProperties":false}
+            """,
+            Tier.Tap, (_, input, _) => input.TryGetProperty("pid", out var pid) && pid.ValueKind == JsonValueKind.Number
+                ? $"End the process with pid {pid.GetRawText()}"
+                : $"End every process named {(input.TryGetProperty("name", out var name) ? name.GetString() : "")}",
+            _ => Tier.Tap),
+        Register("type_on_laptop", "Type text into the app in front on the laptop, without pressing Enter", TypeOnLaptop,
+            """
+            {"type":"object","properties":{"text":{"type":"string","maxLength":500}},"required":["text"],"additionalProperties":false}
+            """,
+            Tier.Confirm, (_, input, _) => $"Type on the laptop: {Preview(StringArg(input, "text"))}"),
     ];
 
     private readonly AssistantTool[] _tools;
@@ -123,7 +201,7 @@ public sealed class AssistantTools
     private static (string Name, Func<IServiceProvider, AssistantTool> Bind) Register(string name, string description,
         Func<IServiceProvider, JsonElement, TurnScope, CancellationToken, Task<ToolResult>> run, string schema = EmptySchema,
         Tier tier = Tier.Auto, Func<IServiceProvider, JsonElement, TurnScope, string>? describe = null,
-        Func<JsonElement, Tier>? floor = null)
+        Func<JsonElement, Tier>? floor = null, Func<IServiceProvider, bool>? available = null)
     {
         using var doc = JsonDocument.Parse(schema);
         var inputSchema = doc.RootElement.Clone();
@@ -133,7 +211,7 @@ public sealed class AssistantTools
             {
                 ct.ThrowIfCancellationRequested();
                 return run(sp, input, scope, ct);
-            }));
+            }, available is null ? null : () => available(sp)));
     }
 
     public static string? Validate(AssistantTool tool, JsonElement input) => Validate(tool.Schema, input);
@@ -340,5 +418,103 @@ public sealed class AssistantTools
         }));
         ct.ThrowIfCancellationRequested();
         return new(true, string.Join(", ", results) + ".");
+    }
+
+    /// <summary>The first 60 characters of a text, for a confirmation question.</summary>
+    private static string Preview(string text)
+    {
+        var line = string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        return line.Length <= 60 ? line : line[..60] + "…";
+    }
+
+    /// <summary>A fixed reason of the agent ("the text is too long") as a sentence to say.</summary>
+    private static string Sentence(string reason)
+    {
+        var text = reason.Trim();
+        if (text.Length == 0) return "That did not work.";
+        text = char.ToUpperInvariant(text[0]) + text[1..];
+        return text[^1] is '.' or '!' or '?' ? text : text + ".";
+    }
+
+    private static ToolResult SpeakerResult(HomeAssistant.SpeakerRefusal? refused, string done) =>
+        refused is null ? new(true, done) : new(false, Sentence(refused.Error));
+
+    /// <summary>An AI session by its ID, or by its name when one session has it.</summary>
+    private static AgentSession? FindSession(IServiceProvider sp, string key)
+    {
+        var wanted = key.Trim();
+        var rows = sp.GetRequiredService<SessionMonitor>().Snapshot().Where(s => s.Tool is "claude" or "codex" or "antigravity").ToArray();
+        return rows.FirstOrDefault(s => s.Id == wanted)
+            ?? (rows.Where(s => string.Equals(s.Name, wanted, StringComparison.OrdinalIgnoreCase)).ToArray() is [var only] ? only : null);
+    }
+
+    private static async Task<ToolResult> SendAiFollowup(IServiceProvider sp, JsonElement input, TurnScope scope, CancellationToken ct)
+    {
+        if (FindSession(sp, StringArg(input, "session")) is not { } row) return new(false, "That session is no longer available.");
+        var client = row.Tool == "antigravity" ? "agy" : row.Tool;
+        var task = new PanelHome.VoiceTask(client, StringArg(input, "text"), null, row.Id);
+        var (opened, error) = await PanelHome.StartTaskAsync(scope.HomeWidget, task, sp.GetRequiredService<SessionMonitor>());
+        return opened ? new(true, $"Sent the message to {ClientName(row.Tool)} {row.Name} in a laptop terminal.") : new(false, error!);
+    }
+
+    private static Task<ToolResult> StartBackgroundTask(IServiceProvider sp, JsonElement input, TurnScope scope, CancellationToken ct)
+    {
+        var prompt = StringArg(input, "prompt").Trim();
+        if (prompt.Length == 0 || prompt.Any(c => char.IsControl(c) && c != '\n' && c != '\t'))
+            return Task.FromResult(new ToolResult(false, "Say what the task should do."));
+        var workspace = input.TryGetProperty("workspace", out var dir) ? dir.GetString()! : "home";
+        if (!PanelHome.Workspaces(scope.HomeWidget).TryGetValue(workspace, out var folder) || !Directory.Exists(folder))
+            return Task.FromResult(new ToolResult(false, "That workspace is unavailable."));
+        var project = workspace == "home" ? "Home" : Path.GetFileName(Path.TrimEndingDirectorySeparator(folder));
+        var error = sp.GetRequiredService<BackgroundTasks>().Start(project, folder, prompt);
+        return Task.FromResult(error is null
+            ? new ToolResult(true, $"Started a background Claude Code task in {project}. Its result is said aloud when it ends.")
+            : new ToolResult(false, error));
+    }
+
+    /// <summary>A container's ID: the input when it is an ID, else the ID of the one container with that name.</summary>
+    private static string ContainerId(IServiceProvider sp, string container)
+    {
+        var wanted = container.Trim();
+        var all = sp.GetRequiredService<DockerMonitor>().Snapshot().Containers;
+        if (all.Any(c => c.Id == wanted)) return wanted;
+        return all.Where(c => string.Equals(c.Name, wanted, StringComparison.OrdinalIgnoreCase)).ToArray() is [var only] ? only.Id : wanted;
+    }
+
+    private static string ContainerName(IServiceProvider sp, string container)
+    {
+        var id = ContainerId(sp, container);
+        return sp.GetRequiredService<DockerMonitor>().Snapshot().Containers.FirstOrDefault(c => c.Id == id)?.Name ?? container.Trim();
+    }
+
+    private static async Task<ToolResult> DockerAction(IServiceProvider sp, JsonElement input, TurnScope scope, CancellationToken ct)
+    {
+        var action = StringArg(input, "action");
+        var name = ContainerName(sp, StringArg(input, "container"));
+        var error = await sp.GetRequiredService<DockerMonitor>().ActAsync(ContainerId(sp, StringArg(input, "container")), action);
+        if (error is not null) return new(false, Sentence(error));
+        return new(true, action switch { "start" => $"Started {name}.", "stop" => $"Stopped {name}.", _ => $"Restarted {name}." });
+    }
+
+    private static ToolResult KillProcess(IServiceProvider sp, JsonElement input)
+    {
+        var hasPid = input.TryGetProperty("pid", out var pid);
+        var hasName = input.TryGetProperty("name", out var name);
+        if (hasPid == hasName) return new(false, "Give either a pid or a name.");
+        var (status, result) = Program.KillProcess(sp.GetRequiredService<ConfigStore>().Get(), sp.GetRequiredService<ProcessMonitor>(),
+            hasName ? name.GetString() : null, hasPid ? pid.GetInt32() : null);
+        if (status == 200)
+            return new(true, result.Failed > 0 ? $"Ended {result.Killed} processes; {result.Failed} did not end." : $"Ended {result.Killed} process{(result.Killed == 1 ? "" : "es")}.");
+        return new(false, Sentence(result.Error ?? "No process ended"));
+    }
+
+    private static async Task<ToolResult> TypeOnLaptop(IServiceProvider sp, JsonElement input, TurnScope scope, CancellationToken ct)
+    {
+        var text = StringArg(input, "text");
+        // Enter, Escape or a line break could run or send something: the text is refused, not cleaned
+        if (text.Any(c => char.IsControl(c) || c is '\u2028' or '\u2029')) return new(false, "The text has characters that cannot be typed.");
+        if (text.Trim().Length == 0) return new(false, "Say the text to type.");
+        var (status, error) = await sp.GetRequiredService<Dictation>().TypeForAssistantAsync(text, ct);
+        return status == 200 ? new(true, "Typed the text on the laptop.") : new(false, Sentence(error ?? "the text could not be typed"));
     }
 }

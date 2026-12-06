@@ -1399,8 +1399,11 @@
       privacy: { on: false, reportedAt: 0 },
       brain: { ready: true, text: 'Claude Code is ready.' },
       tools: ['get_status', 'now_playing', 'media_control', 'set_volume', 'run_shortcut', 'list_ai_sessions', 'start_ai_task',
-        'calendar_today', 'ha_states', 'ha_switch', 'service_status'].map((name) =>
-        ({ name, default: ['run_shortcut', 'start_ai_task', 'ha_switch'].includes(name) ? 'confirm' : 'auto' })),
+        'calendar_today', 'ha_states', 'ha_switch', 'service_status', 'send_ai_followup', 'speaker_volume', 'speaker_skip',
+        'announce', 'ai_task_background', 'docker_action', 'kill_process', 'type_on_laptop'].map((name) => ({ name,
+        default: ['docker_action', 'kill_process'].includes(name) ? 'tap'
+          : ['run_shortcut', 'start_ai_task', 'ha_switch', 'send_ai_followup', 'announce', 'ai_task_background',
+            'type_on_laptop'].includes(name) ? 'confirm' : 'auto' })),
     });
     if (path === '/api/settings') {
       if (method === 'PUT') {

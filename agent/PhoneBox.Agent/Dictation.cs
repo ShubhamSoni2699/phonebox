@@ -33,9 +33,22 @@ public sealed class Dictation(ConfigStore config, ILogger<Dictation> log)
 
     public async Task<(int Status, string? Error)> TypeAsync(string? deviceId, string? widget, string? text, CancellationToken ct)
     {
-        var w = PanelWidgets.Find(config.Get(), deviceId, widget, WidgetType);
-        if (w?.Bool("control") != true)
+        WidgetConfig? Find() => PanelWidgets.Find(config.Get(), deviceId, widget, WidgetType);
+        if (Find()?.Bool("control") != true)
             return (403, "typing is off: turn on \"Type the text on the computer\" in the dictation widget's settings");
+        // the switch can be turned off while this waited for the previous text: decide with the settings of now
+        return await TypeLineAsync(text, () => Find() is { } w && w.Bool("control") == true ? w.Bool("enter") == true : null, ct);
+    }
+
+    /// <summary>
+    /// The voice assistant's type_on_laptop: the same typing, with no widget (the tool's tier in the assistant settings
+    /// is its permission), and never Enter.
+    /// </summary>
+    internal Task<(int Status, string? Error)> TypeForAssistantAsync(string text, CancellationToken ct) => TypeLineAsync(text, () => false, ct);
+
+    /// <summary>Types one clean line. <paramref name="enterNow"/>: press Enter after it, or null when typing is now off.</summary>
+    private async Task<(int Status, string? Error)> TypeLineAsync(string? text, Func<bool?> enterNow, CancellationToken ct)
+    {
         if ((text ?? "").Length > MaxChars * 2) return (413, "the text is too long"); // the phone keeps to MaxChars
         var line = Clean(text);
         if (line.Length == 0) return (400, "nothing to type");
@@ -46,10 +59,7 @@ public sealed class Dictation(ConfigStore config, ILogger<Dictation> log)
         if (!await _typing.WaitAsync(TimeSpan.FromSeconds(2), ct)) return (429, "still typing the previous text");
         try
         {
-            // the switch can be turned off while this waited for the previous text: decide with the settings of now
-            w = PanelWidgets.Find(config.Get(), deviceId, widget, WidgetType);
-            if (w?.Bool("control") != true) return (403, "typing was turned off");
-            var enter = w.Bool("enter") == true;
+            if (enterNow() is not { } enter) return (403, "typing was turned off");
             ct.ThrowIfCancellationRequested();
             // a trailing space keeps the next dictation from running into this one
             if (!TypeText(enter ? line : line + " ", ct)) return (500, "the computer refused the typing");

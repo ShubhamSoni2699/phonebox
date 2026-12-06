@@ -1,9 +1,9 @@
 // The grouped Home: a clock that follows the laptop, one shortcut per group of related pages, a top bar that names the
 // group, a bottom bar that steps through the group's own pages, reviewed voice commands, and a server-only view for when
 // the laptop is off and the phone still reaches the home server over Tailscale.
-import { api, API, PANEL_HEADERS, PREVIEW, bridge, cfg, curPage, pages, online, h, icon, gotoPageRef, LOCALE, hour12, store, idle } from './main.js';
+import { api, API, PANEL_HEADERS, PREVIEW, bridge, cfg, curPage, pages, online, h, icon, gotoPageRef, LOCALE, hour12, store, idle, toast } from './main.js';
 import { speechHandlers } from './widgets/dictate.js';
-import { startTurn, cancelTurn, onTurn, isStopWord, confirmAnswer, answerConfirm } from './assistant.js';
+import { startTurn, cancelTurn, onTurn, onNotice, isStopWord, confirmAnswer, answerConfirm } from './assistant.js';
 
 // Each group: its name, its icon, the page ids it collects (in swipe order) and the colour of its icon.
 const families = [
@@ -464,6 +464,13 @@ const aiExamples = ['Summarize my Downloads folder', 'Run the project tests'];
 const askExamples = ['Is the home server OK?', 'What is playing?', 'Next track'];
 // The phone says the reply aloud (MainActivity's Speaker); it calls this when the reply ends (ok false: it did not finish).
 let speechDone = null;
+// A message of the assistant after its turn ended (the result of a background task): shown, and said aloud when the
+// settings allow it. Its own speech id, so the end of it never ends the hold of a running turn.
+onNotice(({ text }) => {
+  toast(text, 'ok', 'PhoneBox', 8);
+  if (cfg.assistant?.speakReplies === false || !bridge?.speak) return;
+  try { bridge.speak(text, 'notice-' + uuid()); } catch (_) { /* the shell has no speaker */ }
+});
 window.onSpeechDone = (id, ok) => speechDone?.(String(id), ok === true);
 /** Two of the most recently added shortcuts (not the intercom announcements), the volume and the next track. */
 function laptopExamples() {
