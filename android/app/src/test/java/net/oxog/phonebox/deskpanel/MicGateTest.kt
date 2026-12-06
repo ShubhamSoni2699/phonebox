@@ -11,11 +11,11 @@ import org.junit.Test
 class MicGateTest {
     private class FakeStore : PrivacyStore {
         var on = false
-        var request: String? = null
+        val requests = mutableListOf<String>()
         override fun load() = on
         override fun save(on: Boolean) { this.on = on }
-        override fun lastRequest() = request
-        override fun saveRequest(id: String) { request = id }
+        override fun hasRequest(id: String) = id in requests
+        override fun saveRequest(id: String) { requests += id; while (requests.size > MicGate.REMEMBERED_REQUESTS) requests.removeAt(0) }
     }
 
     private val store = FakeStore()
@@ -38,6 +38,18 @@ class MicGateTest {
     @Test fun replayedLaptopRequestIsIgnored() {
         val g = MicGate(store)
         assertTrue(g.set(true, LAPTOP, "r1")); g.set(false, PANEL); assertFalse(g.set(true, LAPTOP, "r1")); assertFalse(g.on)
+    }
+
+    @Test fun olderReplayedLaptopRequestIsIgnored() {
+        val g = MicGate(store)
+        assertTrue(g.set(true, LAPTOP, "r1")); g.set(false, PANEL)
+        assertTrue(g.set(true, LAPTOP, "r2")); g.set(false, PANEL)
+        assertFalse(g.set(true, LAPTOP, "r1")); assertFalse(g.on)
+    }
+
+    @Test fun laptopRequestNeedsAnId() {
+        val g = MicGate(store)
+        assertFalse(g.set(true, LAPTOP, "")); assertFalse(g.set(true, LAPTOP)); assertFalse(g.on)
     }
 
     @Test fun stateSurvivesANewGate() { MicGate(store).set(true, TILE); assertTrue(MicGate(store).on) }

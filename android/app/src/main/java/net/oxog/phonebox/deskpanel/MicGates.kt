@@ -1,6 +1,7 @@
 package net.oxog.phonebox.deskpanel
 
 import android.content.Context
+import org.json.JSONArray
 
 /** One [MicGate] for the whole process, kept in the app's preferences. */
 object MicGates {
@@ -16,7 +17,13 @@ object MicGates {
         override fun load() = prefs.getBoolean("on", false)
         // commit(): the switch must survive a process kill right after it turns on
         override fun save(on: Boolean) { prefs.edit().putBoolean("on", on).commit() }
-        override fun lastRequest(): String? = prefs.getString("request", null)
-        override fun saveRequest(id: String) { prefs.edit().putString("request", id).commit() }
+        private fun requests(): List<String> = runCatching {
+            JSONArray(prefs.getString("requests", "[]")).let { a -> List(a.length()) { a.getString(it) } }
+        }.getOrDefault(emptyList())
+        override fun hasRequest(id: String) = id in requests()
+        override fun saveRequest(id: String) {
+            val kept = (requests() + id).takeLast(MicGate.REMEMBERED_REQUESTS)
+            prefs.edit().putString("requests", JSONArray(kept).toString()).commit()
+        }
     }
 }
