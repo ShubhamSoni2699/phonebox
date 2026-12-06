@@ -1808,6 +1808,7 @@ export function handleEvent(e) {
   if (e.kind === 'approval' || e.kind === 'approval-done') loadApprovals();
   else if (e.kind === 'push' && e.data) applyPushChange(e.data);
   else if (e.kind === 'notify' && e.data) handleNotify(e.data);
+  else if (e.kind === 'mic-privacy' && e.data) window.dispatchEvent(new CustomEvent('phonebox-mic-privacy', { detail: e.data }));
   else if (e.kind === 'goto' && e.data) {
     // "next" and "prev" are relative: the panel alone knows which page it shows, so they step without a queue (#616).
     // They carry e.data.step, not e.data.page: a page id called "next" or "prev" must keep working through the queue.

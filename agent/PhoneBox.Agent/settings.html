@@ -801,6 +801,12 @@ nav a.on::before { color: var(--accent); }
         <p class="hint" style="margin:6px 0 0" data-i18n="s.phoneMic.muteNote">Mute only silences the mic on this computer; while the phone mic is on, the phone keeps recording. Turn it off to stop recording.</p>
       </div>
 
+      <div class="card" id="assistantCard">
+        <h3 data-i18n="s.assistant.title">Voice assistant</h3>
+        <div class="row" style="margin-bottom:8px"><button class="btn sm" id="assistantPrivacyOn" data-i18n="s.assistant.turnOn">Turn on privacy</button><span class="hint" id="assistantPrivacyState" role="status" aria-live="polite"></span></div>
+        <p class="hint" style="margin:6px 0 0" data-i18n="s.assistant.hint">Only a tap on the phone turns privacy off.</p>
+      </div>
+
       <div class="card">
         <h3 data-i18n="s.night.title">Night mode</h3>
         <div class="row" style="margin-bottom:12px"><label class="switch"><input type="checkbox" data-bind="night.enabled"><span></span></label> <span data-i18n="s.night.enable">Dim the screen at night and show only the clock</span></div>
@@ -1164,6 +1170,7 @@ nav a.on::before { color: var(--accent); }
 <script src="../panel/locale-zz-night.js"></script>
 <script src="../panel/locale-zz-prayer.js"></script>
 <script src="../panel/locale-zz-projects.js"></script>
+<script src="../panel/locale-zz-assistant.js"></script>
 <script src="../panel/i18n.js"></script>
 <script src="../panel/appearance.js"></script>
 <script>
@@ -3360,6 +3367,22 @@ $('phoneMicMute').onclick = async () => {
   renderPhoneMicState();
 };
 setInterval(renderPhoneMicState, 2000);
+
+// Voice assistant: the phone's microphone privacy switch. This page can only turn it on; the phone turns it off.
+async function renderAssistantState() {
+  if (document.hidden || !$('assistantPrivacyState')) return;
+  try {
+    const p = (await (await fetch('/api/settings/assistant', { cache: 'no-store' })).json()).privacy;
+    $('assistantPrivacyState').textContent = t(p.reportedAt === 0 && !p.on ? 's.assistant.privacyUnknown' : p.on ? 's.assistant.privacyOn' : 's.assistant.privacyOff');
+    $('assistantPrivacyOn').disabled = p.on;
+  } catch (_) { $('assistantPrivacyState').textContent = ''; }
+}
+$('assistantPrivacyOn').onclick = async () => {
+  try { await fetch('/api/settings/mic-privacy-on', { method: 'POST' }); } catch (_) {}
+  renderAssistantState();
+};
+setInterval(renderAssistantState, 2000);
+renderAssistantState();
 
 $('obsTest').onclick = async () => {
   $('obsState').textContent = 'connecting…';

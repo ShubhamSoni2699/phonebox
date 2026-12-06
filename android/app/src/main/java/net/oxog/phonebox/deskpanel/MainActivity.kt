@@ -138,6 +138,7 @@ class MainActivity : Activity(), SensorEventListener {
     private val standbySilenceMs = 12_000L          // this long with no answer at all => not reachable
     private val standbyHandler = Handler(Looper.getMainLooper())
     private val standbyProbes = Executors.newSingleThreadExecutor()
+    private val micReports = Executors.newSingleThreadExecutor()   // one at a time, in order: a report can wait for its timeout
     private var standbyPowerReceiver: BroadcastReceiver? = null
     private var standbyUsbReceiver: BroadcastReceiver? = null
     private var standbyScreenReceiver: BroadcastReceiver? = null
@@ -367,6 +368,26 @@ class MainActivity : Activity(), SensorEventListener {
         }
     }
 
+    /** Tells the computer the state of the microphone switch, off the UI thread. It sends the state of the gate when it runs,
+     *  so a report that waited behind a slow one is never stale. Nothing is logged: a failed report is sent again at the next
+     *  change or when the stream opens. */
+    private fun reportMicPrivacy() {
+        try {
+            micReports.execute {
+                try {
+                    val value = if (micGate.on) "on" else "off"
+                    val id = java.util.UUID.randomUUID()
+                    val reply = link.request("POST", "/api/panel-home/mic-privacy?id=$id&value=$value", ByteArray(0), "text/plain", 23000)
+                    reply.body.use { }
+                } catch (e: Exception) {
+                    Unit
+                }
+            }
+        } catch (e: RejectedExecutionException) {
+            Unit
+        }
+    }
+
     /** Ask the agent directly, off the UI thread. The page's own polls stop while the WebView idles; this does
      *  not need a CPU wakelock to keep going: holding one would take WAKE_LOCK, a permission this feature
      *  deliberately does not add (upstream ships without it), so while the device idles these probes simply
@@ -432,6 +453,7 @@ class MainActivity : Activity(), SensorEventListener {
         link = AgentLink(this)
         stream = AgentStream(link) { event, data ->
             markHostAnswer()   // a beat on the live stream is proof of life too
+            if (event == "open") reportMicPrivacy()   // the computer may have missed a change while the stream was down
             val js = "window.onAgentStream && window.onAgentStream(${JSONObject.quote(event)}, ${JSONObject.quote(data)})"
             runOnUiThread { if (!destroyed) web.evaluateJavascript(js, null) }
         }
@@ -503,6 +525,7 @@ class MainActivity : Activity(), SensorEventListener {
         web.addJavascriptInterface(Bridge(), "Android")
         removeMicListener = micGate.addListener { on ->
             runOnUiThread { if (!destroyed) web.evaluateJavascript("window.onMicPrivacy && window.onMicPrivacy($on)", null) }
+            reportMicPrivacy()
         }
         // Lets you debug the panel from the computer via chrome://inspect.
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
@@ -830,6 +853,7 @@ class MainActivity : Activity(), SensorEventListener {
         standbyUsbReceiver?.let { runCatching { unregisterReceiver(it) } }
         standbyScreenReceiver?.let { runCatching { unregisterReceiver(it) } }
         standbyProbes.shutdownNow()
+        micReports.shutdownNow()
         dictation.cancel(0)
         dictation.release()
         removeMicListener?.invoke()

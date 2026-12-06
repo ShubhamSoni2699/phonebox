@@ -58,3 +58,14 @@ test('privacy button fits at 610 x 320', async ({page}) => {
   expect(right(mic)).toBeLessThanOrEqual(voice.x);
   expect(right(voice)).toBeLessThanOrEqual(610);
 });
+
+test('the panel forwards the request id', async ({page}) => {
+  await open(page);
+  const send = (value, request) => page.evaluate(([value, request]) => window.onAgentStream('event',
+    JSON.stringify({seq: 5, kind: 'mic-privacy', data: {value, request}, at: Date.now()})), [value, request]);
+  await send('on', 'r1');
+  await expect.poll(() => page.evaluate(() => window.calls)).toEqual([[true, 'laptop', 'r1']]);
+  await send('off', 'r2'); // the computer never turns privacy off
+  await page.waitForTimeout(100);
+  expect(await page.evaluate(() => window.calls)).toEqual([[true, 'laptop', 'r1']]);
+});

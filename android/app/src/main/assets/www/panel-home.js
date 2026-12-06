@@ -81,6 +81,10 @@ let navKey = '';
 // The phone's microphone privacy switch, as the phone last told us; null until we ask.
 let micOn = null;
 window.onMicPrivacy = (on) => { micOn = !!on; homeNav(); };
+// The computer can ask for privacy on, never off; the phone ignores a request id it has already applied.
+window.addEventListener('phonebox-mic-privacy', (e) => {
+  if (e.detail?.value === 'on') bridge?.setMicPrivacy?.(true, 'laptop', String(e.detail.request || ''));
+});
 export function homeNav() {
   const home = pages.find((p) => groupWidget([p]));
   document.body.classList.toggle('group-home', !!home);
