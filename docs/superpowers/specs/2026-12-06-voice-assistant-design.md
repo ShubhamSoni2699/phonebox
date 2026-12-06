@@ -404,11 +404,11 @@ Each phase ends with working, tested software.
 1. Must the wake word also work when the screen is off or another app is in front? (Default: no, Phase 7.)
 2. Is "Hey Jarvis" a good default phrase? **Answered on 2026-12-06: the default is "Dexter".**
 3. Must the privacy switch also block the Record buttons and Phone mic? (Default: yes.)
-4. Add the Claude API brain now, at a cost per request, or later? (Default: later.)
+4. Add the Claude API brain now, at a cost per request, or later? (Default: later.) **Answered on 2026-12-06: later.**
 5. Which of your own MCP servers (for example `plan`) may the assistant use? (Default: none until Phase 5.)
 
-On 2026-12-06 the owner chose "Dexter" and Subagent-driven execution. Questions 1, 3, 4 and 5 have no answer, so
-their defaults apply.
+On 2026-12-06 the owner chose "Dexter" and Subagent-driven execution. Later the same day the owner answered question 4:
+later, so Phase 6 (Task 17) is not built. Questions 1, 3 and 5 have no answer, so their defaults apply.
 
 ## Spike results
 
