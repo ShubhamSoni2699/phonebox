@@ -53,14 +53,16 @@ public sealed class AssistantMcpEndpointTests : IDisposable
         Assert.Equal(AppPaths.Version, result["serverInfo"]!["version"]!.GetValue<string>());
     }
 
-    [Fact]
-    public async Task ToolsListShowsVisibleToolsAndApprove()
+    [Theory]
+    [InlineData("""{"jsonrpc":"2.0","id":2,"method":"tools/list"}""")]
+    [InlineData("""{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}""")]
+    public async Task ToolsListShowsVisibleToolsAndApprove(string message)
     {
         DisableVolume();
         var tools = new AssistantTools([
             _tools.Find("get_status")!, _tools.Find("set_volume")!, _tools.Find("calendar_today")! with { Available = () => false },
         ]);
-        var reply = await Handle("""{"jsonrpc":"2.0","id":2,"method":"tools/list"}""", tools);
+        var reply = await Handle(message, tools);
         var list = reply!["result"]!["tools"]!.AsArray();
 
         Assert.Equal(new[] { "get_status", "approve" }, list.Select(tool => tool!["name"]!.GetValue<string>()));
@@ -144,6 +146,21 @@ public sealed class AssistantMcpEndpointTests : IDisposable
 
         Assert.Equal("server-discover-probe-1", reply["id"]!.GetValue<string>());
         Assert.Equal(-32601, reply["error"]!["code"]!.GetValue<int>());
+    }
+
+    [Theory]
+    [InlineData("ping", "[]")]
+    [InlineData("ping", "null")]
+    [InlineData("tools/list", "false")]
+    [InlineData("tools/list", "42")]
+    public async Task NonObjectParamsAre32602(string method, string parameters)
+    {
+        var reply = (await Handle($$"""
+            {"jsonrpc":"2.0","id":"invalid-params","method":"{{method}}","params":{{parameters}}}
+            """))!;
+
+        Assert.Equal("invalid-params", reply["id"]!.GetValue<string>());
+        Assert.Equal(-32602, reply["error"]!["code"]!.GetValue<int>());
     }
 
     [Theory]
@@ -255,10 +272,12 @@ public sealed class AssistantMcpEndpointSocketTests(AssistantMcpEndpointSocketTe
         Assert.Equal(HttpStatusCode.NotFound, reply.StatusCode);
     }
 
-    [Fact]
-    public async Task LocalPortWithTheTokenWorks()
+    [Theory]
+    [InlineData(Ping)]
+    [InlineData("""{"jsonrpc":"2.0","id":1,"method":"ping","params":{}}""")]
+    public async Task LocalPortWithTheTokenWorks(string message)
     {
-        using var request = server.Request(HttpMethod.Post, body: Ping);
+        using var request = server.Request(HttpMethod.Post, body: message);
         using var reply = await server.SendAsync(request);
         Assert.Equal(HttpStatusCode.OK, reply.StatusCode);
         Assert.Equal("application/json", reply.Content.Headers.ContentType?.MediaType);
@@ -279,6 +298,7 @@ public sealed class AssistantMcpEndpointSocketTests(AssistantMcpEndpointSocketTe
     [Theory]
     [InlineData("Origin", "http://foreign.example")]
     [InlineData("Origin", "null")]
+    [InlineData("Origin", "")]
     [InlineData("Host", "foreign.example")]
     [InlineData("Sec-Fetch-Site", "cross-site")]
     public async Task ForeignBrowserRequestIs403(string header, string value)

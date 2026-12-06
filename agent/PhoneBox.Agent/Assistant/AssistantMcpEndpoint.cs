@@ -52,9 +52,9 @@ public sealed class AssistantMcpEndpoint(AssistantTools tools, IAssistantTurns t
             !IPAddress.IsLoopback(peer) || !Lan.Matches(request.Headers.Authorization, token.Value))
             return Results.NotFound();
 
-        var origin = request.Headers.Origin.ToString();
         if (request.Host.Host is not ("127.0.0.1" or "localhost") ||
-            (origin != "" && origin != $"http://127.0.0.1:{localPort}" && origin != $"http://localhost:{localPort}") ||
+            (request.Headers.TryGetValue("Origin", out var origin) &&
+                origin != $"http://127.0.0.1:{localPort}" && origin != $"http://localhost:{localPort}") ||
             BrowserGuard.IsForeign(request.Headers["Sec-Fetch-Site"], request.Headers["Sec-Fetch-Mode"], request.Method, request.Path))
             return Results.StatusCode(StatusCodes.Status403Forbidden);
 
@@ -125,6 +125,9 @@ public sealed class AssistantMcpEndpoint(AssistantTools tools, IAssistantTurns t
         if (!hasId) return null;
 
         var parameters = request["params"] as JsonObject;
+        if (parameters is null && request.ContainsKey("params"))
+            return Error(id, -32602, "Invalid params");
+
         return method switch
         {
             "initialize" => Initialize(id, parameters),
