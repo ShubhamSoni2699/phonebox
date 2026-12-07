@@ -385,7 +385,7 @@
     'person.asha': { name: 'Asha', state: 'home' }, 'person.ravi': { name: 'Ravi', state: 'not_home' },
     'sensor.outdoor_temperature': { name: 'Outside', state: '25.8', unit: '°C', deviceClass: 'temperature' },
     'sensor.window_battery': { name: 'Window sensor', state: '12', unit: '%', deviceClass: 'battery' },
-    'media_player.living_room': { name: 'Living room', state: 'playing', media: { title: 'Night Drive', artist: 'Sam Rivera', volume: 0.28 } },
+    'media_player.living_room': { name: 'Living room', state: 'playing', media: { title: 'Night Drive', artist: 'Sam Rivera', volume: 0.28, previousTrack: true, nextTrack: true } },
     'script.play_music': { name: 'Play music', state: 'off' }, 'script.calm_music': { name: 'Calm music', state: 'off' },
     'script.music_for_an_hour': { name: 'Music for an hour', state: 'off' }, 'script.stop_music': { name: 'Stop music', state: 'off' },
     'script.play_podcast': { name: 'Play podcast', state: 'off' }, 'script.latest_episode': { name: 'Latest episode', state: 'off' },
@@ -406,6 +406,15 @@
     if (id.startsWith('lock.')) e.state = e.state === 'locked' ? 'unlocked' : 'locked';
     else if (/^(light|switch)\./.test(id)) e.state = e.state === 'on' ? 'off' : 'on';
     else if (id.startsWith('media_player.')) e.state = e.state === 'playing' ? 'paused' : 'playing';
+  }
+  // the living room speaker's queue, for the Speaker card's track keys
+  const haQueue = [['Night Drive', 'Sam Rivera'], ['Low Tide', 'Mira Okafor'], ['Paper Lanterns', 'The Quiet Hours']];
+  function haSkip(id, next) {
+    const media = ha[id]?.media;
+    if (!media) return false;
+    const at = Math.max(0, haQueue.findIndex(([title]) => title === media.title));
+    [media.title, media.artist] = haQueue[(at + (next ? 1 : haQueue.length - 1)) % haQueue.length];
+    return true;
   }
 
   const projectMode = new URLSearchParams(location.search).get('sample');
@@ -1271,6 +1280,11 @@
     }
     if (method === 'GET' && /^\/api\/projects\/[^/]+$/.test(path)) return json(demoProject(path.split('/')[3]));
     if (path.startsWith('/api/ha/toggle/') && method === 'POST') { haToggle(decodeURIComponent(path.slice(15))); return json({ ok: true }); }
+    if (path.startsWith('/api/ha/skip/') && method === 'POST') {
+      const to = q.get('to');
+      if (to !== 'next' && to !== 'previous') return json({ error: 'to must be next or previous' }, 400);
+      return haSkip(decodeURIComponent(path.slice(13)), to === 'next') ? json({}) : json({ error: 'only a speaker can skip tracks' }, 400);
+    }
     if (path.startsWith('/api/ha/volume/') && method === 'POST') {
       const e = ha[decodeURIComponent(path.slice(15))];
       const level = Number(q.get('value'));

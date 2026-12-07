@@ -1155,15 +1155,23 @@ W.shortcuts = {
     }
     const cols = Math.min(8, Math.max(1, o.columns || 4));
     const keys = list.map(keyButton);
+    const rows = Math.ceil(list.length / cols);
+    let template = `repeat(${rows}, 1fr)`;
+    // The Intercom grid: the announcement keys keep their rows, and one shorter row under them holds the recorder key, across the grid.
     if (o.recordVoice === true) {
-      const record = h('button','key',h('span','k-icon',icon('mic')),h('span','k-label','Record voice'));
-      record.style.setProperty('--k','#0d9488');
+      const record = h('button', 'key home-record', h('span', 'k-icon', icon('mic')), h('span', 'k-label', tp('Record voice')));
+      record.type = 'button';
+      record.setAttribute('aria-haspopup', 'dialog');
+      record.style.setProperty('--k', '#0d9488');
+      record.style.gridRow = String(rows + 1);
+      record.style.gridColumn = '1 / -1';
       record.onclick = () => openRecorder();
       keys.push(record);
+      template = `repeat(${rows}, minmax(0, 1fr)) minmax(34px, .45fr)`;
     }
     const grid = h('div', 'deck-grid', ...keys);
     grid.style.gridTemplateColumns = `repeat(${Math.min(cols, list.length)}, 1fr)`;
-    grid.style.gridTemplateRows = `repeat(${Math.ceil(keys.length / cols)}, 1fr)`;
+    grid.style.gridTemplateRows = template;
     box.append(grid);
     return { update: () => applyToggles(box) };
   },

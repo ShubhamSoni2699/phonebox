@@ -4,7 +4,7 @@
 import { designGrid, gridForViewport, hasUprightLayout, landscapePlace, placeWidget, portraitLayout, uprightPlace, UPRIGHT_COLS, UPRIGHT_ROWS, widgetsOnGrid } from './grid.js';
 import { W } from './registry.js';
 import './appearance.js';
-import { orderHomePages, homeNav, displayNow, homeConnectionReset, homePulse, closeHomeDialog } from './panel-home.js';
+import { orderHomePages, homeNav, displayNow, homeConnectionReset, homePulse, closeHomeDialog, leaveServer } from './panel-home.js';
 import { cached } from './widgets/helpers.js';
 import './widgets/basic.js';
 import './widgets/stack.js';
@@ -275,6 +275,7 @@ const ICONS = {
   'log-out': 'M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4|M10 17l-5-5 5-5|M5 12h12',
   'chevron-down': 'm6 9 6 6 6-6',
   'chevron-right': 'm9 18 6-6-6-6',
+  'arrow-right': 'M5 12h14|M12 5l7 7-7 7',
   'arrow-left': 'M19 12H5|M12 19l-7-7 7-7',
   'screen-share': 'M13 3H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-3|M8 21h8|M12 17v4|M17 8l5-5|M17 3h5v5',
   'screen-share-off': 'M13 3H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-3|M8 21h8|M12 17v4|M22 3l-5 5|M17 3l5 5',
@@ -1911,6 +1912,7 @@ export function buildLayout() {
       mounted.push({ pi, def: inst.needs ? { ...def, needs: inst.needs, always: inst.always ?? def.always } : def, inst, ctx, dirty: true });
     }
     const sec = h('section', 'page', grid);
+    if (p.widgets.length === 2 && grid.querySelector('.grouped-pages') && grid.querySelector('.home-clock')) sec.classList.add('home-hub');
     // a page with a glass widget draws the glass mesh behind it (appearance.css); the other pages keep their background
     sec.classList.toggle('has-glass', glass);
     // a page's photo background (Settings › Pages): a dimmed picture from the Photo frame's folder behind the
@@ -2896,7 +2898,7 @@ document.addEventListener('keydown', (e) => {
 });
 window.onAndroidBack = () => {
   if (!$('approval').hidden) return; // answer it (or let it time out); Back must not dismiss a permission prompt
-  if (document.body.classList.contains('home-server-only') || closeHomeDialog()) return;
+  if (leaveServer() || document.body.classList.contains('home-server-only') || closeHomeDialog()) return;
   const noteEdit = document.querySelector('.note-edit');
   if (noteEdit) { noteEdit.remove(); return; }
   if (closeSessionDetails()) return;

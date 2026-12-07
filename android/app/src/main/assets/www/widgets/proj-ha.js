@@ -113,6 +113,19 @@ async function playPause(id, key, reload) {
   reload(1000);
 }
 
+// A track key: one request for the next or the previous track. The agent checks the card as for the play key, and the
+// card reads the speaker again a second later to name the new track.
+async function skipTrack(id, to, key, reload) {
+  if (key.disabled) return;
+  key.disabled = true;
+  haptic();
+  try {
+    const r = await fetch(`${API}/ha/skip/${encodeURIComponent(id)}?to=${to}`, { method: 'POST', cache: 'no-store', headers: PANEL_HEADERS });
+    if (!r.ok) toast((await r.json().catch(() => ({}))).error || tp('Could not change the track'), 'err');
+  } catch (_) { toast(t('panel.pcNoAnswer'), 'err'); }
+  reload(1000);
+}
+
 // The volume the phone last asked for, by speaker. A redraw in the next few seconds draws it in place of Home
 // Assistant's reading, which may still be the old one, so the slider does not jump back while the speaker catches up.
 const askedVolume = new Map();
@@ -168,14 +181,27 @@ W['ha-player'] = stateWidget('Speaker', 'volume-2', (entities, _, { items, reloa
     const media = e.media || {};
     const volume = Number.isFinite(media.volume) ? Math.round(100 * media.volume) : null;
     const switchable = control.get(e.id) && e.id.startsWith('media_player.') && e.state !== 'unavailable' && e.state !== 'unknown';
-    let key = null;
+    let keys = null;
     if (switchable) {
       const label = playing ? tp('Pause') : tp('Play');
-      key = h('button', 'hp-key', icon(playing ? 'pause' : 'play'));
+      const key = h('button', 'hp-key', icon(playing ? 'pause' : 'play'));
       key.type = 'button';
       key.title = label;
       key.setAttribute('aria-label', label);
       key.addEventListener('click', () => playPause(e.id, key, reload));
+      // the track keys either side, only for a speaker that takes them (Home Assistant refuses a skip otherwise)
+      const skip = (to, glyph, name) => {
+        const b = h('button', 'hp-skip', icon(glyph));
+        b.type = 'button';
+        b.title = name;
+        b.setAttribute('aria-label', name);
+        b.addEventListener('click', () => skipTrack(e.id, to, b, reload));
+        return b;
+      };
+      keys = h('div', 'hp-keys',
+        media.previousTrack === true ? skip('previous', 'skip-back', tp('Previous track')) : null,
+        key,
+        media.nextTrack === true ? skip('next', 'skip-forward', tp('Next track')) : null);
     }
     let level = null;
     if (volume != null && switchable) level = volumeSlider(e, volume, { reload, hold });
@@ -187,7 +213,7 @@ W['ha-player'] = stateWidget('Speaker', 'volume-2', (entities, _, { items, reloa
       h('div', 'hp-top', h('span', 'n', e.name), h('span', 'st-pill', dot(playing ? 'var(--pa)' : 'var(--dim)'), playerState(e))),
       media.title ? h('div', 'hp-title', media.title) : null,
       media.artist ? h('div', 'hp-artist', media.artist) : null,
-      key || level ? h('div', 'hp-foot', key, level) : null);
+      keys || level ? h('div', 'hp-foot', keys, level) : null);
   });
   return players.length ? h('div', 'hp-list', ...players) : null;
 }, { period: 10_000 });

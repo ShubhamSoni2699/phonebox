@@ -153,17 +153,18 @@ async function sliderAt(slider, percent) {
   return { x: box.x + 2 + (box.width - 4) * percent / 100, y: box.y + box.height / 2 };
 }
 
-// Records the panel's requests as "METHOD url"; with `answer`, the volume requests get that response instead.
-function recordCalls(page, answer = null) {
-  return page.evaluate((answer) => {
+// Records the panel's requests as "METHOD url"; with `answer`, the requests whose url holds `part` get that response
+// instead.
+function recordCalls(page, answer = null, part = '/ha/volume/') {
+  return page.evaluate(({ answer, part }) => {
     window.calls = [];
     const fetch = window.fetch;
     window.fetch = (input, options) => {
       const call = `${options?.method || 'GET'} ${String(input)}`;
       window.calls.push(call);
-      return answer && call.includes('/ha/volume/') ? Promise.resolve(new Response(answer.body, { status: answer.status })) : fetch(input, options);
+      return answer && call.includes(part) ? Promise.resolve(new Response(answer.body, { status: answer.status })) : fetch(input, options);
     };
-  }, answer);
+  }, { answer, part });
 }
 const calls = (page, part) => page.evaluate((part) => window.calls.filter((c) => c.includes(part)), part);
 
@@ -222,6 +223,55 @@ test('a refused volume says so and the slider goes back to what the speaker repo
   await expect(card.getByRole('slider')).toHaveValue('30');
 });
 
+test('the speaker card skips tracks only when its widget allows it', async ({ page }) => {
+  await open(page, configFor([templatePage('home-music', (w) => {
+    if (w.type === 'ha-player') w.options.items = [{ id: 'media_player.living_room', control: false }];
+  })]));
+  const card = page.locator('.w-ha-player');
+  await expect(card).toContainText('Night Drive');
+  await expect(card.getByRole('button', { name: /track$/ })).toHaveCount(0);
+
+  await open(page, speakerPage());
+  // the keys sit in playing order: back, play or pause, on
+  await expect(card.locator('.hp-foot button')).toHaveCount(3);
+  expect(await card.locator('.hp-foot button').evaluateAll((keys) => keys.map((k) => k.getAttribute('aria-label'))))
+    .toEqual(['Previous track', 'Pause', 'Next track']);
+  await recordCalls(page);
+  await card.getByRole('button', { name: 'Next track' }).click();
+  await expect.poll(() => calls(page, '/ha/skip/')).toEqual([expect.stringMatching(/^POST .*\/ha\/skip\/media_player\.living_room\?to=next$/)]);
+  // the card reads the speaker again a moment later and names the new track
+  await expect(card.locator('.hp-title')).toHaveText('Low Tide');
+  await card.getByRole('button', { name: 'Previous track' }).click();
+  await expect(card.locator('.hp-title')).toHaveText('Night Drive');
+  expect(await calls(page, '/ha/skip/')).toEqual([expect.stringMatching(/\?to=next$/), expect.stringMatching(/\?to=previous$/)]);
+});
+
+test('a refused track key says so, and a speaker that stops taking them loses the keys', async ({ page }) => {
+  await open(page, speakerPage());
+  const card = page.locator('.w-ha-player');
+  await expect(card.getByRole('button', { name: 'Next track' })).toBeVisible();
+  // the agent's gate answers a refused key with no body: the card has its own words for it
+  await recordCalls(page, { status: 403, body: '' }, '/ha/skip/');
+  await card.getByRole('button', { name: 'Next track' }).click();
+  await expect(page.locator('#toast.on')).toContainText('Could not change the track');
+  await expect(card.locator('.hp-title')).toHaveText('Night Drive');
+
+  // Home Assistant now reports the speaker without PREVIOUS_TRACK and NEXT_TRACK (a radio stream, say)
+  await page.evaluate(() => {
+    const fetch = window.fetch;
+    window.fetch = async (input, options) => {
+      const res = await fetch(input, options);
+      if (!String(input).includes('/ha/states')) return res;
+      const body = await res.json();
+      for (const e of body.entities) if (e.media) Object.assign(e.media, { previousTrack: false, nextTrack: false });
+      return new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } });
+    };
+  });
+  await card.getByRole('button', { name: 'Pause' }).click();
+  await expect(card.getByRole('button', { name: 'Play' })).toBeVisible();
+  await expect(card.getByRole('button', { name: /track$/ })).toHaveCount(0);
+});
+
 // The owner's counts: six music keys, three podcast keys, three readings. A Studio tile used to need 70 px, more than a
 // two-row card or a narrow phone gives, and the grid cut the last row off.
 test('the Home music switch grids show every tile whole, landscape and upright', async ({ page }) => {
@@ -247,6 +297,38 @@ test('the Home music switch grids show every tile whole, landscape and upright',
   }
 });
 
+// On the grouped Home the bottom page bar takes about 30 px from each page, so on a 610 × 320 phone the Music card has
+// room for two of its three rows and the Podcasts card for one of its two. The grid scrolls to the rest, and a fade at
+// its foot shows while tiles are below.
+test('the Home music cards scroll to the tiles they have no room for on the grouped Home', async ({ page }) => {
+  await page.setViewportSize({ width: 610, height: 320 });
+  const home = { id: 'home', title: 'Home', widgets: [{ id: 'keys', type: 'pagebuttons', x: 0, y: 0, w: 12, h: 6, options: { grouped: true } }] };
+  const music = templatePage('home-music', (w) => {
+    const ids = { Music: ['script.play_music', 'script.calm_music', 'script.music_for_an_hour', 'script.stop_music', 'light.desk', 'switch.coffee'],
+      Podcasts: ['script.play_podcast', 'script.latest_episode', 'light.ceiling'],
+      Now: ['input_select.music_mode', 'timer.music_hour', 'sensor.window_battery'] }[w.options.title];
+    if (ids) w.options.items = picks(...ids);
+  });
+  await open(page, configFor([home, music, templatePage('home-alerts')]));
+  await page.locator('.grouped-pages').getByRole('button', { name: /Home Assistant/ }).click();
+  await expect(page.locator('#homeSlides')).toBeVisible();
+  await expect(page.locator('.w-ha .ha-tile')).toHaveCount(12);
+  await expect(page.locator('.w-ha .ha-tile .ha-state').first()).not.toBeEmpty();
+  for (const title of ['Music', 'Podcasts']) {
+    const grid = page.locator('.w-ha').filter({ has: page.locator('.w-title', { hasText: new RegExp(`^${title}$`) }) }).locator('.ha-grid');
+    expect(await grid.evaluate((g) => g.scrollHeight > g.clientHeight + 1), `${title} has more tiles than room`).toBe(true);
+    expect(await grid.evaluate((g) => getComputedStyle(g).overflowY), `a finger scrolls ${title}`).toBe('auto');
+    await expect(grid, `${title} fades at its foot`).toHaveClass(/\bmore\b/);
+    await grid.evaluate((g) => { g.scrollTop = g.scrollHeight; });
+    await expect(grid, `${title} shows no fade at its end`).not.toHaveClass(/\bmore\b/);
+    const last = await grid.evaluate((g) => {
+      const box = g.getBoundingClientRect(), tile = [...g.querySelectorAll('.ha-tile')].pop().getBoundingClientRect();
+      return { top: tile.top >= box.top - 1, bottom: tile.bottom <= box.bottom + 1 };
+    });
+    expect(last, `${title} scrolls its last tile into view`).toEqual({ top: true, bottom: true });
+  }
+});
+
 test('a one-row switch card on a phone shows each reading whole', async ({ page }) => {
   await page.setViewportSize({ width: 610, height: 320 });
   await open(page, configFor([templatePage('home-music', (w) => {
@@ -266,9 +348,10 @@ test('the speaker card keeps its title, artist and controls whole on a 610 × 32
   })]));
   const card = page.locator('.w-ha-player');
   await expect(card.locator('.hp-artist')).toHaveText('Sam Rivera');
+  await expect(card.locator('.hp-skip')).toHaveCount(2);
   const cut = await card.evaluate((c) => {
     const list = c.querySelector('.hp-list').getBoundingClientRect(); // it clips what passes its foot
-    return [...c.querySelectorAll('.hp-title, .hp-artist, .hp-foot, .hp-key')].filter((e) => {
+    return [...c.querySelectorAll('.hp-title, .hp-artist, .hp-foot, .hp-key, .hp-skip')].filter((e) => {
       const r = e.getBoundingClientRect(), cs = getComputedStyle(e);
       const line = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2;
       return r.height < Math.min(line, e.scrollHeight) - 1 || r.bottom > list.bottom + 1;

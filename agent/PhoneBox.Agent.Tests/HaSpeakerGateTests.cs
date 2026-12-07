@@ -14,17 +14,17 @@ using PhoneBox.Agent;
 using Xunit;
 
 /// <summary>
-/// The Speaker card's volume route behind the agent's real request gate, on real sockets: a local HTTP port, a USB
-/// tunnel port and a Wi-Fi port, both TLS, as in <see cref="BridgeGateTests"/>, in front of a fake Home Assistant. Each
-/// test turns a speaker of its own, so no test's calls count against another's in the rate gate.
+/// The Speaker card's volume and track routes behind the agent's real request gate, on real sockets: a local HTTP port,
+/// a USB tunnel port and a Wi-Fi port, both TLS, as in <see cref="BridgeGateTests"/>, in front of a fake Home Assistant.
+/// Each test turns a speaker of its own, so no test's calls count against another's in the rate gate.
 /// </summary>
-public sealed class HaVolumeGateTests : IAsyncLifetime
+public sealed class HaSpeakerGateTests : IAsyncLifetime
 {
     private const string UsbKey = "usb-key-0123456789abcdef0123456789abcdef";
     private const string WifiKey = "wifi-key-0123456789abcdef0123456789abcdef";
     private const string WebhookKey = "hook-key-0123456789abcdef0123456789abcdef";
 
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "pb-ha-volume-" + Guid.NewGuid());
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "pb-ha-speaker-" + Guid.NewGuid());
     private readonly ConfigStore _store;
     private readonly HttpListener _ha = TestPorts.Listen();
     private readonly List<string> _calls = [];
@@ -36,7 +36,7 @@ public sealed class HaVolumeGateTests : IAsyncLifetime
     private HttpClient? _http;
     private int _local, _usbPort, _wifi;
 
-    public HaVolumeGateTests()
+    public HaSpeakerGateTests()
     {
         Directory.CreateDirectory(_root);
         var config = Path.Combine(_root, "config.json");
@@ -133,6 +133,7 @@ public sealed class HaVolumeGateTests : IAsyncLifetime
         app.UseRouting();
         app.Use(gate.InvokeAsync);
         HaVolumeApi.Map(app, _rate);
+        HaSkipApi.Map(app, _rate);
         await app.StartAsync();
         return app;
     }
@@ -150,10 +151,15 @@ public sealed class HaVolumeGateTests : IAsyncLifetime
 
     private string[] Calls() { lock (_calls) return [.. _calls]; }
 
-    private async Task<(HttpStatusCode Status, string Body)> SetVolume(string via, string? key, string id, string? value,
-        string? origin = null)
+    private Task<(HttpStatusCode Status, string Body)> SetVolume(string via, string? key, string id, string? value,
+        string? origin = null) =>
+        Post(via, key, "/api/ha/volume/" + Uri.EscapeDataString(id) + (value is null ? "" : "?value=" + Uri.EscapeDataString(value)), origin);
+
+    private Task<(HttpStatusCode Status, string Body)> Skip(string via, string? key, string id, string? to, string? origin = null) =>
+        Post(via, key, "/api/ha/skip/" + Uri.EscapeDataString(id) + (to is null ? "" : "?to=" + Uri.EscapeDataString(to)), origin);
+
+    private async Task<(HttpStatusCode Status, string Body)> Post(string via, string? key, string path, string? origin)
     {
-        var path = "/api/ha/volume/" + Uri.EscapeDataString(id) + (value is null ? "" : "?value=" + Uri.EscapeDataString(value));
         var url = via switch
         {
             "local" => $"http://127.0.0.1:{_local}{path}",
@@ -273,5 +279,109 @@ public sealed class HaVolumeGateTests : IAsyncLifetime
         Assert.False(Lan.AllowedOverLan("/api/ha/volumes"));
         Assert.False(Lan.AllowedOverLan("/api/ha/volumeset/media_player.x"));
         Assert.False(Lan.AllowedOverLan("/api/ha/entities"));
+    }
+
+    // The track keys: media_player.media_next_track or media_previous_track, nothing else, with the volume's checks.
+
+    private static string Skipped(string id, string service) =>
+        "POST /api/services/media_player/" + service + " {\"entity_id\":\"" + id + "\"}";
+
+    [Theory]
+    [InlineData("wifi", WifiKey, "media_player.wifi", "next", "media_next_track")]
+    [InlineData("usb", UsbKey, "media_player.usb", "previous", "media_previous_track")]
+    public async Task APairedPhoneSkipsTracksOnASpeakerWithControl(string via, string key, string id, string to, string service)
+    {
+        var (status, body) = await Skip(via, key, id, to);
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal("{}", body);
+        Assert.Equal([Skipped(id, service)], Calls());
+    }
+
+    [Theory]
+    [InlineData("wifi", null, HttpStatusCode.Forbidden)]
+    [InlineData("wifi", "wrong", HttpStatusCode.Forbidden)]
+    [InlineData("wifi", WebhookKey, HttpStatusCode.Forbidden)]
+    [InlineData("wifi", UsbKey, HttpStatusCode.Forbidden)]
+    [InlineData("usb", null, HttpStatusCode.Unauthorized)]
+    [InlineData("usb", WifiKey, HttpStatusCode.Unauthorized)]
+    public async Task ASkipWithNoKeyOrTheWebhookKeyIsRefused(string via, string? key, HttpStatusCode expected)
+    {
+        Assert.Equal(expected, (await Skip(via, key, "media_player.keys", "next")).Status);
+        Assert.Empty(Calls());
+    }
+
+    [Fact]
+    public async Task ASkipFromAForeignOriginIsRefused()
+    {
+        Assert.Equal(HttpStatusCode.Forbidden, (await Skip("local", null, "media_player.origin", "next", "https://example.com")).Status);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Skip("wifi", WifiKey, "media_player.origin", "next", "https://example.com")).Status);
+        Assert.Empty(Calls());
+    }
+
+    [Theory]
+    [InlineData("media_player.no_control")]  // listed in a Speaker card without switching
+    [InlineData("media_player.hidden_page")] // listed with switching, on a page that is off
+    [InlineData("media_player.grid_only")]   // a switch grid only plays and pauses
+    [InlineData("media_player.not_listed")]
+    public async Task ASkipWithoutTheSpeakerCardsControlIsRefused(string id)
+    {
+        var (status, body) = await Skip("wifi", WifiKey, id, "next");
+        Assert.Equal(HttpStatusCode.Forbidden, status);
+        Assert.Contains("not allowed", body, StringComparison.Ordinal);
+        Assert.Empty(Calls());
+    }
+
+    [Theory]
+    [InlineData("media_player.values", null)]
+    [InlineData("media_player.values", "")]
+    [InlineData("media_player.values", "forward")]
+    [InlineData("media_player.values", "Next")]           // the words are exact, as the card sends them
+    [InlineData("media_player.values", "next,previous")]
+    [InlineData("light.desk", "next")]                    // switchable in its grid, but no speaker
+    public async Task ASkipThatIsNotNextOrPreviousOnASpeakerIsRefused(string id, string? to)
+    {
+        Assert.Equal(HttpStatusCode.BadRequest, (await Skip("wifi", WifiKey, id, to)).Status);
+        Assert.Empty(Calls());
+    }
+
+    [Fact]
+    public async Task SkipBurstsAreLimitedApartFromTheVolume()
+    {
+        for (var i = 0; i < ValueRateGate.PerSecond; i++)
+            Assert.Equal(HttpStatusCode.OK, (await Skip("wifi", WifiKey, "media_player.burst", "next")).Status);
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await Skip("wifi", WifiKey, "media_player.burst", "previous")).Status);
+        Assert.Equal(ValueRateGate.PerSecond, Calls().Length);
+        // the same speaker's volume keeps a count of its own, and so does another speaker
+        Assert.Equal(HttpStatusCode.OK, (await SetVolume("wifi", WifiKey, "media_player.burst", "0.5")).Status);
+        Assert.Equal(HttpStatusCode.OK, (await Skip("wifi", WifiKey, "media_player.wifi", "next")).Status);
+    }
+
+    [Fact]
+    public async Task AFailedSkipReachesThePhoneAsAFixedReason()
+    {
+        var (status, body) = await Skip("wifi", WifiKey, "media_player.broken", "next");
+        Assert.Equal(HttpStatusCode.BadGateway, status);
+        Assert.Equal("{\"error\":\"Home Assistant answered 500\"}", body);
+        Assert.Single(Calls());
+    }
+
+    [Fact]
+    public async Task ASkipWhileHomeAssistantIsDownReachesThePhoneAsAFixedReason()
+    {
+        var closed = UsbLink.FreeLoopbackPort();
+        Assert.Null(_store.Save(Settings($"http://127.0.0.1:{closed}")));
+        var (status, body) = await Skip("wifi", WifiKey, "media_player.down", "previous");
+        Assert.Equal(HttpStatusCode.BadGateway, status);
+        Assert.Equal("{\"error\":\"Home Assistant did not answer\"}", body);
+        Assert.DoesNotContain(closed.ToString(CultureInfo.InvariantCulture), body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheAllowListMatchesTheSkipRouteOnly()
+    {
+        Assert.True(Lan.AllowedOverLan("/api/ha/skip/media_player.x"));
+        Assert.True(UsbLink.Allowed("POST", "/api/ha/skip/media_player.x"));
+        Assert.False(Lan.AllowedOverLan("/api/ha/skips"));
+        Assert.False(Lan.AllowedOverLan("/api/ha/skipper/media_player.x"));
     }
 }

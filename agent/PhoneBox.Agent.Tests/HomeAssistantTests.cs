@@ -38,7 +38,8 @@ public sealed class HomeAssistantTests : IDisposable
                   {"entity_id":"sensor.temp","state":"21.43","attributes":{"friendly_name":"Office","unit_of_measurement":"°C","device_class":"temperature"}},
                   {"entity_id":"lock.door","state":"{{{_doorState}}}","attributes":{"friendly_name":"Door"}},
                   {"entity_id":"switch.secret","state":"off","attributes":{"friendly_name":"Not in any widget"}},
-                  {"entity_id":"media_player.speaker","state":"playing","attributes":{"friendly_name":"Kitchen speaker","media_title":"Night Drive","media_artist":"Sam Rivera","volume_level":0.35}},
+                  {"entity_id":"media_player.speaker","state":"playing","attributes":{"friendly_name":"Kitchen speaker","media_title":"Night Drive","media_artist":"Sam Rivera","volume_level":0.35,"supported_features":16437}},
+                  {"entity_id":"media_player.radio","state":"playing","attributes":{"friendly_name":"Radio","media_title":"News","volume_level":0.5,"supported_features":16389}},
                   {"entity_id":"automation.backup_alert","state":"on","attributes":{"friendly_name":"Backup alert","last_triggered":"2026-12-04T10:40:00+00:00"}}
                 ]
                 """;
@@ -211,7 +212,7 @@ public sealed class HomeAssistantTests : IDisposable
         var ha = Client(control: false);
         var r = Json(await ha.ListEntitiesAsync());
         var all = r.GetProperty("entities").EnumerateArray().ToList();
-        Assert.Equal(["automation.backup_alert", "light.desk", "lock.door", "media_player.speaker", "sensor.temp", "switch.secret"],
+        Assert.Equal(["automation.backup_alert", "light.desk", "lock.door", "media_player.radio", "media_player.speaker", "sensor.temp", "switch.secret"],
             all.Select(e => e.GetProperty("id").GetString()).ToList());
         var byId = all.ToDictionary(e => e.GetProperty("id").GetString()!);
         Assert.True(byId["light.desk"].GetProperty("switchable").GetBoolean());
@@ -241,7 +242,20 @@ public sealed class HomeAssistantTests : IDisposable
         Assert.Equal("Night Drive", speaker.GetProperty("media").GetProperty("title").GetString());
         Assert.Equal("Sam Rivera", speaker.GetProperty("media").GetProperty("artist").GetString());
         Assert.Equal(0.35, speaker.GetProperty("media").GetProperty("volume").GetDouble());
+        // supported_features 16437 holds PREVIOUS_TRACK (16) and NEXT_TRACK (32): the card draws both keys
+        Assert.True(speaker.GetProperty("media").GetProperty("previousTrack").GetBoolean());
+        Assert.True(speaker.GetProperty("media").GetProperty("nextTrack").GetBoolean());
         Assert.False(speaker.TryGetProperty("fired", out _));
+    }
+
+    [Fact]
+    public async Task ASpeakerWithoutTrackFeaturesGetsNoTrackKeys()
+    {
+        // 16389 is PAUSE, VOLUME_SET and PLAY only: Home Assistant would refuse a skip, so the card draws no key for it
+        var ha = ClientWith(Widget("ha-player", 0, new { items = new[] { new { id = "media_player.radio" } } }));
+        var radio = Json(await ha.StatesAsync(["media_player.radio"])).GetProperty("entities").EnumerateArray().Single();
+        Assert.False(radio.GetProperty("media").GetProperty("previousTrack").GetBoolean());
+        Assert.False(radio.GetProperty("media").GetProperty("nextTrack").GetBoolean());
     }
 
     [Fact]

@@ -14,8 +14,12 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Wake button only: names the Wi-Fi network so that the Wake-on-LAN packet cannot leave through mobile data -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- Dictation widget only: asked for the first time its microphone button is tapped -->
+    <!-- The microphone, asked for the first time it is needed: the Dictation widget and the Voice command (the phone's
+         speech recognizer), and the Intercom recorder (getUserMedia in its WebView) -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- The Intercom recorder's WebView records only with this as well: without it there is no microphone to open
+         (NotReadableError). Android grants it at install, without a prompt; the WebView uses it while it records. -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 
     <!-- Android 11+: the speech recognizer has to be visible to the app (Dictation widget) -->
     <queries>
