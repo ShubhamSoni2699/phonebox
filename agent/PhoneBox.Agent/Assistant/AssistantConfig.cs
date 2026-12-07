@@ -12,8 +12,13 @@ public sealed partial class AssistantConfig
     internal static readonly string[] Brains = ["claude-code", "rules"];
     internal static readonly string[] Efforts = ["low", "medium", "high"];
     internal static readonly string[] TierValues = ["auto", "confirm", "tap", "off"];
+    internal static readonly string[] Voices = ["laptop", "phone"];
+    internal static readonly string[] DefaultWakeReplies = ["Yes?", "Mm-hmm?", "I'm listening."];
     private const int MaxTiers = 200;
     private const int MaxServers = 50;
+    private const int MaxWakeReplies = 10;
+    private const int MaxWakeReplyLength = 40;
+    private const int MaxPhoneVoiceLength = 200;
 
     public bool Enabled { get; set; }
     /// <summary>Listen for the wake word on the phone (the microphone privacy switch still decides whether it listens).</summary>
@@ -38,9 +43,35 @@ public sealed partial class AssistantConfig
     /// <summary>The owner's own MCP servers (Claude Code's ~/.claude.json) that the assistant may use; see <see cref="OwnerMcpServers"/>.</summary>
     public List<string> McpServers { get; set; } = [];
 
+    /// <summary>laptop (Kokoro on this computer, streamed to the phone) | phone (the phone's text-to-speech). The phone's
+    /// voice also speaks when the laptop voice is not downloaded or does not answer in time.</summary>
+    public string Voice { get; set; } = "laptop";
+    /// <summary>A Kokoro English voice id (<see cref="KokoroVoices.English"/>).</summary>
+    public string LaptopVoice { get; set; } = KokoroVoices.Default;
+    /// <summary>0.8..1.3</summary>
+    public double LaptopSpeed { get; set; } = 1.0;
+    /// <summary>The Android text-to-speech engine's package; "" is Google's engine when the phone has it, else the phone's default.</summary>
+    public string PhoneEngine { get; set; } = "";
+    /// <summary>A voice name of that engine; "" is its default voice.</summary>
+    public string PhoneVoice { get; set; } = "";
+    /// <summary>0.5..2.0</summary>
+    public double PhoneSpeed { get; set; } = 1.0;
+    /// <summary>0.5..2.0</summary>
+    public double PhonePitch { get; set; } = 1.0;
+    /// <summary>After the wake word, say one of <see cref="WakeReplies"/> before listening.</summary>
+    public bool WakeReply { get; set; } = true;
+    /// <summary>At most 10 phrases of at most 40 characters; none means the defaults.</summary>
+    public List<string> WakeReplies { get; set; } = [.. DefaultWakeReplies];
+
     // A leading letter or digit, so the value can never be read as a flag.
     [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9._\[\]-]{0,63}$")]
     private static partial Regex SafeModel();
+
+    // an Android package name, the only kind of engine name there is
+    [GeneratedRegex(@"^[a-zA-Z0-9_.]{0,200}$")]
+    private static partial Regex SafeEngine();
+
+    private static double Clamp(double value, double min, double max) => double.IsFinite(value) ? Math.Clamp(value, min, max) : 1.0;
 
     private static string OneOf(string? value, string[] allowed, string fallback)
     {
@@ -78,8 +109,25 @@ public sealed partial class AssistantConfig
             tiers[k] = v; // keys that differ only in spaces: the later one wins
         }
         Tiers = tiers;
+
+        Voice = OneOf(Voice, Voices, "laptop");
+        LaptopVoice = KokoroVoices.Sid(LaptopVoice?.Trim()) is null ? KokoroVoices.Default : LaptopVoice!.Trim();
+        LaptopSpeed = Clamp(LaptopSpeed, 0.8, 1.3);
+        PhoneEngine = PhoneEngine?.Trim() is { } engine && SafeEngine().IsMatch(engine) ? engine : "";
+        PhoneVoice = new string((PhoneVoice ?? "").Trim().Where(c => !char.IsControl(c)).Take(MaxPhoneVoiceLength).ToArray());
+        PhoneSpeed = Clamp(PhoneSpeed, 0.5, 2.0);
+        PhonePitch = Clamp(PhonePitch, 0.5, 2.0);
+        var replies = (WakeReplies ?? []).Select(r => new string((r ?? "").Where(c => !char.IsControl(c)).ToArray()).Trim())
+            .Where(r => r.Length > 0).Select(r => r.Length > MaxWakeReplyLength ? r[..MaxWakeReplyLength].TrimEnd() : r)
+            .Take(MaxWakeReplies).ToList();
+        WakeReplies = replies.Count > 0 ? replies : [.. DefaultWakeReplies];
     }
 
     /// <summary>What the phone may see.</summary>
-    public object ForPhone() => new { enabled = Enabled, wakeWord = WakeWord, phrase = Phrase, sensitivity = Sensitivity, mode = Mode, speakReplies = SpeakReplies, followUpSeconds = FollowUpSeconds };
+    public object ForPhone() => new
+    {
+        enabled = Enabled, wakeWord = WakeWord, phrase = Phrase, sensitivity = Sensitivity, mode = Mode, speakReplies = SpeakReplies, followUpSeconds = FollowUpSeconds,
+        voice = Voice, laptopVoice = LaptopVoice, laptopSpeed = LaptopSpeed, phoneEngine = PhoneEngine, phoneVoice = PhoneVoice,
+        phoneSpeed = PhoneSpeed, phonePitch = PhonePitch, wakeReply = WakeReply, wakeReplies = WakeReplies,
+    };
 }

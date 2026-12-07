@@ -128,7 +128,8 @@ async function detect(page) {
   await page.evaluate(() => window.onWakeWord('dexter'));
   const sheet = page.getByRole('dialog', {name: 'Voice command'});
   await expect(sheet).toBeVisible();
-  expect(await page.evaluate(() => window.listens)).toBe(1);
+  // the recognizer starts once the listen sound has ended
+  await expect.poll(() => page.evaluate(() => window.listens)).toBe(1);
   return sheet;
 }
 
@@ -160,7 +161,12 @@ async function ask(page, text, count = 1) {
   await sheet.getByRole('button', {name: 'Ask', exact: true}).click();
   return {sheet, turn: await askedTurn(page, count)};
 }
-const speech = (page, kind, text) => page.evaluate(([kind, text]) => window.onAndroidSpeech(kind, text, 7), [kind, text]);
+// The recognizer starts after the listen sound: wait for it before the words come (late = words after it ended, which
+// nothing waits for)
+const speech = async (page, kind, text, late = false) => {
+  if (!late) await expect.poll(() => page.evaluate(async () => (await import('/panel/widgets/dictate.js')).speechHandlers.has(7))).toBe(true);
+  await page.evaluate(([kind, text]) => window.onAndroidSpeech(kind, text, 7), [kind, text]);
+};
 const lastConfig = page => page.evaluate(() => window.wakeConfigs[window.wakeConfigs.length - 1]);
 
 for (const viewport of [{width: 780, height: 360}, {width: 610, height: 320}]) {
@@ -203,8 +209,8 @@ for (const viewport of [{width: 780, height: 360}, {width: 610, height: 320}]) {
         await speech(page, 'partial', 'next track');
         await expect(sheet.getByLabel('Your command')).toHaveValue('next track');
         if (toggle) await page.evaluate(() => { window.priv = true; window.onMicPrivacy(true); });
-        await speech(page, 'error', 'privacy');
-        await speech(page, 'final', 'late transcript');
+        await speech(page, 'error', 'privacy', toggle); // privacy on already cancelled the recognizer
+        await speech(page, 'final', 'late transcript', true);
         await expect(sheet.getByLabel('Your command')).toHaveValue('');
         await expect(sheet.getByRole('button', {name: 'Ask', exact: true})).toBeDisabled();
         await expect(sheet.getByText('The microphone is off (privacy). Turn privacy off to use it.', {exact: true})).toBeVisible();

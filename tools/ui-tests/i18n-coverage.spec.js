@@ -126,6 +126,7 @@ test('the settings page shows no English left in Vietnamese, with every section 
     'Enable WebSocket server', 'Show Connect Info', 'Secret address in iCal format',
     // names the machine reports, so they are data and not interface text
     'UMIDIGI BISON', 'samsung SM-X200',
+    'Speech Services by Google', 'Samsung text-to-speech', 'en-gb-x-rjs-local (en-GB)', 'en-US-SMTf00 (en-US)',
     // literal values the API accepts, shown inside <code>: translating them would break the examples
     '(ok / warn / error)', '(ok / warn / error),',
   ].concat(

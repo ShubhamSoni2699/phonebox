@@ -1,36 +1,17 @@
 const { test, expect } = require('@playwright/test');
-
-async function stubAudio(page) {
-  await page.addInitScript(() => {
-    window.__tones = [];
-    const param = (set) => ({ setValueAtTime: set, linearRampToValueAtTime: set, exponentialRampToValueAtTime() {} });
-    window.AudioContext = class {
-      constructor() { this.currentTime = 0; this.state = 'running'; this.destination = {}; window.__audio = this; }
-      resume() { this.state = 'running'; return Promise.resolve(); }
-      suspend() { this.state = 'suspended'; return Promise.resolve(); }
-      createGain() { const g = { peak: 0, connect() {} }; g.gain = param((v) => { g.peak = Math.max(g.peak, v); }); return g; }
-      createOscillator() {
-        const o = { freq: 0, gain: null, stop() {} };
-        o.frequency = param((v) => { o.freq = v; });
-        o.connect = (g) => { o.gain = g; };
-        o.start = () => window.__tones.push({ freq: o.freq, peak: o.gain ? o.gain.peak : 0 });
-        return o;
-      }
-    };
-  });
-}
+const { stubAudio } = require('./audio-stub');
 
 const tones = (page) => page.evaluate(() => window.__tones);
 
 // A session that finishes shows a "finished" toast unless Settings › Display turns it off (#275). The "needs input" toast
 // always shows: it asks the user to do something.
-async function load(page, display, night = { enabled: false }) {
+async function load(page, display, night = { enabled: false }, sounds = null) {
   await stubAudio(page);
-  await page.addInitScript(({ d, n }) => {
-    const config = JSON.stringify({ night: n, rules: [], shortcuts: [], display: d, pages: [{ id: 'p', title: 'P', widgets: [] }] });
+  await page.addInitScript(({ d, n, s }) => {
+    const config = JSON.stringify({ night: n, rules: [], shortcuts: [], display: d, ...(s ? { sounds: s } : {}), pages: [{ id: 'p', title: 'P', widgets: [] }] });
     localStorage.setItem('cfg', config);
     localStorage.setItem('pb-demo-config', config);
-  }, { d: display, n: night });
+  }, { d: display, n: night, s: sounds });
   await page.goto('/panel/');
   await page.evaluate(() => import('/panel/main.js'));
 }
@@ -58,14 +39,17 @@ test('the finished toast can be turned off, and the needs-input toast still show
   expect(r.text).toContain('permission prompt');
 });
 
-test('a finish plays one chime when finishSound is enabled, and multiple finishes in one update play only one chime', async ({ page }) => {
-  await load(page, { finishSound: true, finishSoundVolume: 70 });
-  await run(page, 'busy', 'idle');
-  const t1 = await tones(page);
-  expect(t1.length).toBe(3);
-  expect(t1.map((x) => x.freq)).toEqual([660, 880, 1100]);
+// The finish and permission sounds are the Task finished and Permission request moments now (Settings › Display ›
+// Sounds and vibration), on by default: the old finishSound and approvalSound switches are no longer read.
+const DONE = [659, 784, 1319, 1047, 1175, 1568]; // the done sound's six notes, rounded
+const freqs = async (page) => (await tones(page)).map((x) => Math.round(x.freq));
 
-  // multiple sessions finishing in the same update play only one chime
+test('a finish plays the done sound once, and multiple finishes in one update play it only once', async ({ page }) => {
+  await load(page, { finishSound: false });
+  await run(page, 'busy', 'idle');
+  expect(await freqs(page)).toEqual(DONE);
+
+  // multiple sessions finishing in the same update play the sound only once
   await page.evaluate(() => { window.__tones = []; });
   await page.evaluate(async () => {
     const { notifyTransitions } = await import('/panel/main.js');
@@ -78,18 +62,16 @@ test('a finish plays one chime when finishSound is enabled, and multiple finishe
       { id: 's2', name: 'Two', status: 'idle' }
     ]);
   });
-  const t2 = await tones(page);
-  expect(t2.length).toBe(3);
-  expect(t2.map((x) => x.freq)).toEqual([660, 880, 1100]);
+  expect(await freqs(page)).toEqual(DONE);
 });
 
-test('without finishSound a finished session stays silent', async ({ page }) => {
-  await load(page, {});
+test('with the done moment off a finished session stays silent', async ({ page }) => {
+  await load(page, { finishSound: true }, { enabled: false }, { moments: { done: false } });
   await run(page, 'busy', 'idle');
   expect(await tones(page)).toEqual([]);
 });
 
-test('the night screen keeps the chime silent', async ({ page }) => {
+test('the night screen keeps the done sound silent', async ({ page }) => {
   const NOON = new Date(2026, 0, 1, 12, 0, 0).getTime();
   await page.clock.install({ time: NOON });
   await load(page, { finishSound: true }, { enabled: true, start: '11:00', end: '13:00' });
@@ -98,24 +80,22 @@ test('the night screen keeps the chime silent', async ({ page }) => {
   expect(await tones(page)).toEqual([]);
 });
 
-// A permission prompt can chime too (#497): two beeps, so it sounds different from the finish tune, once per prompt,
-// at the finish sound's volume.
+// A permission prompt plays its own sound (#497): three high beeps, so it sounds different from the finish tune, once per prompt.
 const ask = (page) => page.evaluate(() => window.PhoneBoxDemo.ask());
 
-test('a permission prompt plays two beeps once when approvalSound is enabled', async ({ page }) => {
-  await load(page, { approvalSound: true, finishSoundVolume: 50 });
+test('a permission prompt plays the approval sound once', async ({ page }) => {
+  await load(page, { approvalSound: false }, { enabled: false }, { volume: 50 });
   await ask(page);
   await expect(page.locator('#approval')).toBeVisible();
-  const t = await tones(page);
-  expect(t.map((x) => x.freq)).toEqual([880, 880]);
-  expect(t[0].peak).toBeCloseTo(0.2);
-  // the same prompt drawn again (as the next poll does) doesn't chime again
+  expect(await freqs(page)).toEqual([1568, 1568, 1568]);
+  expect(await page.evaluate(() => window.__master)).toBeCloseTo(0.5 * 1.4 * 1.3, 5);
+  // the same prompt drawn again (as the next poll does) doesn't sound again
   await page.evaluate(async () => (await import('/panel/main.js')).renderApproval());
-  expect(await tones(page)).toHaveLength(2);
+  expect(await tones(page)).toHaveLength(3);
 });
 
-test('without approvalSound a permission prompt stays silent', async ({ page }) => {
-  await load(page, {});
+test('with the approval moment off a permission prompt stays silent', async ({ page }) => {
+  await load(page, { approvalSound: true }, { enabled: false }, { moments: { approval: false } });
   await ask(page);
   await expect(page.locator('#approval')).toBeVisible();
   expect(await tones(page)).toEqual([]);
@@ -142,12 +122,12 @@ const runWorkBuddy = (page, ...states) => page.evaluate(async (list) => {
   return { on: t.classList.contains('on'), err: t.classList.contains('err'), ok: t.classList.contains('ok'), text: t.textContent };
 }, states);
 
-test('a WorkBuddy turn that completes shows the finished toast and chimes', async ({ page }) => {
-  await load(page, { finishSound: true });
+test('a WorkBuddy turn that completes shows the finished toast and plays the done sound', async ({ page }) => {
+  await load(page, {});
   const r = await runWorkBuddy(page, 'busy', 'completed');
   expect(r.on && r.ok).toBe(true);
   expect(r.text).toContain('Night build finished');
-  expect(await tones(page)).toHaveLength(3);
+  expect(await freqs(page)).toEqual(DONE);
 });
 
 test('a failed WorkBuddy turn reads as a failure, not as finished', async ({ page }) => {
@@ -157,11 +137,11 @@ test('a failed WorkBuddy turn reads as a failure, not as finished', async ({ pag
   expect(r.text).toContain('Night build');
   expect(r.text).toContain('Failed');
   expect(r.text).not.toContain('finished');
-  expect(await tones(page)).toEqual([]);
+  expect(await freqs(page)).toEqual([196, 147]); // the error sound, not the done sound
 });
 
 test('a WorkBuddy feed that goes quiet stays quiet', async ({ page }) => {
-  await load(page, { finishSound: true });
+  await load(page, {});
   expect((await runWorkBuddy(page, 'busy', 'unknown')).on).toBe(false);
   expect(await tones(page)).toEqual([]);
 });

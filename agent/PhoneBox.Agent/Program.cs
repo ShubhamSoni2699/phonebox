@@ -109,6 +109,12 @@ builder.Services.AddSingleton<IAssistantBrain>(sp => new ClaudeCodeBrain(
 builder.Services.AddSingleton<AssistantService>();
 builder.Services.AddSingleton<IAssistantTurns>(sp => sp.GetRequiredService<AssistantService>());
 builder.Services.AddSingleton<AssistantMcpEndpoint>();
+// The laptop voice: the Kokoro model in the data folder, the synth that loads it on demand, and the phone's own voices
+builder.Services.AddSingleton(_ => new VoiceModelStore(AppPaths.LocalDir));
+builder.Services.AddSingleton(sp => new KokoroSynth(sp.GetRequiredService<VoiceModelStore>(), sp.GetRequiredService<TimeProvider>()));
+builder.Services.AddSingleton<IVoiceSynth>(sp => sp.GetRequiredService<KokoroSynth>());
+builder.Services.AddSingleton<PhoneVoiceList>();
+builder.Services.AddSingleton<VoiceSpeechLine>();
 builder.Services.AddSingleton<StockService>();
 // Phone bridge (macOS only): clipboard sharing with the paired phone. Every switch is off until Settings turns it on.
 builder.Services.AddSingleton<BridgeStream>();
@@ -1365,6 +1371,7 @@ app.MapGet("/api/llamaswap", (LlamaSwapMonitor m) =>
 
 PanelHome.Map(app);
 AssistantApi.Map(app);
+VoiceApi.Map(app);
 AssistantMcpEndpoint.Map(app, Port);
 
 app.MapGet("/api/work", (SessionMonitor s, GitHubMonitor gh, ConfigStore cfg) => Results.Json(WorkFeed.Build(s, gh, cfg.Get().WorkBuddy, WorkBuddyHook.InstalledCached())));

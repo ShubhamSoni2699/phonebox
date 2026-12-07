@@ -88,6 +88,9 @@ internal static class AssistantApi
                 return Error("Say a request of at most 2000 characters.", 400);
 
             assistant.Start(id, conv, mode == "direct" ? TurnMode.Direct : TurnMode.Review, text, new TurnScope(config, widget));
+            // the reply will be spoken: load the laptop voice now, while the brain thinks (optional: a host without it skips)
+            if (config.Assistant.Voice == "laptop" && req.HttpContext.RequestServices.GetService<VoiceModelStore>() is { IsReady: true })
+                req.HttpContext.RequestServices.GetService<IVoiceSynth>()?.Warm();
             return Results.Json(new { turn = id }, statusCode: StatusCodes.Status202Accepted);
         });
 

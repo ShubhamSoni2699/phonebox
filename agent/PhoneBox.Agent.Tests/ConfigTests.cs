@@ -710,6 +710,15 @@ public class LanTests
     [InlineData("Bluetooth Device (Personal Area Network)", false, true)]
     [InlineData("Intel(R) Ethernet Controller I219-LM Ethernet", false, false)]
     [InlineData("Intel(R) Ethernet Controller I219-LM Ethernet", true, false)]
+    // Linux gives the interface name as the description. Docker and libvirt bridges hold private addresses that only
+    // this computer reaches: the phone waited for each of them before it tried the next address
+    [InlineData("br-f1abe63d11ba br-f1abe63d11ba", false, true)]
+    [InlineData("docker0 docker0", false, true)]
+    [InlineData("virbr0 virbr0", false, true)]
+    // the Wi-Fi itself, a bridge named by hand and a WireGuard tunnel (the phone can share it) stay offered
+    [InlineData("wlp0s20f3 wlp0s20f3", false, false)]
+    [InlineData("br0 br0", false, false)]
+    [InlineData("wg0 wg0", false, false)]
     public void VirtualAdaptersAreSkippedUnlessTheyCarryTheDefaultRoute(string desc, bool hasGateway, bool skip) =>
         Assert.Equal(skip, Lan.ShouldSkipAdapter(desc, hasGateway));
 }

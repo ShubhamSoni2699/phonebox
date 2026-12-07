@@ -66,6 +66,11 @@ input[type=text], input[type=number], input[type=time], select, textarea {
 input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
 .check { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; user-select: none; margin-inline-end: 14px; }
+.sounds-box { margin: 12px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; }
+.sounds-box h4 { margin: 0 0 8px; }
+.sound-moments { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 2px 18px; }
+.sound-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 34px; }
+.sound-row .check { margin-inline-end: 0; }
 .check input { accent-color: var(--accent); width: 16px; height: 16px; }
 .ha-row { padding: 8px 0; border-bottom: 1px solid var(--line, rgba(255,255,255,.08)); }
 .ha-row input[type=text] { min-width: 0; }
@@ -817,6 +822,24 @@ nav a.on::before { color: var(--accent); }
         <div class="field"><label for="assistantCliModel" data-i18n="s.assistant.cliModel">Claude Code model (empty: its default)</label><input id="assistantCliModel" type="text" data-bind="assistant.cliModel" maxlength="64" spellcheck="false" autocomplete="off"></div>
         <div class="field"><label for="assistantEffort" data-i18n="s.assistant.effort">Effort</label><select id="assistantEffort" data-bind="assistant.effort"><option value="low" data-i18n="s.assistant.low">Low</option><option value="medium" data-i18n="s.assistant.medium">Medium</option><option value="high" data-i18n="s.assistant.high">High</option></select></div>
         <div class="field"><label for="assistantFollowUp" data-i18n="s.assistant.followUp">Follow-up time (seconds)</label><input id="assistantFollowUp" type="number" min="30" max="600" step="1" data-bind="assistant.followUpSeconds" data-type="int"></div>
+        <div id="voiceBox" class="sounds-box voice-box">
+          <h4 data-i18n="s.assistant.voice.title">Voice</h4>
+          <div class="field"><label for="assistantVoice" data-i18n="s.assistant.voice.voice">Voice of the replies</label><select id="assistantVoice" data-bind="assistant.voice"><option value="laptop" data-i18n="s.assistant.voice.laptop">Laptop: a natural voice made on this computer</option><option value="phone" data-i18n="s.assistant.voice.phone">Phone: its own text-to-speech voice</option></select></div>
+          <p class="hint" style="margin:0 0 8px" data-i18n="s.assistant.voice.hint">When the laptop voice is not ready or does not start in time, the phone's voice speaks.</p>
+          <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px"><span id="voiceModelState" role="status" aria-live="polite"></span>
+            <button class="btn sm" id="voiceDownload" type="button" data-i18n="s.assistant.voice.download" hidden>Download (350 MB)</button>
+            <button class="btn sm" id="voiceRemove" type="button" data-i18n="s.assistant.voice.remove" hidden>Remove</button></div>
+          <div class="field"><label for="assistantLaptopVoice" data-i18n="s.assistant.voice.laptopVoice">Laptop voice</label><div class="row" style="gap:8px"><select id="assistantLaptopVoice" data-bind="assistant.laptopVoice"></select><button class="btn sm" id="voiceSample" type="button" data-i18n="s.assistant.voice.sample" disabled>▶ Sample</button></div></div>
+          <p class="hint" id="voiceSampleState" style="margin:0 0 8px" role="status" aria-live="polite"></p>
+          <div class="field"><label for="assistantLaptopSpeed" data-i18n="s.assistant.voice.laptopSpeed">Laptop voice speed (0.8 to 1.3)</label><input id="assistantLaptopSpeed" type="number" min="0.8" max="1.3" step="0.05" data-bind="assistant.laptopSpeed" data-type="num"></div>
+          <div class="field"><label for="assistantPhoneEngine" data-i18n="s.assistant.voice.phoneEngine">Phone speech engine</label><select id="assistantPhoneEngine" data-bind="assistant.phoneEngine"></select></div>
+          <div class="field"><label for="assistantPhoneVoice" data-i18n="s.assistant.voice.phoneVoice">Phone voice</label><select id="assistantPhoneVoice" data-bind="assistant.phoneVoice"></select></div>
+          <p class="hint" id="voiceNoPhone" style="margin:0 0 8px" data-i18n="s.assistant.voice.noPhone" hidden>The phone has not sent its voices yet.</p>
+          <div class="field"><label for="assistantPhoneSpeed" data-i18n="s.assistant.voice.phoneSpeed">Phone voice speed (0.5 to 2)</label><input id="assistantPhoneSpeed" type="number" min="0.5" max="2" step="0.1" data-bind="assistant.phoneSpeed" data-type="num"></div>
+          <div class="field"><label for="assistantPhonePitch" data-i18n="s.assistant.voice.phonePitch">Phone voice pitch (0.5 to 2)</label><input id="assistantPhonePitch" type="number" min="0.5" max="2" step="0.1" data-bind="assistant.phonePitch" data-type="num"></div>
+          <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="assistant.wakeReply" aria-labelledby="assistantWakeReplyLabel"><span></span></label> <span id="assistantWakeReplyLabel" data-i18n="s.assistant.voice.wakeReply">Answer the wake word aloud before listening</span></div>
+          <div class="field"><label for="assistantWakeReplies" data-i18n="s.assistant.voice.wakeReplies">Wake replies (one per line, one is picked at random)</label><textarea id="assistantWakeReplies" data-bind="assistant.wakeReplies" data-type="lines" rows="3" spellcheck="false"></textarea></div>
+        </div>
         <p class="hint" style="margin:10px 0 6px" data-i18n="s.assistant.tiersHint">How each action runs. Auto: at once. Confirm: PhoneBox asks first. Tap: Allow on the phone. Off: never.</p>
         <div id="assistantTiers"></div>
         <p class="hint" style="margin:12px 0 6px" data-i18n="s.assistant.mcpHint">Claude Code's own MCP servers that the assistant may use. Each use of their tools follows the tier you set here.</p>
@@ -879,11 +902,34 @@ nav a.on::before { color: var(--accent); }
           <div class="field" style="max-width:420px"><label data-i18n="s.display.timeFormat">Time format</label>
           <select data-bind="display.hour12" data-type="hour12"><option value="false" data-i18n="s.display.h24">24-hour (14:05)</option><option value="true" data-i18n="s.display.h12">12-hour (2:05 PM)</option><option value="auto" data-i18n="s.display.orientation.auto">Follow the phone</option></select></div>
         <label class="check"><input type="checkbox" data-bind="display.showSeconds"> <span data-i18n="s.display.showSeconds">Show seconds on the clock</span></label>
-        <label class="check"><input type="checkbox" data-bind="display.vibrate"> <span data-i18n="s.display.vibrate">Vibrate when a session finishes or needs input</span></label>
         <label class="check"><input type="checkbox" data-bind="display.finishToast"> <span data-i18n="s.display.finishToast">Show a message when a session finishes</span></label>
-        <label class="check"><input type="checkbox" data-bind="display.finishSound"> <span data-i18n="s.display.finishSound">Sound when a session finishes</span></label>
-        <label class="check"><input type="checkbox" data-bind="display.approvalSound"> <span data-i18n="s.display.approvalSound">Sound when a permission prompt appears</span></label>
-        <div class="field" style="max-width:420px"><label data-i18n="s.display.finishSoundVolume">Sound volume (% of the phone's media volume)</label><input type="number" min="10" max="100" data-bind="display.finishSoundVolume" data-type="int"></div>
+        <div id="soundsBox" class="sounds-box">
+          <h4 data-i18n="s.sounds.title">Sounds and vibration</h4>
+          <label class="check"><input type="checkbox" data-bind="sounds.on"> <span data-i18n="s.sounds.on">Sound effects</span></label>
+          <div class="row" style="gap:16px;align-items:flex-end;flex-wrap:wrap">
+            <div class="field" style="margin:0;max-width:300px"><label for="soundsVolume" data-i18n="s.display.finishSoundVolume">Sound volume (% of the phone's media volume)</label><input id="soundsVolume" type="number" min="10" max="100" data-bind="sounds.volume" data-type="int"></div>
+            <div class="field" style="margin:0"><label for="soundsVibration" data-i18n="s.sounds.vibration">Vibration</label><select id="soundsVibration" data-bind="sounds.vibration"><option value="off" data-i18n="s.sounds.vibration.off">Off</option><option value="light" data-i18n="s.sounds.vibration.light">Light</option><option value="strong" data-i18n="s.sounds.vibration.strong">Strong</option></select></div>
+          </div>
+          <p class="hint" style="margin:8px 0 6px" data-i18n="s.sounds.hint">Each switch turns a moment's sound and vibration on or off. Taps always vibrate at the strength set here.</p>
+          <span id="soundPlayWord" hidden data-i18n="s.sounds.play">Play</span>
+          <div class="sound-moments">
+            <div class="sound-row"><label class="check"><input type="checkbox" data-bind="sounds.moments.listen"> <span id="soundName-listen" data-i18n="s.sounds.m.listen">Listening starts</span></label><button type="button" class="btn sm sound-play" data-play-sound="listen" aria-labelledby="soundPlayWord soundName-listen">▶</button></div>
+            <div class="sound-row"><label class="check"><input type="checkbox" data-bind="sounds.moments.heard"> <span id="soundName-heard" data-i18n="s.sounds.m.heard">Listening ends</span></label><button type="button" class="btn sm sound-play" data-play-sound="heard" aria-labelledby="soundPlayWord soundName-heard">▶</button></div>
+            <div class="sound-row"><label class="check"><input type="checkbox" data-bind="sounds.moments.done"> <span id="soundName-done" data-i18n="s.sounds.m.done">Task finished</span></label><button type="button" class="btn sm sound-play" data-play-sound="done" aria-labelledby="soundPlayWord soundName-done">▶</button></div>
+            <div class="sound-row"><label class="check"><input type="checkbox" data-bind="sounds.moments.approval"> <span id="soundName-approval" data-i18n="s.sounds.m.approval">Permission request</span></label><button type="button" class="btn sm sound-play" data-play-sound="approval" aria-labelledby="soundPlayWord soundName-approval">▶</button></div>
+            <div class="sound-row"><label class="check"><input type="checkbox" data-bind="sounds.moments.error"> <span id="soundName-error" data-i18n="s.sounds.m.error">Something failed</span></label><button type="button" class="btn sm sound-play" data-play-sound="error" aria-labelledby="soundPlayWord soundName-error">▶</button></div>
+            <div class="sound-row"><label class="check"><input type="checkbox" data-bind="sounds.moments.allow"> <span id="soundName-allow" data-i18n="s.sounds.m.allow">Allowed</span></label><button type="button" class="btn sm sound-play" data-play-sound="allow" aria-labelledby="soundPlayWord soundName-allow">▶</button></div>
+            <div class="sound-row"><label class="check"><input type="checkbox" data-bind="sounds.moments.deny"> <span id="soundName-deny" data-i18n="s.sounds.m.deny">Denied</span></label><button type="button" class="btn sm sound-play" data-play-sound="deny" aria-labelledby="soundPlayWord soundName-deny">▶</button></div>
+            <div class="sound-row"><label class="check"><input type="checkbox" data-bind="sounds.moments.notify"> <span id="soundName-notify" data-i18n="s.sounds.m.notify">Notice</span></label><button type="button" class="btn sm sound-play" data-play-sound="notify" aria-labelledby="soundPlayWord soundName-notify">▶</button></div>
+            <div class="sound-row"><label class="check"><input type="checkbox" data-bind="sounds.moments.timer"> <span id="soundName-timer" data-i18n="s.sounds.m.timer">Timer done</span></label><button type="button" class="btn sm sound-play" data-play-sound="timer" aria-labelledby="soundPlayWord soundName-timer">▶</button></div>
+            <div class="sound-row"><label class="check"><input type="checkbox" data-bind="sounds.moments.toggleOn"> <span id="soundName-toggleOn" data-i18n="s.sounds.m.toggleOn">Switch on</span></label><button type="button" class="btn sm sound-play" data-play-sound="toggleOn" aria-labelledby="soundPlayWord soundName-toggleOn">▶</button></div>
+            <div class="sound-row"><label class="check"><input type="checkbox" data-bind="sounds.moments.toggleOff"> <span id="soundName-toggleOff" data-i18n="s.sounds.m.toggleOff">Switch off</span></label><button type="button" class="btn sm sound-play" data-play-sound="toggleOff" aria-labelledby="soundPlayWord soundName-toggleOff">▶</button></div>
+            <div class="sound-row"><label class="check"><input type="checkbox" data-bind="sounds.moments.connect"> <span id="soundName-connect" data-i18n="s.sounds.m.connect">Laptop connected</span></label><button type="button" class="btn sm sound-play" data-play-sound="connect" aria-labelledby="soundPlayWord soundName-connect">▶</button></div>
+            <div class="sound-row"><label class="check"><input type="checkbox" data-bind="sounds.moments.disconnect"> <span id="soundName-disconnect" data-i18n="s.sounds.m.disconnect">Laptop lost</span></label><button type="button" class="btn sm sound-play" data-play-sound="disconnect" aria-labelledby="soundPlayWord soundName-disconnect">▶</button></div>
+            <div class="sound-row"><label class="check"><input type="checkbox" data-bind="sounds.moments.swipe"> <span id="soundName-swipe" data-i18n="s.sounds.m.swipe">Page turn</span></label><button type="button" class="btn sm sound-play" data-play-sound="swipe" aria-labelledby="soundPlayWord soundName-swipe">▶</button></div>
+            <div class="sound-row"><label class="check"><input type="checkbox" data-bind="sounds.moments.tap"> <span id="soundName-tap" data-i18n="s.sounds.m.tap">Button tap</span></label><button type="button" class="btn sm sound-play" data-play-sound="tap" aria-labelledby="soundPlayWord soundName-tap">▶</button></div>
+          </div>
+        </div>
         <label class="check"><input type="checkbox" data-bind="display.volumeKeys"> <span data-i18n="s.display.volumeKeys">The phone's volume keys switch pages</span></label>
         <label class="check"><input type="checkbox" data-bind="display.autoBrightness"> <span data-i18n="s.display.autoBrightness">Brightness follows the room (light sensor)</span></label>
         <label class="check"><input type="checkbox" data-bind="display.nightWhenDark"> <span data-i18n="s.display.nightWhenDark">Show the night screen whenever the room is dark</span></label>
@@ -1187,6 +1233,7 @@ nav a.on::before { color: var(--accent); }
 <script src="../panel/locale-zz-prayer.js"></script>
 <script src="../panel/locale-zz-projects.js"></script>
 <script src="../panel/locale-zz-assistant.js"></script>
+<script src="../panel/locale-zz-sounds.js"></script>
 <script src="../panel/i18n.js"></script>
 <script src="../panel/appearance.js"></script>
 <script>
@@ -3389,6 +3436,7 @@ setInterval(renderPhoneMicState, 2000);
 let assistantTools = [];   // [{name, default}] in the agent's order (GET /api/settings/assistant)
 async function renderAssistantState() {
   if (document.hidden || !$('assistantPrivacyState')) return;
+  renderVoiceState();
   try {
     const a = await (await fetch('/api/settings/assistant', { cache: 'no-store' })).json();
     const p = a.privacy;
@@ -3427,7 +3475,7 @@ function renderAssistantMcp() {
   if (!box || !assistantMcp) return;
   const servers = Array.isArray(assistantMcp.servers) ? assistantMcp.servers.filter((n) => typeof n === 'string' && n) : [];
   if (!servers.length) { box.replaceChildren(h('p', { class: 'hint', 'data-i18n': 's.assistant.mcpNone' }, t('s.assistant.mcpNone'))); return; }
-  const a = cfg.assistant || {};
+  const a = cfg?.assistant || {};
   const chosen = new Set(Array.isArray(a.mcpServers) ? a.mcpServers : []);
   box.replaceChildren(...servers.map((name, i) => {
     const check = h('input', { type: 'checkbox', id: 'assistantMcp-' + i });
@@ -3453,6 +3501,76 @@ function renderAssistantMcp() {
   }));
 }
 loadAssistantMcp();
+
+// The voice of the replies: the laptop voice's model (GET /api/settings/voice: its state, the Kokoro voices) and the
+// phone's engines and voices as the phone last reported them. cfg is null until load() ends: read it with ?. only.
+let voiceInfo = null;      // the last GET /api/settings/voice
+let voiceLists = '';       // the lists last drawn, so a poll that changes nothing keeps the selects as they are
+async function renderVoiceState() {
+  try { voiceInfo = await (await fetch('/api/settings/voice', { cache: 'no-store' })).json(); }
+  catch (_) { return; }
+  drawVoiceState();
+}
+function drawVoiceState() {
+  if (!voiceInfo) return;
+  const v = voiceInfo, state = String(v.state || 'missing');
+  $('voiceModelState').textContent = state === 'ready' ? t('s.assistant.voice.ready')
+    : state === 'downloading' ? t('s.assistant.voice.downloading', { n: Math.round(Number(v.progress) || 0) })
+    : state === 'error' ? t('s.assistant.voice.failed', { error: String(v.error || '') })
+    : t('s.assistant.voice.missing');
+  $('voiceDownload').hidden = state === 'ready' || state === 'downloading';
+  $('voiceRemove').hidden = state !== 'ready';
+  $('voiceSample').disabled = state !== 'ready';
+  $('voiceNoPhone').hidden = Number(v.phone?.reportedAt) > 0;
+  const lists = JSON.stringify([window.PhoneBoxI18n?.getPref(), v.voices, v.phone?.engines, v.phone?.voices]);
+  if (lists !== voiceLists) { voiceLists = lists; renderVoiceLists(); }
+}
+/** Fills the voice selects: from the last report, with the saved choice kept even when the list no longer has it. */
+function renderVoiceLists() {
+  const a = cfg?.assistant;
+  const fill = (select, options, value) => {
+    if (value && !options.some(([v]) => v === value)) options.push([value, value]);
+    select.replaceChildren(...options.map(([v, label]) => h('option', { value: v }, label)));
+    select.value = value ?? options[0]?.[0] ?? '';
+  };
+  const name = (id) => id.replace(/^[a-z]+_/, '').replace(/^./, (c) => c.toUpperCase());
+  const laptop = (Array.isArray(voiceInfo?.voices) ? voiceInfo.voices : []).filter((x) => typeof x?.id === 'string')
+    .map((x) => [x.id, `${name(x.id)} (${t(x.accent === 'UK' ? 's.assistant.voice.uk' : 's.assistant.voice.us')}, ${t(x.gender === 'male' ? 's.assistant.voice.male' : 's.assistant.voice.female')})`])
+    .sort((x, y) => x[0].localeCompare(y[0]));
+  fill($('assistantLaptopVoice'), laptop, a ? a.laptopVoice || 'af_heart' : undefined);
+  const engines = (Array.isArray(voiceInfo?.phone?.engines) ? voiceInfo.phone.engines : []).filter((x) => typeof x?.name === 'string')
+    .map((x) => [x.name, String(x.label || x.name)]);
+  fill($('assistantPhoneEngine'), [['', t('s.assistant.voice.phoneDefault')], ...engines], a ? a.phoneEngine || '' : undefined);
+  const engine = $('assistantPhoneEngine').value;
+  const voices = (Array.isArray(voiceInfo?.phone?.voices) ? voiceInfo.phone.voices : [])
+    .filter((x) => typeof x?.name === 'string' && (!engine || x.engine === engine))
+    .map((x) => [x.name, `${x.name} (${[x.locale, x.network ? t('s.assistant.voice.online') : ''].filter(Boolean).join(', ')})`]);
+  fill($('assistantPhoneVoice'), [['', t('s.assistant.voice.phoneDefault')], ...voices], a ? a.phoneVoice || '' : undefined);
+}
+$('voiceDownload').onclick = async () => {
+  $('voiceDownload').disabled = true;
+  try {
+    const r = await (await fetch('/api/settings/voice/download', { method: 'POST' })).json();
+    if (r.state === 'downloading') $('voiceModelState').textContent = t('s.assistant.voice.downloading', { n: 0 });
+  } catch (_) {}
+  $('voiceDownload').disabled = false;
+  renderVoiceState();
+};
+$('voiceRemove').onclick = async () => {
+  try { await fetch('/api/settings/voice', { method: 'DELETE' }); } catch (_) {}
+  renderVoiceState();
+};
+$('voiceSample').onclick = async () => {
+  const a = cfg?.assistant || {};
+  $('voiceSampleState').textContent = '';
+  try {
+    const r = await fetch('/api/settings/voice/sample?voice=' + encodeURIComponent(a.laptopVoice || 'af_heart') + '&speed=' + encodeURIComponent(a.laptopSpeed ?? 1), { cache: 'no-store' });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.status);
+    const url = URL.createObjectURL(await r.blob()), audio = new Audio(url);
+    audio.onended = audio.onerror = () => URL.revokeObjectURL(url);
+    await audio.play();
+  } catch (e) { $('voiceSampleState').textContent = t('s.assistant.voice.sampleFailed', { error: String(e?.message || e) }); }
+};
 $('assistantPrivacyOn').onclick = async () => {
   try { await fetch('/api/settings/mic-privacy-on', { method: 'POST' }); } catch (_) {}
   renderAssistantState();
@@ -4850,6 +4968,7 @@ function applyLanguageUi(langPref) {
   if ($('langSel')) $('langSel').value = I18n.getPref();
   if ($('displayLangSel')) $('displayLangSel').value = I18n.getPref();
   I18n.applyDom();
+  drawVoiceState();
   renderLhmSetup();
   updateStageText();
   $('chargeRangeAnd').textContent = tc('and');
@@ -4894,7 +5013,7 @@ function bindForm() {
     if (p === 'display.language') return;
     const v = getPath(cfg, p);
     if (el.type === 'checkbox') el.checked = !!v;
-    else if (type === 'device-serials' || type === 'stock-symbols') el.value = (Array.isArray(v) ? v : []).join('\n');
+    else if (type === 'device-serials' || type === 'stock-symbols' || type === 'lines') el.value = (Array.isArray(v) ? v : []).join('\n');
     else if (type === 'hour12') el.value = v === true || v === 'true' ? 'true' : v === 'auto' ? 'auto' : 'false';
     else el.value = v ?? '';
     el.oninput = el.onchange = () => {
@@ -4903,6 +5022,7 @@ function bindForm() {
       if (type === 'int') val = parseInt(val || '0', 10);
       if (p === 'libreHardwareMonitorPort') val = el.valueAsNumber;
       if (type === 'device-serials') val = [...new Set(val.split('\n').map(s => s.trim()).filter(Boolean))];
+      if (type === 'lines') val = val.split('\n').map(s => s.trim()).filter(Boolean);
       if (type === 'stock-symbols') val = [...new Set(val.toLowerCase().split(/[\n,;]+/).map(s => s.trim()).filter(Boolean))];
       if (type === 'hour12') val = val === 'true' ? true : val === 'auto' ? 'auto' : false;
       if (p === 'adbPath' && val === '') val = null;
@@ -4912,6 +5032,7 @@ function bindForm() {
       if (p === 'charge.method') renderCharge();
       if (p === 'lan.enabled') renderLanStatus();
       if (p === 'bridge.notifications') renderBridge();
+      if (p === 'assistant.phoneEngine') { cfg.assistant.phoneVoice = ''; renderVoiceLists(); }
       if (p === 'claude.answerQuestions') renderClaudeAnswers();
       if (p === 'photos.source' || p === 'photos.immichUrl' || p === 'photos.immichKey') renderPhotoSource();
       changed();
@@ -4925,6 +5046,7 @@ function bindForm() {
   renderPhotoSource();
   renderAssistantTiers();
   renderAssistantMcp();
+  renderVoiceLists();
   $('nbv').textContent = Math.round(cfg.night.brightness * 100) + '%';
 }
 
@@ -5067,6 +5189,15 @@ async function loadInfo() {
 // ---------------------------------------------------------------- load / save
 // The form reads every section it binds and renders, so a config without one — an older export, or a
 // hand-trimmed paste in Apply JSON — gets the same defaults a fresh load does before anything renders.
+const SOUND_MOMENTS = ['listen', 'heard', 'done', 'approval', 'error', 'allow', 'deny', 'notify', 'timer', 'toggleOn', 'toggleOff', 'connect', 'disconnect', 'swipe', 'tap'];
+const SOUNDS_OFF_BY_DEFAULT = ['connect', 'disconnect', 'swipe', 'tap'];
+const DEFAULT_WAKE_REPLIES = ['Yes?', 'Mm-hmm?', "I'm listening."];
+// ▶ next to a moment plays its sound here, in the browser, at the volume set above (the panel's own synth, /panel/sounds.js)
+document.addEventListener('click', (e) => {
+  const b = e.target.closest?.('[data-play-sound]');
+  if (!b) return;
+  import('../panel/sounds.js').then(({ playSound }) => playSound(b.dataset.playSound, cfg?.sounds?.volume ?? 70)).catch(() => {});
+});
 function fillDefaults() {
   cfg.libreHardwareMonitorPort ??= 8085;
   cfg.nvidiaSmi ??= true;
@@ -5074,8 +5205,17 @@ function fillDefaults() {
   cfg.pages = fitPages(cfg.pages); cfg.shortcuts ??= []; cfg.rules ??= []; cfg.display ??= {}; cfg.display.wallpaper ??= { dim: 45, blur: 0 }; cfg.night = { enabled: true, start: '00:30', end: '07:30', brightness: 0.02, ...cfg.night }; cfg.weather ??= {}; cfg.weather.unit ??= 'celsius'; cfg.weather.model ??= ''; cfg.photos ??= { source: 'folder', folder: '', subfolders: true, immichUrl: '', immichKey: '', immichAlbum: '', immichAlbumName: '' }; cfg.lan ??= { enabled: false, port: 8766 }; cfg.updates ??= { auto: true, repo: 'ersinkoc/phonebox' }; cfg.claude ??= { phoneApprovals: true, timeoutSec: 90, onlyWhenAway: false, shareSessionTitles: false, shareConversation: false, replyOnStop: false, watchWsl: false }; cfg.claude.extraCredentialDirs ??= []; cfg.opencode ??= { phoneApprovals: false, timeoutSec: 90, onlyWhenAway: false, alwaysCountdownSec: 10, watchWsl: false, shareSessionTitles: false, sessions: false };
   cfg.codexBar ??= { providers: ['claude', 'codex', 'antigravity', 'grok'], rotate: true, pageSize: 2, rotateInterval: 8 };
   for (const [k, v] of Object.entries({ language: 'auto', hour12: false, idleReturnSec: 90, switchCountdownSec: 3, touchGraceSec: 20, minDwellSec: 15, holdMaxMin: 30, keepAwake: true, openOnConnect: true,
-    showSeconds: true, weekStart: 'monday', vibrate: true, finishToast: true, finishSound: false, approvalSound: false, finishSoundVolume: 70, volumeKeys: true, artTint: true, nightWhenUnreachable: false, unreachableNightDelayMin: 5, proximityWake: true, orientation: 'landscape', tabletRows: false, theme: 'default', accent: '#2dd4bf' })) cfg.display[k] ??= v;
+    showSeconds: true, weekStart: 'monday', finishToast: true, volumeKeys: true, artTint: true, nightWhenUnreachable: false, unreachableNightDelayMin: 5, proximityWake: true, orientation: 'landscape', tabletRows: false, theme: 'default', accent: '#2dd4bf' })) cfg.display[k] ??= v;
+  // the panel's sounds and vibration (SoundsConfig): a config from before the section takes the old display keys
+  const sounds = cfg.sounds && typeof cfg.sounds === 'object' ? cfg.sounds
+    : { volume: cfg.display.finishSoundVolume ?? 70, vibration: cfg.display.vibrate === false ? 'off' : 'strong' };
+  cfg.sounds = { on: true, volume: 70, vibration: 'strong', ...sounds,
+    moments: Object.fromEntries(SOUND_MOMENTS.map((m) => [m, typeof sounds.moments?.[m] === 'boolean' ? sounds.moments[m] : !SOUNDS_OFF_BY_DEFAULT.includes(m)])) };
   cfg.charge ??= { enabled: false, min: 50, max: 80, method: 'ha' };
+  // the voice assistant (AssistantConfig): a config from before the voice settings takes their defaults
+  cfg.assistant ??= { enabled: false, wakeWord: false, phrase: 'dexter', sensitivity: 'normal', mode: 'review', brain: 'claude-code', cliModel: '', effort: 'low', speakReplies: true, followUpSeconds: 120, tiers: {}, mcpServers: [] };
+  cfg.assistant = { voice: 'laptop', laptopVoice: 'af_heart', laptopSpeed: 1, phoneEngine: '', phoneVoice: '', phoneSpeed: 1, phonePitch: 1, wakeReply: true, ...cfg.assistant };
+  if (!Array.isArray(cfg.assistant.wakeReplies) || !cfg.assistant.wakeReplies.length) cfg.assistant.wakeReplies = [...DEFAULT_WAKE_REPLIES];
   cfg.steam ??= { enabled: false };
   cfg.stocks ??= [];
   cfg.workBuddy = { sessions: false, phoneApprovals: false, onlyWhenAway: false, timeoutSec: 90, ...cfg.workBuddy };

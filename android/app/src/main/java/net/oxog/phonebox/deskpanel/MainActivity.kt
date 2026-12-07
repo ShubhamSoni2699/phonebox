@@ -16,8 +16,6 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
-import android.media.AudioManager
-import android.media.ToneGenerator
 import android.os.Handler
 import android.os.Looper
 import android.os.BatteryManager
@@ -50,6 +48,7 @@ import android.webkit.WebViewClient
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import net.oxog.phonebox.deskpanel.voice.VoiceSettings
 import net.oxog.phonebox.deskpanel.wake.MicAudioSource
 import net.oxog.phonebox.deskpanel.wake.Sensitivity
 import net.oxog.phonebox.deskpanel.wake.DexterWakeEngine
@@ -95,10 +94,9 @@ class MainActivity : Activity(), SensorEventListener {
     private var removeMicListener: (() -> Unit)? = null
     // The wake word: one listener on its own thread (null without a WebView). The panel turns it on with setWake.
     @Volatile private var wake: WakeLoop? = null
-    private var wakeBeep: ToneGenerator? = null
     // The voice assistant's spoken replies. While it talks, the wake word does not listen (WakeGate's speaking input).
     private val speakerLazy: Lazy<Speaker> = lazy {
-        Speaker(this) { id, ok ->
+        Speaker(this, link, cacheDir, ::reportPhoneVoices) { id, ok ->
             wake?.change { it.copy(speaking = speaker.speaking) }
             if (!destroyed) web.evaluateJavascript("window.onSpeechDone && window.onSpeechDone(${JSONObject.quote(id)}, $ok)", null)
         }
@@ -158,6 +156,7 @@ class MainActivity : Activity(), SensorEventListener {
     private val standbyHandler = Handler(Looper.getMainLooper())
     private val standbyProbes = Executors.newSingleThreadExecutor()
     private val micReports = Executors.newSingleThreadExecutor()   // one at a time, in order: a report can wait for its timeout
+    private val voiceReports = Executors.newSingleThreadExecutor() // the phone's voices, for the lists in Settings
     private var standbyPowerReceiver: BroadcastReceiver? = null
     private var standbyUsbReceiver: BroadcastReceiver? = null
     private var standbyScreenReceiver: BroadcastReceiver? = null
@@ -390,6 +389,21 @@ class MainActivity : Activity(), SensorEventListener {
     /** Tells the computer the state of the microphone switch, off the UI thread. It sends the state of the gate when it runs,
      *  so a report that waited behind a slow one is never stale. Nothing is logged: a failed report is sent again at the next
      *  change or when the stream opens. */
+    /** The phone's text-to-speech engines and voices (JSON from [Speaker]), for the voice lists in Settings. */
+    private fun reportPhoneVoices(json: String) {
+        try {
+            voiceReports.execute {
+                try {
+                    link.request("POST", "/api/panel-home/voice/phone-voices", json.toByteArray(), "application/json", 4000).body.use { }
+                } catch (e: Exception) {
+                    Unit
+                }
+            }
+        } catch (e: RejectedExecutionException) {
+            Unit
+        }
+    }
+
     private fun reportMicPrivacy() {
         try {
             micReports.execute {
@@ -498,20 +512,13 @@ class MainActivity : Activity(), SensorEventListener {
     private fun micGranted() = Build.VERSION.SDK_INT < 23 ||
         checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
-    /** A detection (the listener has closed the microphone): a short beep, a tick, then the panel takes the turn. */
+    /** A detection (the listener has closed the microphone): the panel takes the turn and plays the listen moment (sound and vibration). */
     private fun onWakeWord(phrase: String) {
         if (destroyed || !resumed || !micGate.canOpen()) {
             wake?.release()
             return
         }
         Log.i(WAKE_TAG, "detected $phrase")
-        val beep = wakeBeep ?: try {
-            ToneGenerator(AudioManager.STREAM_MUSIC, 80).also { wakeBeep = it }
-        } catch (e: RuntimeException) {
-            null // some phones refuse a tone generator
-        }
-        beep?.startTone(ToneGenerator.TONE_PROP_BEEP, 120)
-        hapticTick()
         web.evaluateJavascript("window.onWakeWord && window.onWakeWord(${JSONObject.quote(phrase)})", null)
     }
 
@@ -941,9 +948,8 @@ class MainActivity : Activity(), SensorEventListener {
         standbyScreenReceiver?.let { runCatching { unregisterReceiver(it) } }
         standbyProbes.shutdownNow()
         micReports.shutdownNow()
+        voiceReports.shutdownNow()
         wake?.close()
-        wakeBeep?.release()
-        wakeBeep = null
         if (speakerLazy.isInitialized()) speaker.close()
         dictation.cancel(0)
         dictation.release()
@@ -1385,6 +1391,25 @@ class MainActivity : Activity(), SensorEventListener {
         fun speak(key: String, text: String, id: String): Boolean {
             if (!ok(key) || !resumed || text.length > 4000 || id.length > 64) return false
             if (!speaker.speak(text, id)) return false
+            wake?.change { it.copy(speaking = true) }
+            return true
+        }
+
+        /** The voice settings ({voice, laptopVoice, laptopSpeed, phoneEngine, phoneVoice, phoneSpeed, phonePitch, wakeReplies}). */
+        @JavascriptInterface
+        fun setVoice(key: String, json: String) {
+            if (!ok(key) || json.length > 20_000) return
+            VoiceSettings.parse(json)?.let { speaker.configure(it) }
+        }
+
+        /**
+         * Says a short wake reply ("Yes?"); window.onSpeechDone(id, ok) follows when it ends, like [speak]. False: it
+         * cannot be said, and the panel listens at once.
+         */
+        @JavascriptInterface
+        fun speakCue(key: String, text: String, id: String): Boolean {
+            if (!ok(key) || !resumed || text.length > 200 || id.length > 64) return false
+            if (!speaker.speakCue(text, id)) return false
             wake?.change { it.copy(speaking = true) }
             return true
         }

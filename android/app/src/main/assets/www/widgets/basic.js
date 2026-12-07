@@ -1,4 +1,4 @@
-import { $, API, D, LEVEL_COLOR, alarmWake, phoneMediaArt, phoneMediaControl, phoneAudio, phoneMute, phoneVolume, setMediaChoice, swapOn, swapPhone, LOCALE, mediaHtml, METRICS, PANEL_HEADERS, PREVIEW, Q_STYLE, S_ORDER, agentClock, ago, api, averageColor, buildLayout, buzz, cfg, chime, cfgVersion, chart, color, cssVar, currentProcessesSort, emit, fillIcon, fmtClock, clockPeriod, fmtDur, fmtHM, fmtMem, fmtReset, fmtTime, fmtValue, gotoProcesses, gpuMem, gpusOf, h, en, haptic, hasProcessesPage, hist, hour12, icon, keyButton, setKeyFace, labelled, levelOf, media, mediaPosMs, metricText, online, openSheet, paceInfo, pad, prRow, pushView, quotaProviders, quotaWanted, r1, registerProcessesSorter, renderStatus, ringSvg, setArtColor, configMark, configReadSince, localWriteStored, setMediaState, setVolDragging, shortDur, shortGpu, store, t, tick, toast, volDragging, wxBlock, wxDeg, wxIcon, emo, rich, tp, tpv, quotaText, providersFor, pages, curPage, gotoPageRef } from '../main.js';
+import { $, API, D, LEVEL_COLOR, alarmWake, phoneMediaArt, phoneMediaControl, phoneAudio, phoneMute, phoneVolume, setMediaChoice, swapOn, swapPhone, LOCALE, mediaHtml, METRICS, PANEL_HEADERS, PREVIEW, Q_STYLE, S_ORDER, agentClock, ago, api, averageColor, buildLayout, moment, cfg, cfgVersion, chart, color, cssVar, currentProcessesSort, emit, fillIcon, fmtClock, clockPeriod, fmtDur, fmtHM, fmtMem, fmtReset, fmtTime, fmtValue, gotoProcesses, gpuMem, gpusOf, h, en, haptic, hasProcessesPage, hist, hour12, icon, keyButton, setKeyFace, labelled, levelOf, media, mediaPosMs, metricText, online, openSheet, paceInfo, pad, prRow, pushView, quotaProviders, quotaWanted, r1, registerProcessesSorter, renderStatus, ringSvg, setArtColor, configMark, configReadSince, localWriteStored, setMediaState, setVolDragging, shortDur, shortGpu, store, t, tick, toast, volDragging, wxBlock, wxDeg, wxIcon, emo, rich, tp, tpv, quotaText, providersFor, pages, curPage, gotoPageRef } from '../main.js';
 import { W } from '../registry.js';
 import { weekStartDay } from './time.js';
 import { invalidateDeckState } from './controls.js';
@@ -1027,21 +1027,21 @@ W.github = {
     box.style.setProperty('--c', '#c9d1d9');
     const user = h('span', 'w-sum'), bell = h('span', 'gh-bell');
     const rc = h('b'), mc = h('b'), rev = h('div', 'gh-list'), mine = h('div', 'gh-list'), err = h('div', 'gh-err', tp('Waiting for GitHub data…'));
-    box.append(h('div', 'w-head', h('span', 's-label', 'GitHub'), user, bell),
+    // the two lists scroll together under the header, so every review request and pull request can be reached
+    const body = h('div', 'gh-body',
       h('div', 'gh-sec', h('span', null, tp('Review requests')), rc), rev,
-      h('div', 'gh-sec', h('span', null, tp('My pull requests')), mc), mine, err);
+      h('div', 'gh-sec', h('span', null, tp('My pull requests')), mc), mine);
+    box.append(h('div', 'w-head', h('span', 's-label', 'GitHub'), user, bell), body, err);
     return {
       update() {
         const g = D.work?.github;
         if (!g) return;
-        const rows = Math.max(1, Math.floor((box.clientHeight - 90) / 25));
         user.textContent = g.user ? '@' + g.user : '';
         bell.replaceChildren(rich(`🔔 ${g.notifications >= 50 ? '50+' : g.notifications}`));
         rc.textContent = g.reviewRequests.length;
         mc.textContent = g.myPrs.length;
-        const nRev = Math.min(g.reviewRequests.length || 1, Math.max(1, Math.floor(rows / 2)));
-        rev.replaceChildren(...(g.reviewRequests.length ? g.reviewRequests.slice(0, nRev).map((p) => prRow(p, false)) : [h('div', 'gh-pr', t('w.noReviews'))]));
-        mine.replaceChildren(...(g.myPrs.length ? g.myPrs.slice(0, Math.max(1, rows - nRev)).map((p) => prRow(p, true)) : [h('div', 'gh-pr', t('w.noPrs'))]));
+        rev.replaceChildren(...(g.reviewRequests.length ? g.reviewRequests.map((p) => prRow(p, false)) : [h('div', 'gh-pr', t('w.noReviews'))]));
+        mine.replaceChildren(...(g.myPrs.length ? g.myPrs.map((p) => prRow(p, true)) : [h('div', 'gh-pr', t('w.noPrs'))]));
         err.textContent = g.error ? 'GitHub: ' + g.error : '';
       },
     };
@@ -1435,8 +1435,8 @@ W.pomodoro = {
         const was = plan[st.step].kind;
         const finished = advance(false);
         alarmWake();
-        buzz(finished ? '0,200,120,200,120,200,120,600' : '0,200,120,200,120,400');
-        if (o.sound === true) chime(o.soundVolume, finished);
+        // a step end is the timer; the end of the whole sequence sounds different: done
+        moment(finished ? 'done' : 'timer', { pattern: finished ? '0,200,120,200,120,200,120,600' : '0,200,120,200,120,400' });
         const next = plan[st.step].kind;
         toast(finished ? tp('Sequence finished, well done')
           : next === 'long' ? tp('Time for a long break') : next === 'break' ? tp('Time for a break')

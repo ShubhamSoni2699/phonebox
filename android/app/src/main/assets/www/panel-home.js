@@ -1,7 +1,7 @@
 // The grouped Home: a clock that follows the laptop, one shortcut per group of related pages, a top bar that names the
 // group, a bottom bar that steps through the group's own pages, reviewed voice commands, and a server-only view for when
 // the laptop is off and the phone still reaches the home server over Tailscale.
-import { api, API, PANEL_HEADERS, PREVIEW, bridge, cfg, curPage, pages, online, h, icon, gotoPageRef, LOCALE, hour12, store, idle, toast } from './main.js';
+import { api, API, PANEL_HEADERS, PREVIEW, bridge, cfg, curPage, pages, online, h, icon, gotoPageRef, LOCALE, hour12, store, idle, toast, moment } from './main.js';
 import { speechHandlers } from './widgets/dictate.js';
 import { startTurn, cancelTurn, onTurn, onNotice, isStopWord, confirmAnswer, answerConfirm } from './assistant.js';
 
@@ -83,7 +83,8 @@ const WAKE_STATUS = {
   off: 'Wake word off', privacy: 'Microphone privacy is on', offline: 'Laptop offline', busy: 'Busy',
   'mic-busy': 'Microphone busy', 'no-permission': 'Tap the microphone to allow it', unsupported: 'Wake word not supported on this phone',
 };
-let wakeState = null, wakeConfig = '', wakeGeneration = 0;
+let wakeState = null, wakeConfig = '', wakeGeneration = 0, voiceConfig = '';
+const DEFAULT_WAKE_REPLIES = ['Yes?', 'Mm-hmm?', "I'm listening."];
 let cancelWakeSpeech = null;
 
 function updateWakeIndicator(mic = document.querySelector('#homeNav .home-voice')) {
@@ -113,11 +114,33 @@ export function homeWakeSync(ps = pages) {
   updateWakeIndicator();
 }
 
+/** The wake replies of the settings (trimmed, not empty), or the defaults. */
+function wakeReplies() {
+  const set = Array.isArray(cfg.assistant?.wakeReplies)
+    ? cfg.assistant.wakeReplies.filter((r) => typeof r === 'string').map((r) => r.trim()).filter(Boolean) : [];
+  return set.length ? set : DEFAULT_WAKE_REPLIES;
+}
+
+/** Sends the voice settings to the phone's speaker (bridge.setVoice), only when they changed. */
+export function homeVoiceSync() {
+  if (!bridge?.setVoice) return;
+  const a = cfg.assistant || {};
+  const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 1);
+  const json = JSON.stringify({ voice: a.voice === 'phone' ? 'phone' : 'laptop', laptopVoice: a.laptopVoice || 'af_heart',
+    laptopSpeed: num(a.laptopSpeed), phoneEngine: a.phoneEngine || '', phoneVoice: a.phoneVoice || '', phoneSpeed: num(a.phoneSpeed),
+    phonePitch: num(a.phonePitch), wakeReplies: wakeReplies() });
+  if (json === voiceConfig) return;
+  voiceConfig = json;
+  try { bridge.setVoice(json); } catch (_) { /* an older app without the voice settings */ }
+}
+
 // Older WebViews may deliver the bridge key after the first render. Retry previously ignored calls.
 window.addEventListener('phonebox-bridge-ready', () => {
   wakeConfig = '';
   wakeState = null;
+  voiceConfig = '';
   homeWakeSync();
+  homeVoiceSync();
   micOn = null;
   homeNav();
 });
@@ -137,7 +160,10 @@ let navKey = '';
 // The phone's microphone privacy switch, as the phone last told us; null until we ask.
 let micOn = null;
 window.onMicPrivacy = (on) => {
+  const was = micOn;
   micOn = !!on;
+  // the first report only says where the switch is; a change after it is the owner's (or the laptop's) flip
+  if (was !== null && was !== micOn) moment(micOn ? 'toggleOn' : 'toggleOff');
   if (micOn && cancelWakeSpeech) cancelWakeSpeech();
   homeNav();
 };
@@ -569,6 +595,8 @@ function openCommand(generation = 0) {
   let mode = 'laptop', busy = false, note = '', request = uuid(), clients = [], loaded = false, failed = false;
   // Ask PhoneBox: the turn this sheet follows, whether it still runs, the words it asked, and the turn whose reply is spoken
   let turn = null, running = false, asked = false, askedText = '', spoken = null;
+  // The wake reply ("Yes?") the phone says before it listens, and the start it belongs to
+  let cueSpoken = null, cueStart = 0;
   const askMode = button('Ask PhoneBox', () => setMode('ask'));
   const laptopMode = button('Laptop action', () => setMode('laptop'));
   const aiMode = button('New AI task', () => setMode('ai'));
@@ -609,6 +637,7 @@ function openCommand(generation = 0) {
     if (generation === wakeGeneration) bridge?.releaseWake?.();
   }
   const speech = speechSession((said) => { text.value = said.slice(0, text.maxLength); paint(); }, (kind, said) => {
+    moment(kind === 'final' && said.trim() ? 'heard' : 'error');
     // "Cancel" or "Stop" alone ends the running turn and closes the sheet
     if (mode === 'ask' && kind === 'final' && isStopWord(said)) { endTurn(); closeHomeDialog(); return; }
     // Direct mode: the words go out as they were heard, without a tap
@@ -627,6 +656,7 @@ function openCommand(generation = 0) {
   });
   // The answer to the laptop's question: one recognizer session, after the question was said
   const answerSpeech = speechSession(() => {}, (kind, said) => {
+    moment(kind === 'final' && said.trim() ? 'heard' : 'error');
     if (kind === 'final' && question) answerQuestion(confirmAnswer(said) === 'yes'); else paint();
   });
   let question = null, questionSpoken = null; // the open question {id, timer}, and its id while the phone says it
@@ -637,8 +667,8 @@ function openCommand(generation = 0) {
   }
   /** Stops what the phone says aloud for this sheet. */
   function silence() {
-    if (spoken === null && questionSpoken === null) return;
-    spoken = questionSpoken = null;
+    if (spoken === null && questionSpoken === null && cueSpoken === null) return;
+    spoken = questionSpoken = cueSpoken = null;
     try { bridge?.stopSpeaking?.(); } catch (_) { /* the shell has no speaker */ }
   }
   /** The final words or the error of the turn: said aloud when the settings allow it; the hold ends after them. */
@@ -703,7 +733,8 @@ function openCommand(generation = 0) {
     paint();
   }
   speechDone = (id) => {
-    if (id === questionSpoken) { questionSpoken = null; listenForAnswer(); }
+    if (id === cueSpoken) { cueSpoken = null; if (cueStart === startNo) startListening(false); }
+    else if (id === questionSpoken) { questionSpoken = null; listenForAnswer(); }
     else if (id === spoken) { spoken = null; releaseWake(); }
   };
   const offTurn = onTurn((e) => {
@@ -726,9 +757,49 @@ function openCommand(generation = 0) {
     } else if (e.type === 'done') { running = false; endQuestion(); }
     paint();
   });
+  // The recognizer must not hear the listen sound: a start waits for it. Each start has a number; a newer start, a tap on
+  // Stop, privacy or a closed sheet drops a start that still waits.
+  let startNo = 0, starting = false;
+  function dropStart() { startNo++; starting = false; }
+  /** Starts the recognizer, after the listen sound when withSound (Part 2 starts it without, after the spoken reply). */
+  function startListening(withSound = true) {
+    const mine = ++startNo;
+    starting = true;
+    const begin = () => {
+      if (mine !== startNo || !body.isConnected) return;
+      starting = false;
+      if (micOn || bridge?.micPrivacy?.()) { note = speechError('privacy'); releaseWake(); }
+      else if (canSpeak() && speech.start()) text.value = '';
+      else { note = 'Speech recognition is unavailable. Type the command instead.'; releaseWake(); }
+      paint();
+    };
+    if (withSound) moment('listen').then(begin, begin); else begin();
+  }
+  /**
+   * The wake word: the listen sound, then a short reply ("Yes?") when the settings allow it, then the recognizer once
+   * the reply has ended (ok or not), so it does not hear it. Without the reply, the recognizer starts after the sound.
+   */
+  function answerWake() {
+    note = ''; request = uuid();
+    if (micOn || bridge?.micPrivacy?.() || !canSpeak()) { mic.onclick(); return; }
+    const mine = ++startNo;
+    starting = true;
+    const reply = () => {
+      if (mine !== startNo || !body.isConnected) return;
+      if (cfg.assistant?.wakeReply === false || !bridge?.speakCue) { startListening(false); return; }
+      const replies = wakeReplies(), id = 'wake-' + uuid();
+      let said = false;
+      cueSpoken = id; cueStart = mine;
+      try { said = bridge.speakCue(replies[Math.floor(Math.random() * replies.length)], id) === true; } catch (_) { said = false; }
+      if (!said && cueSpoken === id) { cueSpoken = null; startListening(false); }
+    };
+    moment('listen').then(reply, reply);
+    paint();
+  }
   if (fromWake) cancelWakeSpeech = () => {
     if (answerSpeech.on) { answerSpeech.cancel(); paint(); }
-    if (!speech.on) return;
+    if (!speech.on && !starting) return;
+    dropStart();
     speech.cancel();
     text.value = '';
     note = speechError('privacy');
@@ -738,12 +809,12 @@ function openCommand(generation = 0) {
   const cleanup = cleanDialog;
   // Closing the sheet keeps a running turn on the laptop (an action may wait for its card) but stops its spoken reply.
   cleanDialog = () => {
-    cancelWakeSpeech = null; keepSheet = null; speech.cancel(); offTurn(); speechDone = null; endQuestion(); silence(); releaseWake(); cleanup();
+    cancelWakeSpeech = null; keepSheet = null; dropStart(); speech.cancel(); offTurn(); speechDone = null; endQuestion(); silence(); releaseWake(); cleanup();
   };
   keepSheet = () => running;
   const folderName = () => folder.selectedOptions[0]?.textContent || 'the laptop';
   function paint() {
-    const ask = mode === 'ask', ai = mode === 'ai', value = text.value.trim(), listening = speech.on;
+    const ask = mode === 'ask', ai = mode === 'ai', value = text.value.trim(), listening = speech.on || starting;
     const match = ai || ask ? null : recognizeAction(value);
     askMode.setAttribute('aria-pressed', String(ask));
     laptopMode.setAttribute('aria-pressed', String(mode === 'laptop')); aiMode.setAttribute('aria-pressed', String(ai));
@@ -782,12 +853,14 @@ function openCommand(generation = 0) {
   }
   mic.onclick = () => {
     if (speech.on) { speech.stop(); return; }
+    // Stop before the recognizer started (during the listen sound or the wake reply): nothing starts
+    if (starting) { dropStart(); silence(); releaseWake(); paint(); return; }
     silence(); // the microphone must not hear the reply
     note = ''; request = uuid();
     if (micOn || bridge?.micPrivacy?.()) {
       note = speechError('privacy');
       releaseWake();
-    } else if (canSpeak() && speech.start()) text.value = '';
+    } else if (canSpeak()) startListening();
     else {
       note = 'Speech recognition is unavailable. Type the command instead.';
       releaseWake();
@@ -829,7 +902,7 @@ function openCommand(generation = 0) {
   client.onchange = folder.onchange = () => { note = ''; request = uuid(); paint(); };
   text.oninput = () => { note = ''; request = uuid(); paint(); };
   setMode(askOn ? 'ask' : fromWake && store.get('homeCommandMode', 'laptop') === 'ai' ? 'ai' : 'laptop');
-  if (fromWake) mic.onclick();
+  if (fromWake) answerWake();
   api('/panel-home/voice').then((o) => {
     clients = Array.isArray(o?.clients) ? o.clients : [];
     for (const c of clients) client.append(option(c, clientNames[c] || c));

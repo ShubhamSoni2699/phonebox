@@ -89,6 +89,8 @@
         pixelShift: false, idleDimMin: 0,
         artTint: true, autoBrightness: false, nightWhenDark: false, nightWhenUnreachable: false, unreachableNightDelayMin: 5, proximityWake: true, pin: false, homeScreen: false, keepAwake: true, openOnConnect: true, followComputerLock: false,
         homePage: null, switchCountdownSec: 3, touchGraceSec: 20, minDwellSec: 15, holdMaxMin: 30 },
+      sounds: { on: true, volume: 70, vibration: 'strong',
+        moments: Object.fromEntries(SOUND_MOMENTS.map((m) => [m, !SOUNDS_OFF_BY_DEFAULT.includes(m)])) },
       lan: { enabled: true, port: 8766, token: 'demo', webhookToken: 'demo-webhook-key' },
       updates: { auto: true, repo: 'ersinkoc/phonebox' },
       claude: { phoneApprovals: true, timeoutSec: 90, onlyWhenAway: false },
@@ -166,16 +168,36 @@
       askFirst: a.askFirst !== false, stateKey: a.stateKey || null, range: a.range ? mqttRange(a.range) : null }));
     return shown.length ? shown : null;
   }
+  // like SoundsConfig (Config.cs): the panel's sounds and vibration, normalized, with the old display switches for a
+  // config saved before the section existed
+  const SOUND_MOMENTS = ['listen', 'heard', 'done', 'approval', 'error', 'allow', 'deny', 'notify', 'timer', 'toggleOn', 'toggleOff', 'connect', 'disconnect', 'swipe', 'tap'];
+  const SOUNDS_OFF_BY_DEFAULT = ['connect', 'disconnect', 'swipe', 'tap'];
+  function soundsFor(c) {
+    const s = c.sounds && typeof c.sounds === 'object' ? c.sounds
+      : { volume: c.display?.finishSoundVolume ?? 70, vibration: c.display?.vibrate === false ? 'off' : 'strong' };
+    const vibration = String(s.vibration ?? '').trim().toLowerCase();
+    return {
+      on: s.on !== false,
+      volume: Math.max(10, Math.min(100, Math.round(Number(s.volume ?? 70)) || 10)),
+      vibration: ['off', 'light', 'strong'].includes(vibration) ? vibration : 'strong',
+      moments: Object.fromEntries(SOUND_MOMENTS.map((m) => [m, typeof s.moments?.[m] === 'boolean' ? s.moments[m] : !SOUNDS_OFF_BY_DEFAULT.includes(m)])),
+    };
+  }
   function publicConfig(c) {
     const options = (w) => w.type === 'command' ? Object.fromEntries(Object.entries(w.options || {}).filter(([k]) => k === 'title' || k === 'interval')) : w.options ?? null;
     return {
       weather: c.weather, codexBar: c.codexBar, night: c.night, display: c.display,
+      sounds: soundsFor(c),
       // Match AssistantConfig.ForPhone when the demo panel refreshes its settings.
       assistant: {
         enabled: c.assistant?.enabled === true, wakeWord: c.assistant?.wakeWord === true,
         phrase: c.assistant?.phrase ?? 'dexter', sensitivity: c.assistant?.sensitivity ?? 'normal',
         mode: c.assistant?.mode ?? 'review', speakReplies: c.assistant?.speakReplies ?? true,
         followUpSeconds: c.assistant?.followUpSeconds ?? 120,
+        voice: c.assistant?.voice === 'phone' ? 'phone' : 'laptop', laptopVoice: c.assistant?.laptopVoice ?? 'af_heart',
+        laptopSpeed: c.assistant?.laptopSpeed ?? 1, phoneEngine: c.assistant?.phoneEngine ?? '', phoneVoice: c.assistant?.phoneVoice ?? '',
+        phoneSpeed: c.assistant?.phoneSpeed ?? 1, phonePitch: c.assistant?.phonePitch ?? 1, wakeReply: c.assistant?.wakeReply ?? true,
+        wakeReplies: Array.isArray(c.assistant?.wakeReplies) && c.assistant.wakeReplies.length ? c.assistant.wakeReplies : ['Yes?', 'Mm-hmm?', "I'm listening."],
       },
       // homePage: the agent sends a device's own home page (Settings › Phones); the demo has no devices, so a config
       // that sets it stands in for one (see device-panel.spec.js)
@@ -718,6 +740,8 @@
   const consoleWidget = (c, key) => panelWidget(c, key, 'app-console');
   const DEMO_CONSOLE = { id: 'photoshop', label: 'Photoshop', keys: ['Brush', 'Eraser', 'Undo', 'Redo', 'Zoom in', 'Zoom out', 'Fit', 'Save'],
     dial: { left: true, right: true, press: true } };
+  // the laptop voice's model in the demo: no file is downloaded; each read of the state moves a download on by half
+  const demoVoice = { state: 'missing', progress: 0 };
   const json = (o, status = 200, headers = {}) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...headers } });
   const parse = (body) => { if (body == null || body === '') return null; try { return JSON.parse(body); } catch (_) { return String(body); } };
 
@@ -1397,6 +1421,37 @@
     // the names of the owner's MCP servers in Claude Code's settings (names only, never an entry)
     if (path === '/api/settings/assistant/mcp-servers') return json({ found: true, servers: ['github', 'home-files'] });
     // the voice assistant's state for the settings page: the demo has no phone and no Claude Code to report
+    // the voice of the replies: three Kokoro voices, and a phone with Google's and Samsung's engines
+    // (pb-demo-voice-phone in localStorage replaces the phone's report; see settings-voice.spec.js)
+    if (path === '/api/settings/voice' && method === 'GET') {
+      if (demoVoice.state === 'downloading' && (demoVoice.progress += 50) >= 100) Object.assign(demoVoice, { state: 'ready', progress: 100 });
+      return json({ state: demoVoice.state, progress: demoVoice.progress, error: null, sizeMb: 350,
+        voices: [{ id: 'af_heart', accent: 'US', gender: 'female' }, { id: 'bf_emma', accent: 'UK', gender: 'female' }, { id: 'bm_george', accent: 'UK', gender: 'male' }],
+        phone: store.get('pb-demo-voice-phone', null) ?? {
+          engines: [{ name: 'com.google.android.tts', label: 'Speech Services by Google' }, { name: 'com.samsung.SMT', label: 'Samsung text-to-speech' }],
+          voices: [{ name: 'en-gb-x-rjs-local', locale: 'en-GB', engine: 'com.google.android.tts', network: false },
+            { name: 'en-us-x-iol-local', locale: 'en-US', engine: 'com.google.android.tts', network: true },
+            { name: 'en-US-SMTf00', locale: 'en-US', engine: 'com.samsung.SMT', network: false }],
+          reportedAt: Date.now() - 60e3,
+        } });
+    }
+    if (path === '/api/settings/voice/download' && method === 'POST') {
+      if (demoVoice.state !== 'ready') Object.assign(demoVoice, { state: 'downloading', progress: 0 });
+      return json({ state: demoVoice.state }, 202);
+    }
+    if (path === '/api/settings/voice' && method === 'DELETE') {
+      Object.assign(demoVoice, { state: 'missing', progress: 0 });
+      return json({ state: 'missing' });
+    }
+    if (path === '/api/settings/voice/sample') {
+      if (demoVoice.state !== 'ready') return json({ error: 'The laptop voice is not downloaded.' }, 503);
+      // a quarter second of silence as a 24 kHz mono 16-bit WAV
+      const data = 12000, wav = new DataView(new ArrayBuffer(44 + data));
+      [[0, 'RIFF'], [8, 'WAVE'], [12, 'fmt '], [36, 'data']].forEach(([at, tag]) => [...tag].forEach((c, i) => wav.setUint8(at + i, c.charCodeAt(0))));
+      [[4, 36 + data, 4], [16, 16, 4], [20, 1, 2], [22, 1, 2], [24, 24000, 4], [28, 48000, 4], [32, 2, 2], [34, 16, 2], [40, data, 4]]
+        .forEach(([at, v, n]) => (n === 4 ? wav.setUint32(at, v, true) : wav.setUint16(at, v, true)));
+      return new Response(wav.buffer, { headers: { 'Content-Type': 'audio/wav' } });
+    }
     if (path === '/api/settings/assistant') return json({
       privacy: { on: false, reportedAt: 0 },
       brain: { ready: true, text: 'Claude Code is ready.' },

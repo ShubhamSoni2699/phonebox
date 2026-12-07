@@ -72,12 +72,38 @@ class ConnectionAddressTest {
     }
 
     @Test
-    fun aWiderSubnetIsSearchedOnlyAroundThePhone() {
-        // a /16 (or /8) network: only the /24 around the phone's own address
-        for (prefix in listOf(8, 16, 22)) {
+    fun aSlash22NetworkIsSearchedWhole() {
+        // an office Wi-Fi 192.168.100.0/22: DHCP gave the phone .101.18 and the computer .100.205, in another block of 256
+        val c = AgentLink.searchCandidates("192.168.101.18", 22, emptyList())
+        assertTrue("192.168.100.205" in c)
+        assertEquals(1021, c.size) // 1024 addresses without the subnet's own address, its broadcast address and the phone
+        assertFalse("192.168.100.0" in c || "192.168.103.255" in c || "192.168.101.18" in c)
+        assertTrue("192.168.100.255" in c && "192.168.101.0" in c) // ordinary addresses inside a /22
+    }
+
+    @Test
+    fun thePhonesOwnBlockOf256IsSearchedFirst() {
+        val c = AgentLink.searchCandidates("192.168.101.18", 22, emptyList())
+        assertTrue(c.take(255).all { it.startsWith("192.168.101.") })
+        assertEquals("192.168.100.1", c.getOrNull(255))
+    }
+
+    @Test
+    fun aPairedLastNumberInTheOtherBlocksComesRightAfterThePhonesBlock() {
+        val c = AgentLink.searchCandidates("192.168.101.18", 22, listOf("192.168.31.31"))
+        assertEquals("192.168.101.31", c.first())
+        assertEquals(listOf("192.168.100.31", "192.168.102.31", "192.168.103.31"), c.drop(255).take(3))
+    }
+
+    @Test
+    fun aWiderSubnetIsSearchedOnlyInTheSlash22AroundThePhone() {
+        // a /16 (or /8) network is never searched whole: only 10.20.28.0/22, which holds the phone's 10.20.30.40
+        for (prefix in listOf(8, 16)) {
             val c = AgentLink.searchCandidates("10.20.30.40", prefix, emptyList())
-            assertEquals(253, c.size)
-            assertTrue(c.all { it.startsWith("10.20.30.") })
+            assertEquals(1021, c.size)
+            assertTrue(c.all { it.startsWith("10.20.") && it.split('.')[2].toInt() in 28..31 })
+            assertTrue("10.20.28.1" in c && "10.20.31.254" in c)
+            assertFalse("10.20.28.0" in c || "10.20.31.255" in c)
         }
     }
 

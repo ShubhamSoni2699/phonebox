@@ -3,6 +3,7 @@ using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using System.Text.RegularExpressions;
 
 namespace PhoneBox.Agent;
 
@@ -121,15 +122,25 @@ public static class Lan
     }
 
     /// <summary>
-    /// Virtual adapters (Hyper-V, WSL, VMware, Bluetooth PAN) are skipped unless one owns an IPv4 default
-    /// gateway: a Hyper-V external switch takes over the physical NIC's address and route, so dropping it
-    /// would leave the pairing link with no usable host. Host-only and NAT virtual adapters have no
-    /// gateway, so they are skipped as before.
+    /// Virtual adapters (Hyper-V, WSL, VMware, Bluetooth PAN) and container bridges (<see cref="ContainerAdapterPattern"/>)
+    /// are skipped unless one owns an IPv4 default gateway: a Hyper-V external switch takes over the physical NIC's
+    /// address and route, so dropping it would leave the pairing link with no usable host. Host-only and NAT virtual
+    /// adapters and Docker or libvirt bridges have no gateway, so the phone never waits for their addresses.
     /// </summary>
     internal static bool ShouldSkipAdapter(string desc, bool hasIpv4Gateway) =>
         !hasIpv4Gateway && (desc.Contains("Virtual", StringComparison.OrdinalIgnoreCase) || desc.Contains("vEthernet", StringComparison.OrdinalIgnoreCase)
             || desc.Contains("Hyper-V", StringComparison.OrdinalIgnoreCase) || desc.Contains("WSL", StringComparison.OrdinalIgnoreCase)
-            || desc.Contains("VMware", StringComparison.OrdinalIgnoreCase) || desc.Contains("Bluetooth", StringComparison.OrdinalIgnoreCase));
+            || desc.Contains("VMware", StringComparison.OrdinalIgnoreCase) || desc.Contains("Bluetooth", StringComparison.OrdinalIgnoreCase)
+            || ContainerAdapterName.IsMatch(desc));
+
+    /// <summary>
+    /// Container bridges by name, as Linux gives it for the description: Docker's docker0 and br-&lt;12 hex digits&gt;,
+    /// veth pairs and libvirt's virbr0. veth is "veth" plus hex (veth12ab34) and nothing else: a looser "veth\w*" also
+    /// matches the Hyper-V adapter "vEthernet". A VPN tunnel (wg0, tun0) is not one: a phone on the same VPN reaches it.
+    /// </summary>
+    internal const string ContainerAdapterPattern = @"\b(docker|virbr)\w*|\bveth[0-9a-f]*\b|\bbr-[0-9a-f]{12}\b";
+
+    private static readonly Regex ContainerAdapterName = new(ContainerAdapterPattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     public static bool Matches(string? header, string token)
     {

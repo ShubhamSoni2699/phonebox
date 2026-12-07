@@ -85,6 +85,8 @@ test('group navigation, reviewed voice commands, midpoint clock and server-only 
   await dialog.getByLabel('Client').selectOption('codex');
   await expect(dialog.getByLabel('Start in')).toHaveValue('project');
   await dialog.getByRole('button',{name:'Record'}).click();
+  // the recognizer starts once the listen sound has ended
+  await expect.poll(() => page.evaluate(async () => (await import('/panel/widgets/dictate.js')).speechHandlers.has(7))).toBe(true);
   await page.evaluate(() => window.onAndroidSpeech('final','Summarize this project',7));
   await expect(command).toHaveValue('Summarize this project');
   await dialog.getByRole('button',{name:'Start with Codex'}).click();

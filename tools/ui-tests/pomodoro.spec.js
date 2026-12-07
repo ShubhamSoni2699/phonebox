@@ -1,5 +1,6 @@
 // Pomodoro: focus / break, long breaks, an own sequence with rounds, against the web demo with a mocked clock.
 const { test, expect } = require('@playwright/test');
+const { stubAudio } = require('./audio-stub');
 
 const MIN = 60_000;
 
@@ -7,7 +8,7 @@ const MIN = 60_000;
 // crossed into a new day while the tests fast-forward and lost its tomatoes.
 const NOON = new Date(2026, 0, 15, 12, 0, 0);
 
-async function show(page, options, state = null) {
+async function show(page, options, state = null, extra = {}) {
   await page.clock.install({ time: NOON });
   await page.goto('/panel/style.css');
   await page.evaluate(({ options, state }) => {
@@ -18,6 +19,9 @@ async function show(page, options, state = null) {
     }));
     if (state) localStorage.setItem('pomo:p/pomo', JSON.stringify({ ...state, endsAt: state.endsAt && Date.now() + state.endsAt, day: new Date().toDateString() }));
   }, { options, state });
+  if (Object.keys(extra).length) await page.evaluate((extra) => {
+    localStorage.setItem('pb-demo-config', JSON.stringify({ ...JSON.parse(localStorage.getItem('pb-demo-config')), ...extra }));
+  }, extra);
   await page.goto('/panel/');
   const w = page.locator('.w-pomodoro');
   await expect(w).toBeVisible();
@@ -138,46 +142,27 @@ test('a sequence longer than 48 steps is refused, not cut short', async ({ page 
   await expect(p.sub).toHaveText('Sequence not understood: "more than 48 steps"');
 });
 
-// Sound when a step ends (#267). The AudioContext is stubbed: each started tone is recorded with its pitch and loudness.
-async function stubAudio(page) {
-  await page.addInitScript(() => {
-    window.__tones = [];
-    const param = (set) => ({ setValueAtTime: set, linearRampToValueAtTime: set, exponentialRampToValueAtTime() {} });
-    window.AudioContext = class {
-      constructor() { this.currentTime = 0; this.state = 'running'; this.destination = {}; window.__audio = this; }
-      resume() { this.state = 'running'; return Promise.resolve(); }
-      suspend() { this.state = 'suspended'; return Promise.resolve(); }
-      createGain() { const g = { peak: 0, connect() {} }; g.gain = param((v) => { g.peak = Math.max(g.peak, v); }); return g; }
-      createOscillator() {
-        const o = { freq: 0, gain: null, stop() {} };
-        o.frequency = param((v) => { o.freq = v; });
-        o.connect = (g) => { o.gain = g; };
-        o.start = () => window.__tones.push({ freq: o.freq, peak: o.gain ? o.gain.peak : 0 });
-        return o;
-      }
-    };
-  });
-}
+// Sound when a step ends (#267): the Timer done moment. The AudioContext is stubbed (audio-stub.js): each started tone is
+// recorded with its pitch and loudness, and window.__master holds the volume the sound played at.
 const tones = (page) => page.evaluate(() => window.__tones);
 
-test('with the sound option on, a step end plays a tone at the chosen volume', async ({ page }) => {
+test('with the Timer done moment on, a step end plays the timer sound at the set volume', async ({ page }) => {
   await stubAudio(page);
-  const p = await show(page, { focus: 1, break: 1, sound: true, soundVolume: 50 });
+  const p = await show(page, { focus: 1, break: 1 }, null, { sounds: { volume: 50 } });
   await p.play();
   await page.clock.fastForward(MIN + 1500);
   await expect(p.label).toHaveText('Break');
-  const half = await tones(page);
-  expect(half.length).toBeGreaterThan(0);
-  // the same chime at full volume is twice as loud
-  await page.evaluate(async () => { window.__tones = []; (await import('/panel/main.js')).chime(100); });
-  const full = await tones(page);
-  expect(half[0].peak).toBeGreaterThan(0);
-  expect(half[0].peak / full[0].peak).toBeCloseTo(0.5, 5);
+  expect((await tones(page)).map((x) => x.freq)).toEqual([1760, 1760, 1760]);
+  const half = await page.evaluate(() => window.__master);
+  // the same sound at full volume is twice as loud
+  const full = await page.evaluate(async () => { (await import('/panel/sounds.js')).playSound('timer', 100); return window.__master; });
+  expect(half).toBeGreaterThan(0);
+  expect(half / full).toBeCloseTo(0.5, 5);
 });
 
-test('without the sound option a step end stays silent, as before', async ({ page }) => {
+test('with the Timer done moment off, a step end stays silent', async ({ page }) => {
   await stubAudio(page);
-  const p = await show(page, { focus: 1, break: 1 });
+  const p = await show(page, { focus: 1, break: 1, sound: true }, null, { sounds: { moments: { timer: false } } });
   await p.play();
   await page.clock.fastForward(MIN + 1500);
   await expect(p.label).toHaveText('Break');
@@ -186,7 +171,7 @@ test('without the sound option a step end stays silent, as before', async ({ pag
 
 test('the end of the whole sequence sounds different from a step end', async ({ page }) => {
   await stubAudio(page);
-  const p = await show(page, { sequence: '1 focus, 1 break', rounds: 1, sound: true });
+  const p = await show(page, { sequence: '1 focus, 1 break', rounds: 1 });
   await p.play();
   await page.clock.fastForward(MIN + 1500);
   await expect(p.label).toHaveText('Break');
@@ -200,7 +185,7 @@ test('the end of the whole sequence sounds different from a step end', async ({ 
   expect(done).not.toEqual(step);
 });
 
-test('the night screen keeps the chime silent, as it does the vibration', async ({ page }) => {
+test('the night screen keeps the timer sound silent, as it does the vibration', async ({ page }) => {
   await stubAudio(page);
   await page.clock.install({ time: NOON });
   await page.goto('/panel/style.css');
@@ -213,7 +198,7 @@ test('the night screen keeps the chime silent, as it does the vibration', async 
   });
   await page.goto('/panel/');
   await expect(page.locator('body')).toHaveClass(/night/);
-  await page.evaluate(async () => (await import('/panel/main.js')).chime(100));
+  await page.evaluate(async () => (await import('/panel/main.js')).moment('timer'));
   expect(await tones(page)).toEqual([]);
 });
 
@@ -254,14 +239,15 @@ test('the same step rings once when the panel opens in the day, as before', asyn
   expect(await page.evaluate(() => window.__buzz.length)).toBe(1);
 });
 
-test('the audio output is let go a moment after the chime, and the next chime takes it again', async ({ page }) => {
+test('the audio output is let go a moment after a sound, and the next sound takes it again', async ({ page }) => {
   await stubAudio(page);
-  await show(page, { focus: 1, break: 1, sound: true });
-  await page.evaluate(async () => (await import('/panel/main.js')).chime(60));
+  await show(page, { focus: 1, break: 1 });
+  await page.evaluate(async () => { (await import('/panel/main.js')).moment('timer'); });
   expect(await page.evaluate(() => window.__audio.state)).toBe('running');
-  await page.clock.fastForward(2000);
+  // Run source-ended events, then the idle timer they start, in audio-clock order.
+  await page.clock.runFor(2000);
   expect(await page.evaluate(() => window.__audio.state)).toBe('suspended');
-  await page.evaluate(async () => { window.__tones = []; (await import('/panel/main.js')).chime(60); });
+  await page.evaluate(async () => { window.__tones = []; (await import('/panel/main.js')).moment('timer'); });
   expect(await page.evaluate(() => window.__audio.state)).toBe('running');
   expect((await tones(page)).length).toBeGreaterThan(0);
 });

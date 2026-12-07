@@ -123,4 +123,55 @@ public class AssistantConfigTests
         }
         finally { File.Delete(path); }
     }
+
+    [Fact]
+    public void AssistantVoiceDefaultsAndClamps()
+    {
+        var d = new AssistantConfig();
+        d.Normalize();
+        Assert.Equal("laptop", d.Voice);
+        Assert.Equal("af_heart", d.LaptopVoice);
+        Assert.Equal(1.0, d.LaptopSpeed);
+        Assert.Equal("", d.PhoneEngine);
+        Assert.Equal("", d.PhoneVoice);
+        Assert.Equal(1.0, d.PhoneSpeed);
+        Assert.Equal(1.0, d.PhonePitch);
+        Assert.True(d.WakeReply);
+        Assert.Equal(["Yes?", "Mm-hmm?", "I'm listening."], d.WakeReplies);
+
+        Assert.Equal(1.3, Normalized(x => x.LaptopSpeed = 3).LaptopSpeed);
+        Assert.Equal(0.8, Normalized(x => x.LaptopSpeed = 0.1).LaptopSpeed);
+        Assert.Equal(2.0, Normalized(x => x.PhoneSpeed = 9).PhoneSpeed);
+        Assert.Equal(0.5, Normalized(x => x.PhonePitch = 0).PhonePitch);
+        Assert.Equal(1.0, Normalized(x => x.LaptopSpeed = double.NaN).LaptopSpeed);
+        Assert.Equal("af_heart", Normalized(x => x.LaptopVoice = "zf_xiaobei").LaptopVoice); // not an English voice
+        Assert.Equal("bm_george", Normalized(x => x.LaptopVoice = "bm_george").LaptopVoice);
+        Assert.Equal("laptop", Normalized(x => x.Voice = "cloud").Voice);
+        Assert.Equal("phone", Normalized(x => x.Voice = " Phone ").Voice);
+        Assert.Equal("com.google.android.tts", Normalized(x => x.PhoneEngine = "com.google.android.tts").PhoneEngine);
+        Assert.Equal("", Normalized(x => x.PhoneEngine = "com.evil;rm -rf").PhoneEngine);
+        Assert.Equal(200, Normalized(x => x.PhoneVoice = new string('v', 300)).PhoneVoice.Length);
+
+        Assert.Equal(d.WakeReplies, Normalized(x => x.WakeReplies = []).WakeReplies);
+        Assert.Equal(d.WakeReplies, Normalized(x => x.WakeReplies = ["  ", ""]).WakeReplies);
+        Assert.Equal(10, Normalized(x => x.WakeReplies = Enumerable.Range(0, 12).Select(i => "Reply " + i).ToList()).WakeReplies.Count);
+        Assert.Equal(40, Normalized(x => x.WakeReplies = [new string('a', 60)]).WakeReplies[0].Length);
+        Assert.Equal(["Go ahead."], Normalized(x => x.WakeReplies = ["  Go ahead.  ", "\n"]).WakeReplies);
+    }
+
+    [Fact]
+    public void ThePhoneGetsTheVoiceSettings()
+    {
+        var c = Normalized(x => { x.Voice = "phone"; x.PhoneEngine = "com.google.android.tts"; x.WakeReply = false; });
+        var phone = JsonSerializer.SerializeToElement(c.ForPhone());
+        Assert.Equal("phone", phone.GetProperty("voice").GetString());
+        Assert.Equal("af_heart", phone.GetProperty("laptopVoice").GetString());
+        Assert.Equal(1.0, phone.GetProperty("laptopSpeed").GetDouble());
+        Assert.Equal("com.google.android.tts", phone.GetProperty("phoneEngine").GetString());
+        Assert.Equal("", phone.GetProperty("phoneVoice").GetString());
+        Assert.Equal(1.0, phone.GetProperty("phoneSpeed").GetDouble());
+        Assert.Equal(1.0, phone.GetProperty("phonePitch").GetDouble());
+        Assert.False(phone.GetProperty("wakeReply").GetBoolean());
+        Assert.Equal(3, phone.GetProperty("wakeReplies").GetArrayLength());
+    }
 }

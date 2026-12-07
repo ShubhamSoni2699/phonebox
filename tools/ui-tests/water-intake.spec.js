@@ -15,7 +15,8 @@ async function openWidget(page) {
     localStorage.setItem('cfg', config);
     localStorage.setItem('pb-demo-config', config);
     window.waterBuzzes = [];
-    window.Android = { buzz: pattern => window.waterBuzzes.push(pattern), haptic() {} };
+    // the bridge gets the panel's key first; taps vibrate through buzz too, so the reminders are counted by their pattern
+    window.Android = { buzz: (key, pattern) => window.waterBuzzes.push(pattern), haptic() {} };
   });
   await page.goto('/panel/');
   const widget = page.locator('.w-water-intake');
@@ -41,11 +42,12 @@ test('quick and custom amounts persist locally and reset at midnight', async ({ 
 test('a reminder fires on schedule and stops after reaching the goal', async ({ page }) => {
   const widget = await openWidget(page);
   await page.clock.fastForward(61_000);
-  await expect.poll(() => page.evaluate(() => window.waterBuzzes.length)).toBe(1);
+  const reminders = () => page.evaluate(() => window.waterBuzzes.filter((p) => p === '0,180,110,180').length);
+  await expect.poll(reminders).toBe(1);
   await widget.getByRole('button', { name: '+500 ml' }).click();
   await widget.getByRole('button', { name: '+250 ml' }).click();
   await expect(widget.getByRole('progressbar')).toHaveJSProperty('value', 600);
   await expect(widget.locator('.water-remaining')).toHaveText('0 ml remaining');
   await page.clock.fastForward(61_000);
-  expect(await page.evaluate(() => window.waterBuzzes.length)).toBe(1);
+  expect(await reminders()).toBe(1);
 });
