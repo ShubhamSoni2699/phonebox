@@ -48,6 +48,13 @@ import android.webkit.WebViewClient
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import net.oxog.phonebox.deskpanel.voice.VoiceSettings
+import net.oxog.phonebox.deskpanel.wake.MicAudioSource
+import net.oxog.phonebox.deskpanel.wake.Sensitivity
+import net.oxog.phonebox.deskpanel.wake.DexterWakeEngine
+import net.oxog.phonebox.deskpanel.wake.SherpaWakeEngine
+import net.oxog.phonebox.deskpanel.wake.WakeLoop
+import net.oxog.phonebox.deskpanel.wake.WakePhrases
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.Executors
@@ -83,6 +90,18 @@ class MainActivity : Activity(), SensorEventListener {
     private lateinit var link: AgentLink
     private val panelHome by lazy { PanelHome(this, link) { script -> if (!destroyed) web.evaluateJavascript(script, null) } }
     private lateinit var stream: AgentStream
+    private val micGate by lazy { MicGates.of(this) }
+    private var removeMicListener: (() -> Unit)? = null
+    // The wake word: one listener on its own thread (null without a WebView). The panel turns it on with setWake.
+    @Volatile private var wake: WakeLoop? = null
+    // The voice assistant's spoken replies. While it talks, the wake word does not listen (WakeGate's speaking input).
+    private val speakerLazy: Lazy<Speaker> = lazy {
+        Speaker(this, link, cacheDir, ::reportPhoneVoices) { id, ok ->
+            wake?.change { it.copy(speaking = speaker.speaking) }
+            if (!destroyed) web.evaluateJavascript("window.onSpeechDone && window.onSpeechDone(${JSONObject.quote(id)}, $ok)", null)
+        }
+    }
+    private val speaker by speakerLazy
     @Volatile private var resumed = false
     @Volatile private var volumeKeysFlipPages = true
     private val sensors by lazy { getSystemService(Context.SENSOR_SERVICE) as SensorManager? }
@@ -136,6 +155,8 @@ class MainActivity : Activity(), SensorEventListener {
     private val standbySilenceMs = 12_000L          // this long with no answer at all => not reachable
     private val standbyHandler = Handler(Looper.getMainLooper())
     private val standbyProbes = Executors.newSingleThreadExecutor()
+    private val micReports = Executors.newSingleThreadExecutor()   // one at a time, in order: a report can wait for its timeout
+    private val voiceReports = Executors.newSingleThreadExecutor() // the phone's voices, for the lists in Settings
     private var standbyPowerReceiver: BroadcastReceiver? = null
     private var standbyUsbReceiver: BroadcastReceiver? = null
     private var standbyScreenReceiver: BroadcastReceiver? = null
@@ -365,6 +386,41 @@ class MainActivity : Activity(), SensorEventListener {
         }
     }
 
+    /** Tells the computer the state of the microphone switch, off the UI thread. It sends the state of the gate when it runs,
+     *  so a report that waited behind a slow one is never stale. Nothing is logged: a failed report is sent again at the next
+     *  change or when the stream opens. */
+    /** The phone's text-to-speech engines and voices (JSON from [Speaker]), for the voice lists in Settings. */
+    private fun reportPhoneVoices(json: String) {
+        try {
+            voiceReports.execute {
+                try {
+                    link.request("POST", "/api/panel-home/voice/phone-voices", json.toByteArray(), "application/json", 4000).body.use { }
+                } catch (e: Exception) {
+                    Unit
+                }
+            }
+        } catch (e: RejectedExecutionException) {
+            Unit
+        }
+    }
+
+    private fun reportMicPrivacy() {
+        try {
+            micReports.execute {
+                try {
+                    val value = if (micGate.on) "on" else "off"
+                    val id = java.util.UUID.randomUUID()
+                    val reply = link.request("POST", "/api/panel-home/mic-privacy?id=$id&value=$value", ByteArray(0), "text/plain", 2000)
+                    reply.body.use { }
+                } catch (e: Exception) {
+                    Unit
+                }
+            }
+        } catch (e: RejectedExecutionException) {
+            Unit
+        }
+    }
+
     /** Ask the agent directly, off the UI thread. The page's own polls stop while the WebView idles; this does
      *  not need a CPU wakelock to keep going: holding one would take WAKE_LOCK, a permission this feature
      *  deliberately does not add (upstream ships without it), so while the device idles these probes simply
@@ -423,6 +479,56 @@ class MainActivity : Activity(), SensorEventListener {
         standbyDismissKeyguard()
     }
 
+    /**
+     * The wake word listens on the "wake" thread (WakeLoop). Its inputs: the panel (setWake: on, phrase, sensitivity,
+     * laptop online), the lifecycle (resumed), the privacy switch, the microphone permission, Dictation and the Intercom
+     * recorder. Every change is posted to that thread.
+     */
+    private fun startWake() {
+        val loop = WakeLoop(
+            engine = {
+                when (it.phrase) {
+                    "dexter", "hey-dexter" -> DexterWakeEngine.create(this, it.phrase, it.sensitivity)
+                    else -> SherpaWakeEngine.create(this, it.phrase, it.sensitivity)
+                }
+            },
+            audio = { MicAudioSource(this) },
+            clock = SystemClock::elapsedRealtime,
+            onDetected = { phrase ->
+                runOnUiThread { onWakeWord(phrase) }
+            },
+            onState = { s ->
+                runOnUiThread { if (!destroyed) web.evaluateJavascript("window.onWakeState && window.onWakeState('${s.js}')", null) }
+            },
+            onError = { e -> Log.e(WAKE_TAG, "wake word stopped", e) },
+        )
+        wake = loop
+        dictation.onActive = { active -> loop.change { it.copy(dictating = active) } }
+        panelHome.onRecording = { on -> loop.change { it.copy(recording = on) } }
+        loop.start()
+    }
+
+    // below Android 6 the microphone is granted when the app is installed
+    private fun micGranted() = Build.VERSION.SDK_INT < 23 ||
+        checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
+    /** A detection (the listener has closed the microphone): the panel takes the turn and plays the listen moment (sound and vibration). */
+    private fun onWakeWord(phrase: String) {
+        if (destroyed || !resumed || !micGate.canOpen()) {
+            wake?.release()
+            return
+        }
+        Log.i(WAKE_TAG, "detected $phrase")
+        web.evaluateJavascript("window.onWakeWord && window.onWakeWord(${JSONObject.quote(phrase)})", null)
+    }
+
+    private fun hapticTick() {
+        val v = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator? ?: return
+        if (!v.hasVibrator()) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) v.vibrate(VibrationEffect.createOneShot(14, VibrationEffect.DEFAULT_AMPLITUDE))
+        else @Suppress("DEPRECATION") v.vibrate(14)
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -430,6 +536,7 @@ class MainActivity : Activity(), SensorEventListener {
         link = AgentLink(this)
         stream = AgentStream(link) { event, data ->
             markHostAnswer()   // a beat on the live stream is proof of life too
+            if (event == "open") reportMicPrivacy()   // the computer may have missed a change while the stream was down
             val js = "window.onAgentStream && window.onAgentStream(${JSONObject.quote(event)}, ${JSONObject.quote(data)})"
             runOnUiThread { if (!destroyed) web.evaluateJavascript(js, null) }
         }
@@ -499,6 +606,15 @@ class MainActivity : Activity(), SensorEventListener {
         if (documentStartKey)
             WebViewCompat.addDocumentStartJavaScript(web, panelBootstrap(), setOf(PANEL_ORIGIN))
         web.addJavascriptInterface(Bridge(), "Android")
+        startWake()
+        synchronized(micGate) {
+            wake?.privacyChanged(micGate.on)
+            removeMicListener = micGate.addListener { on ->
+                wake?.privacyChanged(on)
+                runOnUiThread { if (!destroyed) web.evaluateJavascript("window.onMicPrivacy && window.onMicPrivacy($on)", null) }
+                reportMicPrivacy()
+            }
+        }
         // Lets you debug the panel from the computer via chrome://inspect.
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
 
@@ -765,6 +881,8 @@ class MainActivity : Activity(), SensorEventListener {
         ClipboardService.sync(applicationContext) // Phone bridge: starts, stops or reconnects it to match the switch
         if (!hasWeb) return
         resumed = true
+        val granted = micGranted() // the permission may have changed in Android's settings meanwhile
+        wake?.change { it.copy(resumed = true, micGranted = granted) }
         if (standbyMode != "off") {
             standbyHandler.removeCallbacks(standbyTick)
             standbyHandler.post(standbyTick)
@@ -792,6 +910,8 @@ class MainActivity : Activity(), SensorEventListener {
         if (requestCode == 67) panelHome.permission(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
         if (requestCode == Dictation.PERMISSION_REQUEST)
             dictation.onPermission(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
+        val granted = micGranted()
+        wake?.change { it.copy(micGranted = granted) }
     }
 
     private fun pushPhoneMedia(json: String) {
@@ -803,8 +923,10 @@ class MainActivity : Activity(), SensorEventListener {
         resumed = false
         link.searchesAutomatically = false
         PhoneMediaMonitor.onChange = null
+        wake?.change { it.copy(resumed = false) }
         if (hasWeb) panelHome.closeRecorder()
         dictation.cancel(0) // the microphone is never left open behind another app or a dark screen
+        if (speakerLazy.isInitialized()) speaker.stop() // nobody is in front of the panel to hear the reply
         sensors?.unregisterListener(this)
         stream.stop()
         // WebView.onPause() leaves JavaScript running: tell the panel to stop polling and refreshing while nobody sees it
@@ -825,7 +947,13 @@ class MainActivity : Activity(), SensorEventListener {
         standbyUsbReceiver?.let { runCatching { unregisterReceiver(it) } }
         standbyScreenReceiver?.let { runCatching { unregisterReceiver(it) } }
         standbyProbes.shutdownNow()
+        micReports.shutdownNow()
+        voiceReports.shutdownNow()
+        wake?.close()
+        if (speakerLazy.isInitialized()) speaker.close()
         dictation.cancel(0)
+        dictation.release()
+        removeMicListener?.invoke()
         sensors?.unregisterListener(this)
         stream.stop()
         if (hasWeb) panelHome.destroy()
@@ -886,7 +1014,13 @@ class MainActivity : Activity(), SensorEventListener {
         }
         // only the panel itself, never a frame: a widget's frame keeps the panel's origin with allow-same-origin if its
         // page navigates to the panel's own address, and the origin rule alone would give that frame the key too
-        return "if(window.top===window){window.__phoneboxKey='$bridgeKey';window.__phoneboxLanguages=$languages;}"
+        return """if (window.top === window) {
+            window.__phoneboxLanguages = $languages;
+            if (window.__phoneboxKey !== '$bridgeKey') {
+                window.__phoneboxKey = '$bridgeKey';
+                window.dispatchEvent(new Event('phonebox-bridge-ready'));
+            }
+        }""".trimIndent()
     }
 
     private fun loadPanel() = web.loadUrl("$PANEL_ORIGIN/assets/www/index.html")
@@ -942,6 +1076,14 @@ class MainActivity : Activity(), SensorEventListener {
     inner class Bridge {
         private fun ok(key: String) = key == bridgeKey
 
+        /** Microphone privacy: true when the microphone is off. */
+        @JavascriptInterface fun micPrivacy(key: String): Boolean = ok(key) && micGate.on
+        /** [source] is "panel" or "laptop"; a blank [request] means none. */
+        @JavascriptInterface fun setMicPrivacy(key: String, on: Boolean, source: String, request: String) {
+            if (!ok(key)) return
+            val from = if (source == "laptop") MicGate.Source.LAPTOP else MicGate.Source.PANEL
+            micGate.set(on, from, request.take(64))
+        }
         @JavascriptInterface fun recordIntercom(key: String) { if (ok(key)) runOnUiThread { if (resumed) panelHome.recorder() } }
         @JavascriptInterface fun closeIntercom(key: String) { if (ok(key)) runOnUiThread { panelHome.closeRecorder() } }
         @JavascriptInterface fun submitHomeVoice(key: String, id: String, json: String) { if (ok(key) && resumed) panelHome.voice(id, json) }
@@ -1015,13 +1157,7 @@ class MainActivity : Activity(), SensorEventListener {
         }
 
         @JavascriptInterface
-        fun haptic(key: String) {
-            if (!ok(key)) return
-            val v = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator? ?: return
-            if (!v.hasVibrator()) return
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) v.vibrate(VibrationEffect.createOneShot(14, VibrationEffect.DEFAULT_AMPLITUDE))
-            else @Suppress("DEPRECATION") v.vibrate(14)
-        }
+        fun haptic(key: String) { if (ok(key)) hapticTick() }
 
         /** Notification vibration; pattern is a "wait,vibrate,wait,vibrate..." list of milliseconds. */
         @JavascriptInterface
@@ -1222,9 +1358,74 @@ class MainActivity : Activity(), SensorEventListener {
 
         @JavascriptInterface
         fun cancelListening(key: String, id: Int) { if (ok(key) && id > 0) dictation.cancel(id) }
+
+        /**
+         * Wake word: [json] is {enabled, phrase, sensitivity, online} (the assistant's settings and whether the laptop
+         * answers). A detection reaches the panel as window.onWakeWord(phraseId); each state as window.onWakeState(state).
+         */
+        @JavascriptInterface
+        fun setWake(key: String, json: String) {
+            if (!ok(key)) return
+            val o = try { JSONObject(json) } catch (e: org.json.JSONException) { return }
+            val enabled = o.optBoolean("enabled", false)
+            val phrase = WakePhrases.normalize(o.optString("phrase", ""))
+            val sensitivity = Sensitivity.entries.firstOrNull { it.name.equals(o.optString("sensitivity", ""), ignoreCase = true) }
+                ?: Sensitivity.NORMAL
+            val online = o.optBoolean("online", false)
+            wake?.change { it.copy(enabled = enabled, phrase = phrase, sensitivity = sensitivity, online = online) }
+        }
+
+        /** The wake word's state: armed, off, privacy, offline, busy, mic-busy, no-permission or unsupported. */
+        @JavascriptInterface
+        fun wakeState(key: String): String = if (ok(key)) wake?.state?.js ?: "unsupported" else ""
+
+        /** The panel ended the turn that the wake word started: the phone listens again 1.5 s later. */
+        @JavascriptInterface
+        fun releaseWake(key: String) { if (ok(key)) wake?.release() }
+
+        /**
+         * Says a reply of the voice assistant aloud; window.onSpeechDone(id, ok) follows when it ends. False: the phone has
+         * no text-to-speech engine, or the panel is not in front.
+         */
+        @JavascriptInterface
+        fun speak(key: String, text: String, id: String): Boolean {
+            if (!ok(key) || !resumed || text.length > 4000 || id.length > 64) return false
+            if (!speaker.speak(text, id)) return false
+            wake?.change { it.copy(speaking = true) }
+            return true
+        }
+
+        /** The voice settings ({voice, laptopVoice, laptopSpeed, phoneEngine, phoneVoice, phoneSpeed, phonePitch, wakeReplies}). */
+        @JavascriptInterface
+        fun setVoice(key: String, json: String) {
+            if (!ok(key) || json.length > 20_000) return
+            VoiceSettings.parse(json)?.let { speaker.configure(it) }
+        }
+
+        /**
+         * Says a short wake reply ("Yes?"); window.onSpeechDone(id, ok) follows when it ends, like [speak]. False: it
+         * cannot be said, and the panel listens at once.
+         */
+        @JavascriptInterface
+        fun speakCue(key: String, text: String, id: String): Boolean {
+            if (!ok(key) || !resumed || text.length > 200 || id.length > 64) return false
+            if (!speaker.speakCue(text, id)) return false
+            wake?.change { it.copy(speaking = true) }
+            return true
+        }
+
+        @JavascriptInterface
+        fun stopSpeaking(key: String) { if (ok(key) && speakerLazy.isInitialized()) speaker.stop() }
+
+        /** A request to the voice assistant, posted by the app: the answer comes as window.onHomeAssistantResult(id, result). */
+        @JavascriptInterface
+        fun askAssistant(key: String, id: String, mode: String, conversation: String, json: String) {
+            if (ok(key) && resumed) panelHome.ask(id, mode, conversation, json)
+        }
     }
 
     companion object {
+        private const val WAKE_TAG = "PhoneBoxWake"
         private const val ASSET_HOST = "appassets.androidplatform.net"
         private const val PANEL_ORIGIN = "http://$ASSET_HOST"
         private const val STORAGE_MOVED = "storage-moved-to-http"

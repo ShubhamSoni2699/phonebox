@@ -4,8 +4,9 @@
 import { designGrid, gridForViewport, hasUprightLayout, landscapePlace, placeWidget, portraitLayout, uprightPlace, UPRIGHT_COLS, UPRIGHT_ROWS, widgetsOnGrid } from './grid.js';
 import { W } from './registry.js';
 import './appearance.js';
-import { orderHomePages, homeNav, displayNow, homeConnectionReset, homePulse, closeHomeDialog, leaveServer } from './panel-home.js';
+import { orderHomePages, homeNav, homeWakeSync, homeVoiceSync, displayNow, homeConnectionReset, homePulse, closeHomeDialog, leaveServer } from './panel-home.js';
 import { cached } from './widgets/helpers.js';
+import { DEFAULT_SOUNDS, playSound, vibrationPattern } from './sounds.js';
 import './widgets/basic.js';
 import './widgets/stack.js';
 import './widgets/time.js';
@@ -67,7 +68,7 @@ export const $ = (id) => document.getElementById(id);
 // The native bridge (window.Android) is in every frame, sandboxed widgets included, so each call carries a key that only
 // the panel's own frames receive (MainActivity.bridgeKey). This wrapper adds it.
 const BRIDGE = ['battery', 'buzz', 'haptic', 'is24Hour', 'pcs', 'connectionSettings', 'selectPc', 'forgetPc', 'setBrightness', 'setHomeScreen', 'setOrientation',
-  'setPinned', 'setVolumeKeys', 'setStandby', 'setLanguage', 'transport', 'sensors', 'version', 'canListen', 'listen', 'stopListening', 'cancelListening', 'trackpad', 'canWake', 'wakePc', 'openBridge', 'phoneMedia', 'phoneMediaArt', 'phoneMediaControl', 'phoneAudio', 'phoneVolume', 'phoneMute', 'openGitHubPullRequest','recordIntercom','closeIntercom','submitHomeVoice','probeHome','openHomeService'];
+  'setPinned', 'setVolumeKeys', 'setStandby', 'setLanguage', 'transport', 'sensors', 'version', 'canListen', 'listen', 'stopListening', 'cancelListening', 'trackpad', 'canWake', 'wakePc', 'openBridge', 'phoneMedia', 'phoneMediaArt', 'phoneMediaControl', 'phoneAudio', 'phoneVolume', 'phoneMute', 'openGitHubPullRequest','recordIntercom','closeIntercom','submitHomeVoice','probeHome','openHomeService','micPrivacy','setMicPrivacy','setWake','wakeState','releaseWake','speak','stopSpeaking','setVoice','speakCue','askAssistant'];
 export const bridge = typeof Android === 'undefined' ? null : Object.fromEntries(BRIDGE.filter((m) => typeof Android[m] === 'function')
   .map((m) => [m, (...args) => Android[m](window.__phoneboxKey || '', ...args)]));
 // Live preview inside the agent's layout editor: the layout comes from the editor (unsaved), not from the agent.
@@ -90,6 +91,7 @@ export const DEFAULT_CFG = {
   night: { enabled: true, start: '00:30', end: '07:30', brightness: 0.02 },
   display: { showSeconds: true, idleReturnSec: 90, vibrate: true, finishToast: true, finishSound: false, approvalSound: false, finishSoundVolume: 70, volumeKeys: true, nightWhenUnreachable: false, unreachableNightDelayMin: 5, pageBar: 'dots', pageBarSide: 'bottom' },
   opencode: { alwaysCountdownSec: 10 },
+  sounds: DEFAULT_SOUNDS,
   pages: FALLBACK_PAGES,
   shortcuts: [],
 };
@@ -191,45 +193,68 @@ export async function api(path, method = 'GET', timeout = 2500) {
   } finally { clearTimeout(t); }
 }
 
-export const haptic = () => { try { bridge && bridge.haptic(); } catch (_) {} };
-export const buzz = (p) => { try { if (bridge && !nightOn && cfg.display?.vibrate !== false) bridge.buzz(p); } catch (_) {} };
-// One AudioContext for the whole panel: Chrome limits how many can be open, so a new one per chime would run out.
-// It is suspended a second after the last tone, so a panel that runs all day doesn't keep an audio output open.
-let chimeCtx = null, chimeIdle = 0;
+// ---------------------------------------------------------------- sounds and vibration
+const STRENGTHS = ['off', 'light', 'strong'];
 /**
- * A short tone for timers, made with Web Audio so the app needs no sound file. Silent on the night screen, like
- * buzz(). volume is a percentage (10–100); finished plays a rising three-note pattern instead of two beeps.
+ * The owner's Settings › Display › Sounds and vibration: cfg.sounds over the defaults, each moment's switch on its own.
+ * An agent from before the section sends none: then the old display switches give the volume and turn vibration off.
  */
-export const chime = (volume, finished = false) => {
+export function soundSettings() {
+  const legacy = !cfg.sounds || cfg.sounds === DEFAULT_SOUNDS;
+  const s = legacy ? { volume: cfg.display?.finishSoundVolume, vibration: cfg.display?.vibrate === false ? 'off' : undefined } : cfg.sounds;
+  const own = s.moments && typeof s.moments === 'object' ? s.moments : {};
+  const moments = { ...DEFAULT_SOUNDS.moments };
+  for (const k of Object.keys(moments)) if (typeof own[k] === 'boolean') moments[k] = own[k];
+  const volume = Number(s.volume);
+  return {
+    on: typeof s.on === 'boolean' ? s.on : DEFAULT_SOUNDS.on,
+    volume: s.volume != null && s.volume !== '' && Number.isFinite(volume) ? Math.max(10, Math.min(100, Math.round(volume))) : DEFAULT_SOUNDS.volume,
+    vibration: STRENGTHS.includes(s.vibration) ? s.vibration : DEFAULT_SOUNDS.vibration,
+    moments,
+  };
+}
+
+// The work feed carries a session ID, while the approval feed carries individual request IDs.
+const waitingWithoutCard = new Set();
+const announcedCards = new Map();
+function approvalSession(card) {
+  if (!card.session) return null;
+  const tool = card.source === 'Claude Code' ? 'claude' : card.source?.toLowerCase();
+  return tool ? tool + ':' + card.session : null;
+}
+// a page change this soon after a touch is the user's own page turn (a rule's switch comes with no touch): the swipe moment
+const USER_TURN_MS = 1500;
+
+/**
+ * Plays a moment: its vibration (pattern: a widget's own, such as the timer's) and its sound, each as the owner set them.
+ * Nothing on the night screen, and nothing when the moment's switch is off. sound / vibrate: false leave out that half.
+ * Resolves when the sound ends, at once without one.
+ */
+export function moment(name, { pattern = '', sound = true, vibrate = true } = {}) {
   try {
-    if (nightOn) return;
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return;
-    if (!chimeCtx) chimeCtx = new Ctx();
-    // a context made without a tap starts suspended in a desktop browser; the phone's WebView allows playback
-    if (chimeCtx.state === 'suspended') { const r = chimeCtx.resume(); if (r && r.catch) r.catch(() => {}); }
-    const peak = 0.4 * Math.min(100, Math.max(10, +volume || 60)) / 100; // below 1, so two notes never clip
-    const notes = finished ? [660, 880, 1100] : [880, 880];
-    const t0 = chimeCtx.currentTime + 0.02;
-    notes.forEach((freq, i) => {
-      const at = t0 + i * 0.25, osc = chimeCtx.createOscillator(), gain = chimeCtx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, at);
-      gain.gain.setValueAtTime(0.0001, at);
-      gain.gain.linearRampToValueAtTime(peak, at + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.22); // a quick fade-out, no click at the end
-      osc.connect(gain);
-      gain.connect(chimeCtx.destination);
-      osc.start(at);
-      osc.stop(at + 0.24);
-    });
-    clearTimeout(chimeIdle);
-    const ctx = chimeCtx;
-    chimeIdle = setTimeout(() => {
-      try { if (ctx.state === 'running' && ctx.suspend) { const r = ctx.suspend(); if (r && r.catch) r.catch(() => {}); } } catch (_) {}
-    }, (notes.length * 0.25 + 1) * 1000);
+    if (nightOn) return Promise.resolve();
+    const s = soundSettings();
+    if (!s.moments[name]) return Promise.resolve();
+    const p = vibrate ? vibrationPattern(name, s.vibration, pattern) : '';
+    if (p && bridge?.buzz) bridge.buzz(p);
+    return sound && s.on ? playSound(name, s.volume) : Promise.resolve();
+  } catch (_) { return Promise.resolve(); }
+}
+
+/**
+ * A tap: vibrates at the Vibration setting also on the night screen (as taps always did), and clicks when the Button
+ * tap moment is on (never at night). The motor is driven directly: the phone's own touch feedback is weak or off.
+ */
+export const haptic = () => {
+  try {
+    const s = soundSettings();
+    const p = vibrationPattern('tap', s.vibration);
+    if (p && bridge) { if (bridge.buzz) bridge.buzz(p); else bridge.haptic?.(); }
+    if (s.on && s.moments.tap && !nightOn) playSound('tap', s.volume);
   } catch (_) {}
 };
+/** A vibration with its own pattern and no sound (the trackpad, a page-switch countdown): still on the night screen and with vibration off. */
+export const buzz = (p) => { try { if (bridge && !nightOn && soundSettings().vibration !== 'off') bridge.buzz(p); } catch (_) {} };
 export const transport = () => { try { return bridge ? bridge.transport() : ''; } catch (_) { return ''; } };
 
 /** h('div', 'cls', child, 'text', [more]) */
@@ -1144,36 +1169,43 @@ export const S_ORDER = { waiting: 0, failed: 1, busy: 2, shell: 3, completed: 4,
 export const prevStatus = new Map();
 export let workLoaded = false;
 
-/** Vibrates and shows a toast when a session finishes or starts waiting for input; the finish toast can be turned off. */
+/**
+ * Shows a toast when a session finishes or starts waiting for input (the finish toast can be turned off), and plays one
+ * moment for the whole poll, the most urgent: approval (waiting), then error (a failed WorkBuddy turn), then done.
+ */
 export function notifyTransitions(sessions) {
-  let finished = 0;
+  let finished = 0, waiting = 0, failed = 0;
   for (const s of sessions) {
     const before = prevStatus.get(s.id);
+    if (s.status !== 'waiting') waitingWithoutCard.delete(s.id);
     if (workLoaded && before && before !== s.status) {
       if (s.status === 'waiting') {
-        buzz('0,90,90,90,90,160');
+        if (!approvals.some(card => approvalSession(card) === s.id && announcedCards.has(card.id))) {
+          waitingWithoutCard.add(s.id);
+          waiting++;
+        }
         toast(s.waitingFor || t('panel.needsInput'), 'err', s.name);
       } else if (s.status === 'idle' && (before === 'busy' || before === 'shell')) {
-        buzz('0,70,110,70');
         if (cfg.display?.finishToast !== false) toast(t('panel.sessionFinished', { name: s.name }), 'ok');
         finished++;
       }
       // WorkBuddy has no idle: its busy turn ends as completed, stopped or failed. A failed turn
-      // reads as a failure (the error buzz and toast, shown like a waiting prompt even with the
+      // reads as a failure (the error moment and toast, shown like a waiting prompt even with the
       // finish toast off), and a feed that went quiet (unknown) says nothing: the row's STALE badge
       // shows it, and a lost feed is not a finished turn.
       else if (s.tool === 'workbuddy' && before === 'busy' && s.status === 'failed') {
-        buzz('0,90,90,90,90,160');
+        failed++;
         toast(t('sess.failed'), 'err', s.name);
       } else if (s.tool === 'workbuddy' && before === 'busy' && (s.status === 'completed' || s.status === 'stopped')) {
-        buzz('0,70,110,70');
         if (cfg.display?.finishToast !== false) toast(t('panel.sessionFinished', { name: s.name }), 'ok');
         finished++;
       }
     }
     prevStatus.set(s.id, s.status);
   }
-  if (finished > 0 && cfg.display?.finishSound) chime(cfg.display.finishSoundVolume ?? 70, true);
+  if (waiting > 0) moment('approval');
+  else if (failed > 0) moment('error');
+  else if (finished > 0) moment('done');
   workLoaded = true;
 }
 
@@ -1408,10 +1440,12 @@ export const levelOf = (v) => v.level || (typeof v.value === 'string' ? (/^(ok|p
 // ---------------------------------------------------------------- notifications (POST /api/notify)
 export function handleNotify(d) {
   const level = d.level === 'error' ? 'err' : d.level === 'ok' || d.level === 'success' ? 'ok' : d.level === 'warn' ? 'warn' : '';
+  // a notice that wakes the night screen vibrates once it is awake, as before, but plays no sound: it came at night
+  const atNight = !!nightOn;
   if (d.wake && nightOn) { wakeUntil = Date.now() + 30_000; setNight(false); }
   undim();
   toast(d.text || '', level, d.title || '', d.seconds || 5);
-  if (d.vibrate !== false) buzz(level === 'err' ? '0,90,90,90,90,160' : '0,70,110,70');
+  moment(level === 'err' ? 'error' : 'notify', { vibrate: d.vibrate !== false, sound: !atNight });
   D.notes.unshift({ title: d.title || '', text: d.text || '', level: d.level || 'info', at: Date.now() });
   D.notes = D.notes.slice(0, 30);
   store.set('notes', D.notes);
@@ -1484,19 +1518,25 @@ export function renderApproval() {
   const a = approvals[0];
   const box = $('approval');
   if (!a) { box.hidden = true; approvalShown = null; detailExpanded = false; stopAlwaysCountdown(); return; }
+  let fresh = false;
   if (approvalShown !== a.id) {
     approvalShown = a.id;
     // a high-risk card opens with the full command on screen: the
     // truncated text is exactly where a dangerous tail would hide
     detailExpanded = !!a.highRisk;
+    fresh = true;
     clearConfirmAllow();
     $('apAllow').textContent = t('panel.allow');
     lastTouch = Date.now();
     undim();
-    // before the night screen wakes: chime() keeps quiet at night, like the finish sound
-    if (cfg.display?.approvalSound) chime(cfg.display.finishSoundVolume ?? 70);
+    // the card wakes the night screen and vibrates once it is awake, as before; the sound stays off for a card that came at night
+    const atNight = !!nightOn;
     if (nightOn) { wakeUntil = Date.now() + 60_000; setNight(false); }
-    buzz('0,120,80,120,80,240');
+    for (const [id, expiresAt] of announcedCards) if (expiresAt <= approvalNow()) announcedCards.delete(id);
+    if (!announcedCards.has(a.id)) {
+      announcedCards.set(a.id, a.expiresAt || approvalNow() + 3600000);
+      if (!waitingWithoutCard.delete(approvalSession(a))) moment('approval', { sound: !atNight });
+    }
     // A prompt whose answer is still in flight comes back locked: it can be shown again while its own post runs.
     // The Send button and the typed draft belong to the previous question: this one starts clean.
     $('apAllow').disabled = $('apDeny').disabled = $('apAlways').disabled = $('apSkip').disabled = $('apCustomSend').disabled = submitting.has(a.id);
@@ -1567,6 +1607,8 @@ export function renderApproval() {
   $('apPattern').textContent = pattern;
   $('apPattern').hidden = !pattern;
   box.hidden = false;
+  // A new card is read from its top. Only once the card shows: Chrome gives a hidden scroller back its old position.
+  if (fresh) $('apBody').scrollTop = 0;
   tickApproval();
 }
 
@@ -1673,7 +1715,10 @@ setInterval(() => { if (!PREVIEW && !idle()) loadApprovals(); }, 5000);
 export async function decide(decision, value, label) {
   const a = approvals[0];
   if (!a || submitting.has(a.id)) return;
-  haptic();
+  // Allow (and Allow always) and Deny play their moments, which vibrate too; with the moment off it is a plain tap
+  const answerMoment = decision === 'deny' ? 'deny' : decision === 'allow' || decision === 'always' ? 'allow' : '';
+  if (answerMoment && !nightOn && soundSettings().moments[answerMoment]) moment(answerMoment);
+  else haptic();
   submitting.add(a.id);
   $('apAllow').disabled = $('apDeny').disabled = $('apAlways').disabled = $('apSkip').disabled = $('apCustomSend').disabled = true;
   document.querySelectorAll('#apChoices .ap-opt').forEach((b) => { b.disabled = true; });
@@ -1808,6 +1853,8 @@ export function handleEvent(e) {
   if (e.kind === 'approval' || e.kind === 'approval-done') loadApprovals();
   else if (e.kind === 'push' && e.data) applyPushChange(e.data);
   else if (e.kind === 'notify' && e.data) handleNotify(e.data);
+  else if (e.kind === 'mic-privacy' && e.data) window.dispatchEvent(new CustomEvent('phonebox-mic-privacy', { detail: e.data }));
+  else if (e.kind === 'assistant' && e.data) window.dispatchEvent(new CustomEvent('phonebox-assistant', { detail: e.data }));
   else if (e.kind === 'goto' && e.data) {
     // "next" and "prev" are relative: the panel alone knows which page it shows, so they step without a queue (#616).
     // They carry e.data.step, not e.data.page: a page id called "next" or "prev" must keep working through the queue.
@@ -1862,6 +1909,8 @@ function pageLayout(page, viewport, designed) {
 export function buildLayout() {
   const enabled = (cfg.pages || []).filter((p) => p.enabled !== false && Array.isArray(p.widgets));
   const next = enabled.length ? orderHomePages(enabled) : FALLBACK_PAGES;
+  homeWakeSync(next); // assistant-only changes can leave the layout key unchanged
+  homeVoiceSync();
   const viewport = gridForViewport(window.innerWidth, window.innerHeight, gridOptions());
   const portrait = viewport.portrait;
   const designed = designGrid(window.innerWidth, window.innerHeight, gridOptions());
@@ -2500,6 +2549,7 @@ export function onScroll() {
   if (p === curPage) return;
   const prev = curPage;
   curPage = p;
+  if (prev >= 0 && Date.now() - lastUserTouch < USER_TURN_MS) moment('swipe');
   if (prev >= 0 && pagePaused) setPagePaused(false, { feedback: false, resume: false });
   updateDots();
   flashTitle();
@@ -3021,7 +3071,9 @@ export function setNight(on) {
 
 /** Turns AOD on (the night screen now, until turned off) or off (back to the page, like a tap on the night screen). */
 export function setAod(on) {
+  const was = aodOn;
   aodOn = !PREVIEW && on;
+  if (aodOn && !was) moment('toggleOn'); // before the night screen comes, which is silent
   store.set('aod', aodOn);
   document.body.classList.toggle('aod', aodOn);
   clearTimeout(aodExitTimer);
@@ -3033,6 +3085,7 @@ export function setAod(on) {
     renderAodWeather();
     loadWeather();
   } else if (nightOn) wakeFromNight();
+  if (!aodOn && was) moment('toggleOff'); // once the page is back
   renderAodBtn();
 }
 
@@ -3418,8 +3471,9 @@ export function setOnline(on) {
   const changed = online !== on;
   if (!on && changed) unreachableSince = unreachableSince || Date.now();
   if (on && changed) unreachableSince = 0;
+  if (changed && online !== null) moment(on ? 'connect' : 'disconnect');
   online = on;
-  if (changed) { homeConnectionReset(); homePulse(); }
+  if (changed) { homeWakeSync(); homeVoiceSync(); homeConnectionReset(); homePulse(); }
   reconcileUnreachableNight();
   if (changed) emit('state');
 }

@@ -39,7 +39,7 @@ internal static class PanelHome
 
     private static IEnumerable<WidgetConfig> Widgets(HttpRequest req, AgentConfig cfg) =>
         cfg.PagesFor(req.Headers["X-PhoneBox-Device"].ToString()).Where(p => p.Enabled).SelectMany(p => p.Widgets ?? []);
-    private static WidgetConfig? GroupWidget(HttpRequest req, AgentConfig cfg) =>
+    internal static WidgetConfig? GroupWidget(HttpRequest req, AgentConfig cfg) =>
         Widgets(req, cfg).FirstOrDefault(w => w.Type == "pagebuttons" && w.Bool("grouped") == true);
 
     internal static Dictionary<string, string> Services(AgentConfig cfg)
@@ -62,7 +62,7 @@ internal static class PanelHome
         return urls;
     }
 
-    private static async Task<int> Probe(string url, CancellationToken ct)
+    internal static async Task<int> Probe(string url, CancellationToken ct)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
         deadline.CancelAfter(TimeSpan.FromSeconds(4));
@@ -114,13 +114,13 @@ internal static class PanelHome
     }
 
     private static IResult Error(string message, int status) => Results.Json(new { error = message }, statusCode: status);
-    private static Dictionary<string, string> Workspaces(WidgetConfig widget)
+    internal static Dictionary<string, string> Workspaces(WidgetConfig widget)
     {
         var dirs = new Dictionary<string, string> { ["home"] = Home };
         if (widget.Str("voiceWorkspace") is { } dir && Path.IsPathFullyQualified(dir) && Directory.Exists(dir)) dirs["project"] = dir;
         return dirs;
     }
-    private static string? Executable(string client) => client is "claude" or "codex" or "agy"
+    internal static string? Executable(string client) => client is "claude" or "codex" or "agy"
         ? ToolProcess.Find(client) ?? (File.Exists(Path.Combine(Home, ".local", "bin", client)) ? Path.Combine(Home, ".local", "bin", client) : null) : null;
     internal sealed record VoiceTask(string? Client, string? Prompt, string? Workspace, string? Session);
 
@@ -132,24 +132,32 @@ internal static class PanelHome
         VoiceTask? task;
         try { task = await req.ReadFromJsonAsync<VoiceTask>(); }
         catch (Exception e) when (e is JsonException or InvalidOperationException) { return Error("Invalid voice request.", 400); }
+        var (start, status, error) = PrepareTask(widget, task, monitor);
+        if (start == null) return Error(error!, status);
+        if (!Claim(id)) return Error("This task was already submitted. Check the laptop terminal.", 409);
+        return OpenTerminal(start) is { } failure ? Error(failure, 500) : Results.Json(new { opened = true });
+    }
+
+    internal static (ProcessStartInfo? Start, int Status, string? Error) PrepareTask(WidgetConfig widget, VoiceTask? task, SessionMonitor monitor)
+    {
         if (task?.Client is not ("claude" or "codex" or "agy") || task.Prompt?.Trim() is not { Length: > 0 and <= 2000 } prompt ||
-            prompt.Any(c => char.IsControl(c) && c != '\n' && c != '\t')) return Error("Choose a client and review the transcript.", 400);
+            prompt.Any(c => char.IsControl(c) && c != '\n' && c != '\t')) return (null, 400, "Choose a client and review the transcript.");
         var executable = Executable(task.Client);
-        if (!OperatingSystem.IsLinux() || executable == null) return Error("The selected CLI is unavailable on this laptop.", 409);
+        if (!OperatingSystem.IsLinux() || executable == null) return (null, 409, "The selected CLI is unavailable on this laptop.");
         var dirs = Workspaces(widget);
         string? cwd, session = null;
         if (!string.IsNullOrEmpty(task.Session))
         {
             var row = monitor.Snapshot().FirstOrDefault(s => s.Id == task.Session && s.Tool == (task.Client == "agy" ? "antigravity" : task.Client));
-            if (row?.VoiceSession is null) return Error("That session is no longer available.", 409);
-            if (row.Status is "busy" or "waiting" or "shell") return Error("Wait for the current turn to finish before sending.", 409);
+            if (row?.VoiceSession is null) return (null, 409, "That session is no longer available.");
+            if (row.Status is "busy" or "waiting" or "shell") return (null, 409, "Wait for the current turn to finish before sending.");
             session = row.VoiceSession;
             cwd = row.VoiceDirectory;
         }
         else dirs.TryGetValue(task.Workspace ?? "", out cwd);
-        if (cwd == null || !Path.IsPathFullyQualified(cwd) || !Directory.Exists(cwd)) return Error("That workspace is unavailable.", 409);
+        if (cwd == null || !Path.IsPathFullyQualified(cwd) || !Directory.Exists(cwd)) return (null, 409, "That workspace is unavailable.");
         var terminal = ToolProcess.Find("ptyxis") ?? ToolProcess.Find("xterm");
-        if (terminal == null) return Error("Install Ptyxis or xterm to open an interactive CLI.", 409);
+        if (terminal == null) return (null, 409, "Install Ptyxis or xterm to open an interactive CLI.");
         var start = new ProcessStartInfo(terminal) { UseShellExecute = false, WorkingDirectory = cwd };
         if (Path.GetFileName(terminal) == "ptyxis")
         {
@@ -165,13 +173,24 @@ internal static class PanelHome
         }
         if (task.Client == "agy") start.ArgumentList.Add("--prompt-interactive=" + prompt);
         else { start.ArgumentList.Add("--"); start.ArgumentList.Add(prompt); }
-        if (!Claim(id)) return Error("This task was already submitted. Check the laptop terminal.", 409);
+        return (start, 200, null);
+    }
+
+    internal static string? OpenTerminal(ProcessStartInfo start)
+    {
         try
         {
             using var process = Process.Start(start);
-            return process == null ? Error("The terminal could not be opened.", 500) : Results.Json(new { opened = true });
+            return process == null ? "The terminal could not be opened." : null;
         }
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException)
-        { return Error("The terminal could not be opened.", 500); }
+        { return "The terminal could not be opened."; }
+    }
+
+    internal static Task<(bool Opened, string? Error)> StartTaskAsync(WidgetConfig widget, VoiceTask task, SessionMonitor monitor)
+    {
+        var (start, _, error) = PrepareTask(widget, task, monitor);
+        if (start != null) error = OpenTerminal(start);
+        return Task.FromResult((error is null, error));
     }
 }

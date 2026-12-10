@@ -30,18 +30,26 @@ public sealed class PhoneMic : BackgroundService
     private readonly ConfigStore _cfg;
     private readonly AdbReverse? _adb;
     private readonly ILogger<PhoneMic> _log;
+    private readonly MicPrivacyState? _privacy;
+    private readonly HashSet<CancellationTokenSource> _stoppable = []; // what privacy cancels: sessions and their reads
+    private volatile TaskCompletionSource _nudge = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly Func<string, int, PcmJitterBuffer, IPcmOutput>? _outputFactory;
     private readonly HashSet<string> _pushed = []; // phones that have the checked server at RemotePath (this run)
     private string? _verifiedServer;               // local server file whose hash matched, "path|size|mtime"
 
     public PcmJitterBuffer Buffer { get; } = new();
 
-    public PhoneMic(ConfigStore cfg, AdbReverse adb, ILogger<PhoneMic> log) : this(cfg, adb, log, DefaultOutput()) { }
+    public PhoneMic(ConfigStore cfg, AdbReverse adb, MicPrivacyState privacy, ILogger<PhoneMic> log)
+        : this(cfg, adb, log, DefaultOutput(), privacy) { }
 
-    internal PhoneMic(ConfigStore cfg, AdbReverse? adb, ILogger<PhoneMic> log, Func<string, int, PcmJitterBuffer, IPcmOutput>? output)
+    internal PhoneMic(ConfigStore cfg, AdbReverse? adb, ILogger<PhoneMic> log, Func<string, int, PcmJitterBuffer, IPcmOutput>? output,
+        MicPrivacyState? privacy = null)
     {
-        _cfg = cfg; _adb = adb; _log = log; _outputFactory = output;
+        _cfg = cfg; _adb = adb; _log = log; _outputFactory = output; _privacy = privacy;
         Buffer.Muted = cfg.Get().PhoneMic.StartMuted;
+        // Privacy on ends a running capture at once (the per-second check in StreamPackets stays as a backstop) and
+        // wakes the output loop so the playback device closes at once too.
+        if (privacy is not null) privacy.Changed += on => { if (on) StopNow(); };
     }
 
     private static Func<string, int, PcmJitterBuffer, IPcmOutput>? DefaultOutput()
@@ -87,7 +95,10 @@ public sealed class PhoneMic : BackgroundService
         _ => Buffer.Muted ? "Muted" : "Live",
     };
 
-    public bool Enabled => _cfg.Get().PhoneMic.Enabled && _outputFactory is not null;
+    public bool Enabled => Wanted(_cfg.Get().PhoneMic) && _outputFactory is not null;
+
+    /// <summary>True when the settings turn the mic on and microphone privacy (the switch on the phone) is off.</summary>
+    internal bool Wanted(PhoneMicConfig c) => c.Enabled && _privacy?.On != true;
 
     /// <summary>Loudest recent level in dBFS (-90 for silence), from what was played in the last second or two.</summary>
     public int LevelDb => Buffer.HeldPeak is var p and > 0 ? (int)Math.Round(Math.Max(-90, 20 * Math.Log10(p))) : -90;
@@ -141,7 +152,7 @@ public sealed class PhoneMic : BackgroundService
         while (!ct.IsCancellationRequested)
         {
             var c = _cfg.Get().PhoneMic;
-            if (!c.Enabled)
+            if (!Wanted(c))
             {
                 // a later session after turning it back on is a first connection, not a reconnect
                 SetState("off"); failures = 0; refused = 0; Interlocked.Exchange(ref _lostAt, 0);
@@ -226,7 +237,7 @@ public sealed class PhoneMic : BackgroundService
         {
             await Delay(1000, ct);
             var now = _cfg.Get().PhoneMic;
-            if (!now.Enabled || now.Source != c.Source || _adb?.DeviceList.FirstOrDefault() != serial) return;
+            if (!Wanted(now) || now.Source != c.Source || _adb?.DeviceList.FirstOrDefault() != serial) return;
         }
     }
 
@@ -245,12 +256,13 @@ public sealed class PhoneMic : BackgroundService
         {
             while (!ct.IsCancellationRequested)
             {
+                var nudge = _nudge = new(TaskCreationOptions.RunContinuationsAsynchronously); // set by privacy on: look at once
                 // each pass on its own: a COM error from a device that was just removed must not end playback for good
                 try
                 {
                     var c = _cfg.Get().PhoneMic;
                     Buffer.Configure(c.LatencyMs, c.MaxBufferMs, c.Gain);
-                    var want = c.Enabled ? (c.Endpoint ?? "").Trim() : "";
+                    var want = Wanted(c) ? (c.Endpoint ?? "").Trim() : "";
                     if (output is not null && (output.Faulted || want != name || c.LatencyMs != latency))
                     {
                         if (output.Faulted) _log.LogWarning("phone mic: playback on {Device} stopped; reopening", output.DeviceName);
@@ -273,7 +285,7 @@ public sealed class PhoneMic : BackgroundService
                     if (output is not null) { try { output.Dispose(); } catch { } output = null; }
                     _outputDevice = null;
                 }
-                await Delay(output is null ? 3000 : 1000, ct);
+                await Task.WhenAny(Delay(output is null ? 3000 : 1000, ct), nudge.Task);
             }
         }
         finally
@@ -281,6 +293,32 @@ public sealed class PhoneMic : BackgroundService
             try { output?.Dispose(); } catch { }
             _outputDevice = null;
         }
+    }
+
+    /// <summary>A token that ends with <paramref name="ct"/> and when microphone privacy turns on. Pass the source to <see cref="Release"/>.</summary>
+    private CancellationTokenSource Stoppable(CancellationToken ct)
+    {
+        var source = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        lock (_stoppable) _stoppable.Add(source);
+        if (_privacy?.On == true) source.Cancel();
+        return source;
+    }
+
+    private void Release(CancellationTokenSource source)
+    {
+        lock (_stoppable) _stoppable.Remove(source);
+        source.Dispose();
+    }
+
+    private void StopNow()
+    {
+        CancellationTokenSource[] all;
+        lock (_stoppable) all = [.. _stoppable];
+        foreach (var source in all)
+        {
+            try { source.Cancel(); } catch (ObjectDisposedException) { }
+        }
+        _nudge.TrySetResult();
     }
 
     /// <summary>One server run: push if needed, start, connect, stream until it ends. How long audio flowed (ms), or -1.</summary>
@@ -295,13 +333,14 @@ public sealed class PhoneMic : BackgroundService
         await AdbReverse.Adb(adb, $"-s {serial} forward tcp:{port} localabstract:{ScrcpyAudio.SocketName(scid)}", ct);
         Process? server = null;
         var started = Environment.TickCount64;
+        var stop = Stoppable(ct); // privacy on ends the connection and the reads here at once
         try
         {
             server = StartServer(adb, serial, scid, source);
-            using var socket = await Connect(port, server, ct);
+            using var socket = await Connect(port, server, stop.Token);
             using var stream = new NetworkStream(socket, ownsSocket: false);
             var meta = new byte[ScrcpyAudio.MetaLength];
-            await ReadExactly(stream, meta, ct);
+            await ReadExactly(stream, meta, stop.Token);
             var (device, codec) = ScrcpyAudio.ParseMeta(meta);
             if (ScrcpyAudio.CodecProblem(codec) is { } problem) throw new PhoneMicUnsupportedException(problem);
 
@@ -312,26 +351,12 @@ public sealed class PhoneMic : BackgroundService
             _log.LogInformation("phone mic: live from {Device} ({Source}) after {Ms} ms{Recovery}", device, source,
                 Environment.TickCount64 - started, lost != 0 ? $", {LastRecoveryMs} ms after the stream was lost" : "");
 
-            var header = new byte[ScrcpyAudio.HeaderLength];
-            var payload = new byte[64 * 1024];
-            // packets arrive about 50 times a second: the settings (a lock and a file check each time) are looked at once
-            // a second, so turning the mic off or changing its source still ends this stream within a second
-            var checkedAt = Environment.TickCount64;
-            while (!ct.IsCancellationRequested)
-            {
-                if (Environment.TickCount64 - checkedAt >= ConfigCheckMs)
-                {
-                    checkedAt = Environment.TickCount64;
-                    var now = _cfg.Get().PhoneMic;
-                    // and another phone chosen in Settings › Phone connection: this one's stream ends, the loop starts that one
-                    if (!now.Enabled || now.Source != c.Source || _adb?.DeviceList.FirstOrDefault() != serial) break;
-                }
-                if (!await ReadExactly(stream, header, ct, eofOk: true)) { _log.LogInformation("phone mic: the stream ended"); break; }
-                var h = ScrcpyAudio.ParseHeader(header);
-                if (h.Length > payload.Length) payload = new byte[h.Length];
-                await ReadExactly(stream, payload.AsMemory(0, h.Length), ct);
-                if (!h.Config) Buffer.Write(payload.AsSpan(0, h.Length));
-            }
+            await StreamPackets(stream, c, serial, stop.Token);
+            return LiveFor();
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            _log.LogInformation("phone mic: stopped, microphone privacy is on");
             return LiveFor();
         }
         catch (IOException) when (_state == "live")
@@ -341,6 +366,7 @@ public sealed class PhoneMic : BackgroundService
         }
         finally
         {
+            Release(stop);
             if (server is not null)
             {
                 // The local "adb shell" is never killed: ending a live one is what left the adb server hung here (every
@@ -357,6 +383,38 @@ public sealed class PhoneMic : BackgroundService
             }
             try { await AdbReverse.Adb(adb, $"-s {serial} forward --remove tcp:{port}", CancellationToken.None, anyExit: true); } catch { }
         }
+    }
+
+    /// <summary>Reads packets into the buffer until the stream ends, the settings stop wanting it or <paramref name="ct"/> ends.</summary>
+    internal async Task StreamPackets(Stream stream, PhoneMicConfig c, string serial, CancellationToken outer)
+    {
+        var stop = Stoppable(outer);
+        var ct = stop.Token;
+        try
+        {
+            var header = new byte[ScrcpyAudio.HeaderLength];
+            var payload = new byte[64 * 1024];
+            // packets arrive about 50 times a second: the settings (a lock and a file check each time) are looked at once
+            // a second, so turning the mic off or changing its source still ends this stream within a second
+            var checkedAt = Environment.TickCount64;
+            while (!ct.IsCancellationRequested)
+            {
+                if (Environment.TickCount64 - checkedAt >= ConfigCheckMs)
+                {
+                    checkedAt = Environment.TickCount64;
+                    var now = _cfg.Get().PhoneMic;
+                    // and another phone chosen in Settings › Phone connection: this one's stream ends, the loop starts that one
+                    if (!Wanted(now) || now.Source != c.Source || _adb?.DeviceList.FirstOrDefault() != serial) break;
+                }
+                if (!await ReadExactly(stream, header, ct, eofOk: true)) { _log.LogInformation("phone mic: the stream ended"); break; }
+                var h = ScrcpyAudio.ParseHeader(header);
+                if (h.Length > payload.Length) payload = new byte[h.Length];
+                await ReadExactly(stream, payload.AsMemory(0, h.Length), ct);
+                if (!h.Config) Buffer.Write(payload.AsSpan(0, h.Length));
+            }
+        }
+        catch (OperationCanceledException) when (!outer.IsCancellationRequested) { } // privacy turned on: ended on purpose
+        finally { Release(stop); }
     }
 
     private long LiveFor() => _state == "live" ? Environment.TickCount64 - Interlocked.Read(ref _liveSince) : -1;

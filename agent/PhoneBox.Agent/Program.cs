@@ -95,6 +95,26 @@ builder.Services.AddSingleton<PlexControl>();
 builder.Services.AddSingleton<ControlDeck>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<ControlDeck>());
 builder.Services.AddSingleton<PushStore>();
+builder.Services.AddSingleton<MicPrivacyState>();
+builder.Services.AddSingleton<AssistantTools>();
+builder.Services.AddSingleton<BackgroundTasks>();
+builder.Services.AddSingleton(new McpToken());
+builder.Services.AddSingleton(AssistantPaths.ForPort(Port));
+builder.Services.AddSingleton<IAssistantBrain>(sp => new ClaudeCodeBrain(
+    sp.GetRequiredService<AssistantPaths>(),
+    sp.GetRequiredService<ConfigStore>(),
+    sp.GetRequiredService<McpToken>(),
+    sp.GetRequiredService<TimeProvider>(),
+    sp.GetRequiredService<ILogger<ClaudeCodeBrain>>(), Port));
+builder.Services.AddSingleton<AssistantService>();
+builder.Services.AddSingleton<IAssistantTurns>(sp => sp.GetRequiredService<AssistantService>());
+builder.Services.AddSingleton<AssistantMcpEndpoint>();
+// The laptop voice: the Kokoro model in the data folder, the synth that loads it on demand, and the phone's own voices
+builder.Services.AddSingleton(_ => new VoiceModelStore(AppPaths.LocalDir));
+builder.Services.AddSingleton(sp => new KokoroSynth(sp.GetRequiredService<VoiceModelStore>(), sp.GetRequiredService<TimeProvider>()));
+builder.Services.AddSingleton<IVoiceSynth>(sp => sp.GetRequiredService<KokoroSynth>());
+builder.Services.AddSingleton<PhoneVoiceList>();
+builder.Services.AddSingleton<VoiceSpeechLine>();
 builder.Services.AddSingleton<StockService>();
 // Phone bridge (macOS only): clipboard sharing with the paired phone. Every switch is off until Settings turns it on.
 builder.Services.AddSingleton<BridgeStream>();
@@ -500,7 +520,11 @@ app.MapPut("/api/settings", async (HttpRequest req, ConfigStore cfg, ControlDeck
     }
     string? err;
     long savedVersion;
-    lock (IconCommit) err = cfg.Save(body, expected, out savedVersion);
+    lock (IconCommit)
+    {
+        err = cfg.Save(body, expected, out savedVersion);
+        if (err is null) WarmAssistant();
+    }
     if (err == ConfigStore.Conflict) return Results.Json(new { error = err }, statusCode: StatusCodes.Status409Conflict);
     if (err is not null) return Results.BadRequest(new { error = err });
     deck.StopDisabledControls();
@@ -1070,21 +1094,21 @@ app.MapGet("/api/stream", async (HttpContext ctx, PushStore push, SessionMonitor
 });
 
 // Claude Code PermissionRequest hook (local only): waits for Allow / Deny from the phone, prints nothing otherwise.
-app.MapPost(ClaudeHook.Endpoint, async (HttpRequest req, ConfigStore cfg, ApprovalStore approvals, SessionMonitor sessions) =>
+app.MapPost(ClaudeHook.Endpoint, async (HttpRequest req, ConfigStore cfg, ApprovalStore approvals, SessionMonitor sessions, AssistantPaths paths) =>
 {
     JsonElement input;
     try { using var doc = await JsonDocument.ParseAsync(req.Body, cancellationToken: req.HttpContext.RequestAborted); input = doc.RootElement.Clone(); }
     catch (JsonException) { return Results.Text(""); }
-    var output = await ClaudeHook.HandleAsync(input, cfg, approvals, sessions, req.HttpContext.RequestAborted);
+    var output = await ClaudeHook.HandleAsync(input, cfg, approvals, sessions, req.HttpContext.RequestAborted, paths);
     return output is null ? Results.Text("") : Results.Json(output);
 });
 // Claude Code Stop hook (local only): with Reply from the phone on, waits for a typed reply, prints nothing otherwise.
-app.MapPost(ClaudeHook.StopEndpoint, async (HttpRequest req, ConfigStore cfg, ApprovalStore approvals, SessionMonitor sessions) =>
+app.MapPost(ClaudeHook.StopEndpoint, async (HttpRequest req, ConfigStore cfg, ApprovalStore approvals, SessionMonitor sessions, AssistantPaths paths) =>
 {
     JsonElement input;
     try { using var doc = await JsonDocument.ParseAsync(req.Body, cancellationToken: req.HttpContext.RequestAborted); input = doc.RootElement.Clone(); }
     catch (JsonException) { return Results.Text(""); }
-    var output = await ClaudeHook.HandleStopAsync(input, cfg, approvals, sessions, req.HttpContext.RequestAborted);
+    var output = await ClaudeHook.HandleStopAsync(input, cfg, approvals, sessions, req.HttpContext.RequestAborted, paths);
     return output is null ? Results.Text("") : Results.Json(output);
 });
 // Claude Code went on without the phone (answered in its own window): withdraw that card (local only)
@@ -1297,17 +1321,7 @@ app.MapGet("/api/art", (MediaMonitor media) =>
 app.MapGet("/api/media", (MediaMonitor media, ControlDeck deck) => Results.Json(new { media = deck.EffectiveMedia(media.Snapshot()) }));
 app.MapPost("/api/media/{action}", async (string action, long? ms, MediaMonitor media, ControlDeck deck, CancellationToken ct) =>
 {
-    var outcome = await deck.RunWithMediaFocusAsync(async token =>
-    {
-        var sysSnapshot = media.Snapshot();
-        if (await deck.TryControlRadioMediaCoreAsync(action, sysSnapshot, token) is { } radioHandled)
-            return (Ok: radioHandled, Media: deck.EffectiveMedia(media.Snapshot()));
-        var starting = action is "next" or "prev" || (action == "playpause" && sysSnapshot?.Playing != true);
-        var ok = await media.Control(action, ms);
-        if (ok && starting) deck.StopAllRadios();
-        return (Ok: ok, Media: deck.EffectiveMedia(media.Snapshot()));
-    }, ct);
-    StateSignal.Poke();
+    var outcome = await MediaAction(action, ms, media, deck, ct);
     return outcome.Ok ? Results.Json(new { ok = true, media = outcome.Media }) : Results.BadRequest();
 });
 
@@ -1356,6 +1370,9 @@ app.MapGet("/api/llamaswap", (LlamaSwapMonitor m) =>
 });
 
 PanelHome.Map(app);
+AssistantApi.Map(app);
+VoiceApi.Map(app);
+AssistantMcpEndpoint.Map(app, Port);
 
 app.MapGet("/api/work", (SessionMonitor s, GitHubMonitor gh, ConfigStore cfg) => Results.Json(WorkFeed.Build(s, gh, cfg.Get().WorkBuddy, WorkBuddyHook.InstalledCached())));
 
@@ -1391,10 +1408,8 @@ app.MapPost("/api/apps/open", (string id, AppCatalog apps, CancellationToken ct)
 // ?name=X ends every instance of X; ?pid=N ends one process together with its children.
 app.MapPost("/api/procs/kill", (string? name, int? pid, ProcessMonitor procs, ConfigStore cfg) =>
 {
-    if (!cfg.Get().AllowKill())
-        return Results.Json(new KillResult(0, 0, "Terminating processes is disabled in the settings"), statusCode: 403);
-    var r = pid is { } id ? procs.KillPid(id) : procs.Kill(name ?? "");
-    return r.Killed > 0 ? Results.Json(r) : Results.Json(r, statusCode: 409);
+    var (status, result) = KillProcess(cfg.Get(), procs, name, pid);
+    return Results.Json(result, statusCode: status);
 });
 
 // ?value=37: a number for a key that takes one (its settings give a range); see ShortcutValues
@@ -1443,6 +1458,12 @@ if (lanPortProblem is not null)
         OperatingSystem.IsWindows() && lanPortProblem == "reserved"
             ? "; `netsh interface ipv4 show excludedportrange protocol=tcp` lists the ports Windows reserves" : ""));
 
+// Wait until Kestrel binds the MCP endpoint before starting the child.
+app.Lifetime.ApplicationStarted.Register(WarmAssistant);
+
+void WarmAssistant() =>
+    _ = ((ClaudeCodeBrain)app.Services.GetRequiredService<IAssistantBrain>()).WarmAsync(app.Lifetime.ApplicationStopping);
+
 // macOS, running as PhoneBox.app: the main thread belongs to the menu bar icon and the host runs beside it (MenuBarHost)
 if (!MenuBarHost.TryRun(app, args, endpoint, configDir)) app.Run();
 
@@ -1466,6 +1487,33 @@ internal sealed record PairClaim(string? Code);
 
 public partial class Program
 {
+    /// <summary>
+    /// Ends a process by pid, or every process with a name (the phone's process list and the voice assistant's
+    /// kill_process): 403 when no process widget on an enabled page allows it, 200 when one ended, else 409.
+    /// </summary>
+    internal static (int Status, KillResult Result) KillProcess(AgentConfig cfg, ProcessMonitor procs, string? name, int? pid)
+    {
+        if (!cfg.AllowKill()) return (403, new KillResult(0, 0, "Terminating processes is disabled in the settings"));
+        var result = pid is { } id ? procs.KillPid(id) : procs.Kill(name ?? "");
+        return (result.Killed > 0 ? 200 : 409, result);
+    }
+
+    internal static async Task<(bool Ok, object? Media)> MediaAction(string action, long? ms, MediaMonitor media, ControlDeck deck, CancellationToken ct)
+    {
+        var outcome = await deck.RunWithMediaFocusAsync(async token =>
+        {
+            var sysSnapshot = media.Snapshot();
+            if (await deck.TryControlRadioMediaCoreAsync(action, sysSnapshot, token) is { } radioHandled)
+                return (Ok: radioHandled, Media: deck.EffectiveMedia(media.Snapshot()));
+            var starting = action is "next" or "prev" || (action == "playpause" && sysSnapshot?.Playing != true);
+            var ok = await media.Control(action, ms);
+            if (ok && starting) deck.StopAllRadios();
+            return (Ok: ok, Media: deck.EffectiveMedia(media.Snapshot()));
+        }, ct);
+        StateSignal.Poke();
+        return outcome;
+    }
+
     internal static bool LanPortCollidesWithLocal(string json, int localPort)
     {
         try

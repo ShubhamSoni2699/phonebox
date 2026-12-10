@@ -162,15 +162,24 @@ Anti-goals (a failure even if everything else works):
 
 ### 2. Wake word (phone)
 
-- Engine: sherpa-onnx keyword spotting with the English model above, one thread, 16 kHz mono 16-bit audio from
-  `AudioRecord` (source `VOICE_RECOGNITION`), 100 ms chunks.
+- Engine (changed on 2026-12-06, after the handset tests; see "Wake engine for Dexter" under Spike results):
+  - `dexter` and `hey-dexter`: Vosk (`vosk-android` 0.3.75, model `vosk-model-small-en-us-0.15`, about 40 MB in the
+    APK) with a word grammar: the phrase, similar words ("doctor", "texture", "text her", "dexterous", "dextrose",
+    "extra") and `[unk]`. A detection needs the whole utterance, after its trailing pause, to be the phrase, with each
+    word's confidence at or above the threshold. The owner says the phrase, pauses, and waits for the beep. A phrase
+    that runs into the command in one breath ("Dexter, next track") is not a detection.
+  - `hey-jarvis`: sherpa-onnx keyword spotting with the English model above, one thread.
+  - Both read 16 kHz mono 16-bit audio from `AudioRecord` (source `VOICE_RECOGNITION`) in 100 ms chunks.
 - Phrase presets, with tokens made at build time: `dexter` ("Dexter", default; the owner's choice of 2026-12-06),
   `hey-dexter` ("Hey Dexter"), `hey-jarvis` ("Hey Jarvis").
 - One short word causes more false triggers than a longer phrase. If `dexter` fails the false-trigger target of the
   spike at every sensitivity, `hey-dexter` becomes the default. `hey-jarvis` stays as a preset because the openWakeWord
-  fallback has a ready model only for it; "Dexter" would need a trained openWakeWord model.
-- Sensitivity: `low` = threshold 0.35, boosting score 1.0; `normal` = 0.25, 1.5; `high` = 0.15, 2.0. The spike
-  (Phase 0) may change these values.
+  fallback has a ready model only for it; "Dexter" would need a trained openWakeWord model. If sherpa-onnx cannot run
+  on the phone (the phone part of the spike is no-go), the openWakeWord fallback makes `hey-jarvis` the default until a
+  "Dexter" model exists.
+- Sensitivity, Vosk (`dexter`, `hey-dexter`): word confidence `low` = 0.90, `normal` = 0.75, `high` = 0.55.
+  Sensitivity, sherpa-onnx (`hey-jarvis`): `low` = threshold 0.35, boosting score 1.0; `normal` = 0.25, 1.5; `high` =
+  0.15, 2.0. The spike (Phase 0) may change these values.
 - The listener runs only when all of these are true: the assistant and the wake word are on in the settings; privacy is
   off; the microphone permission is granted; the model is loaded; the laptop is online; the panel is resumed (screen
   on, panel in front); no dictation, Intercom recording or spoken reply is running; no turn holds the wake word.
@@ -181,7 +190,7 @@ Anti-goals (a failure even if everything else works):
 - If the microphone is busy (another app records), the listener retries every 30 s and the indicator says so.
 - Indicator on the Voice command button: armed (a green ring), off, privacy, offline, busy, microphone busy, no
   permission ("Tap the microphone to allow it"), not supported.
-- If sherpa-onnx cannot run on the phone's Android version, the Voice command button says "Wake word not supported on
+- If the wake engine cannot run on the phone's Android version, the Voice command button says "Wake word not supported on
   this phone". (Only the phone knows this; the laptop settings page does not show it.)
 - Today the app opens the microphone in two places only: `Dictation.kt` (the speech recognizer) and the Intercom
   recorder's WebView (`PanelHome.kt:66`). The main panel WebView has no `onPermissionRequest`, so it gets no microphone.
@@ -201,7 +210,9 @@ breath can lose the first words of the request; the beep tells the owner when to
    16 KB, the limit of the existing `/api/panel-home/voice`). The answer is `202 {"turn": "<id>"}` at once.
 4. The agent sends `assistant` events on `/api/stream`. Each event has `{"turn", "type", ...}`:
    `say` `{text, final}`, `action` `{tool, text, ok}`, `confirm` `{id, text, timeoutMs}`, `approval` `{id, text}`,
-   `done`, `error` `{code, text}`. The panel ignores events of other turns.
+   `done`, `error` `{code, text}`. The panel ignores events of other turns. One event has no turn: `notice` `{text}`,
+   a message that comes after its turn ended (the spoken summary of `ai_task_background`); the panel shows and speaks
+   it outside a turn.
 5. The panel shows the reply text as it arrives and speaks it with Android `TextToSpeech` when the reply is final
    (setting "Speak replies", default on).
 6. Confirmation: `POST /api/panel-home/assistant-confirm?id=<confirm uuid>&value=yes|no`.
@@ -231,7 +242,7 @@ breath can lose the first words of the request; the beep tells the owner when to
   claude -p --input-format stream-json --output-format stream-json --include-partial-messages --verbose
     --strict-mcp-config --mcp-config ~/.local/share/phonebox/assistant/mcp.json
     --tools "" --allowedTools "mcp__phonebox__*"
-    --permission-prompt-tool mcp__phonebox__approve
+    --permission-prompt-tool mcp__phonebox__approve --permission-mode default
     --no-session-persistence --disable-slash-commands
     --settings '{"disableAllHooks":true}'
     --append-system-prompt <voice rules>
@@ -334,7 +345,7 @@ The laptop settings page gets a "Voice assistant" card with these keys, a tier l
 | Privacy on, Record tapped | "The microphone is off (privacy). Turn privacy off to use it." |
 | Microphone busy | indicator "Microphone busy"; the wake word retries every 30 s |
 | Laptop offline | indicator "Laptop offline"; the wake word does not listen |
-| Claude Code missing or not logged in | settings status line and the sheet: "Claude Code is not ready on the laptop: <problem>." Phrase rules still work. |
+| Claude Code missing or not logged in | settings status line and the sheet: "Claude Code is not ready on the laptop: <problem>." The problem text has no final period. Phrase rules still work. |
 | Turn longer than 45 s | "That took too long." |
 | Stream lost during a turn | "Lost the laptop connection." within 10 s |
 | A tool is denied | the brain says so in one sentence |
@@ -385,7 +396,8 @@ Each phase ends with working, tested software.
 
 ## Calls made in this design (the owner can change them)
 
-1. Wake-word engine: sherpa-onnx, after the Phase 0 spike; openWakeWord is the fallback.
+1. Wake-word engine: Vosk with a word grammar for "Dexter" and "Hey Dexter" (sherpa-onnx detected "Dexter" 1 time in
+   10 on the phone); sherpa-onnx for "Hey Jarvis"; openWakeWord is the fallback.
 2. Default phrase "Dexter" (the owner's choice); three presets only in this round.
 3. The privacy switch blocks **every** PhoneBox microphone use (wake word, Record buttons, Dictation widget, Intercom
    recorder, Phone mic), not only the wake word.
@@ -400,11 +412,111 @@ Each phase ends with working, tested software.
 1. Must the wake word also work when the screen is off or another app is in front? (Default: no, Phase 7.)
 2. Is "Hey Jarvis" a good default phrase? **Answered on 2026-12-06: the default is "Dexter".**
 3. Must the privacy switch also block the Record buttons and Phone mic? (Default: yes.)
-4. Add the Claude API brain now, at a cost per request, or later? (Default: later.)
+4. Add the Claude API brain now, at a cost per request, or later? (Default: later.) **Answered on 2026-12-06: later.**
 5. Which of your own MCP servers (for example `plan`) may the assistant use? (Default: none until Phase 5.)
 
-On 2026-12-06 the owner chose "Dexter" and Subagent-driven execution. Questions 1, 3, 4 and 5 have no answer, so
-their defaults apply.
+On 2026-12-06 the owner chose "Dexter" and Subagent-driven execution. Later the same day the owner answered question 4:
+later, so Phase 6 (Task 17) is not built. Questions 1, 3 and 5 have no answer, so their defaults apply.
+
+## Spike results
+
+The laptop part of the Task 0 spike ran on 2026-12-06 with Claude Code 2.1.337 and the model `claude-haiku-5-5`.
+Every run used `--settings '{"disableAllHooks":true}'`, `--strict-mcp-config` and a stub MCP server with the tools
+`echo`, `other`, `slow` and `approve`.
+
+Pending (needs the phone and the owner): API level, ABIs, sherpa-onnx go or no-go, lowest API level, detection, false
+triggers, CPU, sensitivity values, and whether the keywords form below works. For the Vosk engine of "Dexter" and "Hey
+Dexter": CPU (target 15 % or less), false triggers (target 1 or less in 8 h) and detections (target 9 in 10).
+
+### Wake engine for Dexter (2026-12-06)
+
+On the Galaxy J6, sherpa-onnx keyword spotting detected "Dexter" 1 time in 10 at Normal and 1 time in 10 at High. No
+decoder setting that was tried passed the 9 in 10 target. Commit e5ae3ea7 moved "Dexter" and "Hey Dexter" to Vosk with
+a word grammar (Design, section 2). The owner signs off on this change at the branch review. The Vosk engine is not yet
+measured against the Task 0B targets.
+
+### sherpa-onnx AAR and model in the app (Task 6)
+
+The Android build downloads both files (Gradle tasks `fetchSherpaOnnx` and `fetchKwsModel`, which `preBuild` depends
+on) into `android/app/libs/` (git-ignored), checks the SHA-256 and fails on a mismatch. A verified copy is not
+downloaded again. Neither file is in the repository.
+
+- AAR: sherpa-onnx 2.0.3 (official release `v2.0.3` of k2-fsa/sherpa-onnx, 2026-11-22, the newest stable on 2026-12-06),
+  `https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.3/sherpa-onnx-2.0.3.aar`, 52 411 426 bytes, SHA-256
+  `4c766e2e74c9d33d595338c21fe3b305c73ba45d47e96a235675c33142a2ec50` (the same as the digest GitHub shows for the
+  asset). Its manifest asks for `minSdkVersion` 21, so no `tools:overrideLibrary` is needed. It has native libraries
+  for `arm64-v8a`, `armeabi-v7a`, `x86` and `x86_64`; the APK keeps `arm64-v8a` and `armeabi-v7a`, and only
+  `libsherpa-onnx-jni.so` and `libonnxruntime.so` (the JNI library needs no other).
+- Model files in the APK under `assets/kws/` (the `.onnx` files stored uncompressed), from the archive below:
+  `encoder-epoch-12-avg-2-chunk-16-left-64.int8.onnx`, `decoder-epoch-12-avg-2-chunk-16-left-64.onnx` (float32),
+  `joiner-epoch-12-avg-2-chunk-16-left-64.int8.onnx`, `tokens.txt`, and `README.md`, which states the licence of the
+  model: Apache License 2.0. The archive has no other licence file.
+- The Task 6 debug APK measured 31,076,656 bytes with the model and the native libraries.
+- Keywords form: a keywords file in `cacheDir` with the one line of `WakePhrases.keywordLine`, and the spotter made from
+  files (`KeywordSpotter(config = …)` without an `AssetManager`), with the model copied once from the APK to
+  `noBackupFilesDir/kws/`. The Kotlin API has `createStream(keywords)`, but it adds those phrases to the phrases of
+  the keywords file of the config, which must exist (with an `AssetManager`, as an asset); so it cannot give one
+  phrase that changes at run time. Task 0B checks this form on the phone.
+
+### Wake-word token lines
+
+Model archive (official release, tag `kws-models`):
+`https://github.com/k2-fsa/sherpa-onnx/releases/download/kws-models/sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01.tar.bz2`
+with SHA-256 `f170013b4716e41b62b9bfd809687c207cef798ef9bc6534d524e17af9b6561a`. The archive holds `tokens.txt`,
+`bpe.model` and the int8 and float32 files `encoder-`, `decoder-` and `joiner-epoch-12-avg-2-chunk-16-left-64`.
+
+The command was `sherpa-onnx-cli text2token --tokens tokens.txt --tokens-type bpe --bpe-model bpe.model in.txt out.txt`
+(sherpa-onnx 2.0.3 from PyPI, in a venv, with the extra packages `click`, `pypinyin` and `sentencepiece`). The token
+lines are exact:
+
+```
+▁DE X TER @DEXTER
+▁HE Y ▁DE X TER @HEY_DEXTER
+▁HE Y ▁JA R VI S @HEY_JARVIS
+```
+
+The keywords form that the app uses is in the section above. Not yet checked: whether it works on the phone.
+
+### Claude Code facts
+
+Run from an empty folder with the arguments of section 5. The fixtures are in
+`agent/PhoneBox.Agent.Tests/AssistantFixtures.cs`.
+
+- (a) A turn that calls `echo` writes 24 stdout lines, in this order: `system/init`, `system/status`; then for the
+  tool message `stream_event` (`message_start`, `content_block_start` with `tool_use`, three `input_json_delta`), the
+  `assistant` line with the whole `tool_use` block, `content_block_stop`, the `user` line with the `tool_result`,
+  `message_delta` (`stop_reason` `tool_use`), `message_stop`; then `rate_limit_event`, `system/status`; then for the
+  reply `message_start`, `content_block_start` (`text`), three `text_delta`, the `assistant` line with the text,
+  `content_block_stop`, `message_delta` (`end_turn`), `message_stop`; last the `result` line (`subtype` `success`,
+  `is_error` false, `result` holds the reply text). The brain must ignore line types it does not know:
+  `rate_limit_event`, `system/status` and, when logged out, `system/ui_invalidate` also appear. The init line lists the
+  tools as `mcp__phonebox__echo`; the permission prompt tool `approve` is not in that list.
+- (b) With `--permission-mode default`, a tool that `--allowedTools` lists runs with no call to the permission prompt
+  tool, and an unlisted tool makes Claude Code call `approve` with `{"tool_name","input","tool_use_id"}` first. Both
+  `mcp__phonebox__*` and `mcp__phonebox` allow all `phonebox` tools. **The init line of the owner's setup shows
+  `"permissionMode":"auto"`, and in that mode an unlisted tool ran with no `approve` call.** The brain must therefore
+  add `--permission-mode default` to the arguments of section 5. The source of `auto` (a user setting) is not verified.
+- (c) With `disableAllHooks` set, no hook ran. A settings file in the spike folder had a `PermissionRequest` hook and a
+  `Stop` hook that only write marker files, plus `"disableAllHooks":true`. A turn with a real permission prompt and
+  its end wrote no marker file. There was no control run without `disableAllHooks`: it would run the owner's global
+  hooks.
+- (d) Time from the stdin write to the first `text_delta` in a warm process: 1.33 s (turn 2) and 0.88 s (turn 3). The
+  first turn, with the process start, took 1.66 s. The target of 2.5 s holds. One-word replies only.
+- (e) A stdin interrupt stops a running turn, and a kill is not needed. The line is
+  `{"type":"control_request","request_id":"req_int_1","request":{"subtype":"interrupt"}}`. During a 30 s tool call
+  Claude Code answered with `control_response` (`subtype` `success`) and, 22 ms to 36 ms later, a `result` line with
+  `subtype` `error_during_execution`, `is_error` true and `terminal_reason` `aborted_tools`. The process stayed alive
+  and the next turn ended with `success`.
+- (f) A turn starts with one stdin line: `{"type":"user","message":{"role":"user","content":"<text>"}}`. The process
+  ends when stdin closes. Claude Code sends the MCP `protocolVersion` `2025-11-25` in `initialize`. Before
+  `initialize` it also sends the request `server/discover` (`id` `server-discover-probe-1`); the endpoint must answer
+  it with a JSON-RPC error or an empty result, not close the connection. After `initialize` come
+  `notifications/initialized` and `tools/list`. Each `tools/call` has `_meta` with `claudecode/toolUseId`.
+
+Logged out (`HOME` set to an empty folder): the process writes `system/init`, `system/status`, one `assistant` line
+with the text `Not logged in · Please run /login` and `error` `authentication_failed`, and then the `result` line with
+`is_error` true, `terminal_reason` `api_error`, `api_error` `no_credential` and `result` `Not logged in · Please run
+/login`. The process exits with code 1 after the turn. Send no further turn to it: restart it when the owner logs in.
 
 ## Sources
 

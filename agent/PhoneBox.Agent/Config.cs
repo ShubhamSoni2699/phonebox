@@ -28,6 +28,8 @@ public sealed class AgentConfig
     public PingConfig Ping { get; set; } = new();
     public NightConfig Night { get; set; } = new();
     public DisplayConfig Display { get; set; } = new();
+    /// <summary>The panel's sound effects and vibration. Null in a config saved before it existed: loading fills it from the old display keys.</summary>
+    public SoundsConfig? Sounds { get; set; }
     public LanConfig Lan { get; set; } = new();
     public UpdateConfig Updates { get; set; } = new();
     public ClaudeConfig Claude { get; set; } = new();
@@ -86,6 +88,8 @@ public sealed class AgentConfig
     public MqttConfig Mqtt { get; set; } = new();
     /// <summary>The phone's microphone, played into a virtual audio cable (Windows; off by default).</summary>
     public PhoneMicConfig PhoneMic { get; set; } = new();
+    /// <summary>The voice assistant (off by default). The phone sees only <see cref="AssistantConfig.ForPhone"/>.</summary>
+    public AssistantConfig Assistant { get; set; } = new();
 
     /// <summary>The pages a phone shows: its own selection (Settings › Phones), or all of them.</summary>
     public IEnumerable<PageConfig> PagesFor(string? deviceId)
@@ -120,6 +124,7 @@ public sealed class AgentConfig
         codexBar = CodexBar,
         night = Night,
         display = Display.ForPhone(standbyForPhone && DeviceSerial is { Length: > 0 } serial && UsesUsbDevice(serial)),
+        sounds = Sounds ?? SoundsConfig.FromLegacy(Display),
         // this device's own home page (Settings › Phones), when it has one among the pages it shows
         homePage = HomePageFor(deviceId),
         wallpaperRev = wallpaperRev?.ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -160,6 +165,8 @@ public sealed class AgentConfig
         // shows lists with its control option on. The topics, payloads, QoS and retain flags stay on this computer
         mqttActions = MqttActions.ForPhone(Mqtt, PagesFor(deviceId).Where(p => p.Enabled).SelectMany(p => p.Widgets ?? [])
             .SelectMany(w => new[] { w }.Concat(StackWidgets.Children(w).Where(c => c.Enabled).Select(c => new WidgetConfig { Type = c.Type, Options = c.Options })))),
+        // the voice assistant: the switches and the mode for the phone (no tiers, model or MCP servers)
+        assistant = Assistant.ForPhone(),
     };
 
 
@@ -886,6 +893,11 @@ public sealed partial class ConfigStore(string path)
 
     private readonly Lock _lock = new();
     private AgentConfig _config = Normalize(new AgentConfig());
+
+    /// <summary>Claude Code's settings file, whose MCP servers the voice assistant may use (see <see cref="OwnerMcpServers"/>).</summary>
+    internal string OwnerMcpConfig { get; init; } = OwnerMcpServers.DefaultPath;
+
+    private IReadOnlyCollection<string>? OwnerServers() => OwnerMcpServers.Names(OwnerMcpConfig);
     private DateTime _stamp = DateTime.MinValue;
     private DateTime _seen = DateTime.MinValue; // write time of the file as last looked at, readable or not
 
@@ -914,7 +926,7 @@ public sealed partial class ConfigStore(string path)
                 _seen = stamp;
                 if (stamp != _stamp)
                 {
-                    _config = Normalize(JsonSerializer.Deserialize<AgentConfig>(File.ReadAllText(path), ReadOpts) ?? new());
+                    _config = Normalize(JsonSerializer.Deserialize<AgentConfig>(File.ReadAllText(path), ReadOpts) ?? new(), ownerServers: OwnerServers);
                     _stamp = stamp;
                 }
             }
@@ -977,7 +989,7 @@ public sealed partial class ConfigStore(string path)
         catch (JsonException ex) { return "Invalid JSON: " + ex.Message; }
 
         var staleIds = Get().Shortcuts.Select(s => s.Id).ToHashSet(StringComparer.Ordinal);
-        cfg = Normalize(cfg, staleIds);
+        cfg = Normalize(cfg, staleIds, OwnerServers);
         foreach (var s in cfg.Shortcuts)
         {
             if (string.IsNullOrWhiteSpace(s.Cmd)) return $"Shortcut '{s.Label}' has no command";
@@ -1015,7 +1027,7 @@ public sealed partial class ConfigStore(string path)
     }
 
     /// <summary>Fills in defaults: builds pages from templates, migrates old pages, generates unique ids.</summary>
-    private static AgentConfig Normalize(AgentConfig c, IReadOnlySet<string>? staleIds = null)
+    private static AgentConfig Normalize(AgentConfig c, IReadOnlySet<string>? staleIds = null, Func<IReadOnlyCollection<string>?>? ownerServers = null)
     {
         if (c.LibreHardwareMonitorPort is < 1 or > 65535)
             c.LibreHardwareMonitorPort = AgentConfig.DefaultLibreHardwareMonitorPort;
@@ -1067,6 +1079,8 @@ public sealed partial class ConfigStore(string path)
         c.Display.MinDwellSec = Math.Clamp(c.Display.MinDwellSec, 0, 600);
         c.Display.HoldMaxMin = Math.Clamp(c.Display.HoldMaxMin, 0, 1440);
         c.Display.FinishSoundVolume = Math.Clamp(c.Display.FinishSoundVolume, 10, 100);
+        c.Sounds ??= SoundsConfig.FromLegacy(c.Display);
+        c.Sounds.Normalize();
         c.Display.Standby = c.Display.Standby?.Trim().ToLowerInvariant() switch { "power" => "power", "data" => "data", _ => "off" };
         c.Display.StandbyGraceSec = Math.Clamp(c.Display.StandbyGraceSec, 3, 600);
         c.Lan ??= new();
@@ -1182,6 +1196,7 @@ public sealed partial class ConfigStore(string path)
         c.Ping.Adapters = (c.Ping.Adapters ?? []).Where(a => !string.IsNullOrWhiteSpace(a)).Select(a => a.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Take(16).ToList();
         c.Obs ??= new();
         c.Mqtt = MqttConfig.Normalized(c.Mqtt);
+        (c.Assistant ??= new()).Normalize(ownerServers);
         c.PhoneMic ??= new();
         var mic = c.PhoneMic;
         if (!ScrcpyAudio.MicSources.Contains(mic.Source)) mic.Source = "mic-camcorder";

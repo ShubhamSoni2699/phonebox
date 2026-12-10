@@ -49,8 +49,10 @@ public static class ClaudeHook
     public const string StopEndpoint = "/api/hooks/claude/stop";
     internal const string ReplyTitle = "Claude finished: reply";
 
-    public static async Task<object?> HandleStopAsync(JsonElement input, ConfigStore cfg, ApprovalStore approvals, SessionMonitor? sessions, CancellationToken aborted)
+    public static async Task<object?> HandleStopAsync(JsonElement input, ConfigStore cfg, ApprovalStore approvals,
+        SessionMonitor? sessions, CancellationToken aborted, AssistantPaths? paths = null)
     {
+        if (FromAssistant(input, paths)) return null;
         var c = cfg.Get().Claude;
         if (!c.ReplyOnStop) return null;
         if (c.OnlyWhenAway && Idle.Seconds() < 60) { approvals.Skipped("Claude Code", "the computer is in use (Only when I am away)"); return null; }
@@ -82,9 +84,15 @@ public static class ClaudeHook
     }
 
     /// <summary>Handles one hook call; returns the JSON for the hook to print, or null for "no decision".</summary>
-    public static async Task<object?> HandleAsync(JsonElement input, ConfigStore cfg, ApprovalStore approvals, SessionMonitor sessions, CancellationToken aborted)
-        => await HandlePermissionAsync(input, cfg, approvals, sessions, aborted, "Claude Code", "claude:", allowQuestions: true,
-            answerQuestions: true);
+    public static Task<object?> HandleAsync(JsonElement input, ConfigStore cfg, ApprovalStore approvals,
+        SessionMonitor sessions, CancellationToken aborted, AssistantPaths? paths = null)
+        => FromAssistant(input, paths) ? Task.FromResult<object?>(null) :
+            HandlePermissionAsync(input, cfg, approvals, sessions, aborted, "Claude Code", "claude:", allowQuestions: true,
+                answerQuestions: true);
+
+    private static bool FromAssistant(JsonElement input, AssistantPaths? paths) =>
+        input.ValueKind == JsonValueKind.Object && Str(input, "cwd") is { } cwd &&
+        (paths?.IsWorkDir(cwd) == true || AssistantPaths.IsManagedWorkDir(cwd));
 
     internal static async Task<object?> HandleWorkBuddyAsync(JsonElement input, ConfigStore cfg, ApprovalStore approvals,
         SessionMonitor sessions, CancellationToken aborted)

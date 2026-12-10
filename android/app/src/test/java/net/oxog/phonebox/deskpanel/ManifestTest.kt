@@ -21,4 +21,11 @@ class ManifestTest {
         assertTrue(declares("RECORD_AUDIO"))
         assertTrue("the WebView records only with MODIFY_AUDIO_SETTINGS as well", declares("MODIFY_AUDIO_SETTINGS"))
     }
+
+    @Test
+    fun micPrivacyTileIsDeclared() {
+        val tile = Regex("""<service[^>]*android:name="\.MicPrivacyTile"[^>]*>""").find(manifest)!!.value
+        assertTrue(tile.contains("""android:permission="android.permission.BIND_QUICK_SETTINGS_TILE""""))
+        assertTrue(tile.contains("""android:enabled="@bool/quick_settings_tile""""))
+    }
 }

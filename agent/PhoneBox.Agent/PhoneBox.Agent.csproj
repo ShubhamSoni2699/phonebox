@@ -49,6 +49,10 @@
     <PackageReference Include="QRCoder" Version="1.9.0" />
     <!-- the MQTT client (Settings › General › MQTT); exact version, the broker package is test-only -->
     <PackageReference Include="MQTTnet" Version="[5.2.0.1603]" />
+    <!-- the laptop voice: Kokoro through sherpa-onnx (its native runtime comes per platform), and SharpZipLib to unpack
+         the model's .tar.bz2, which .NET cannot read -->
+    <PackageReference Include="org.k2fsa.sherpa.onnx" Version="2.0.3" />
+    <PackageReference Include="SharpZipLib" Version="1.4.2" />
   </ItemGroup>
 
   <ItemGroup>

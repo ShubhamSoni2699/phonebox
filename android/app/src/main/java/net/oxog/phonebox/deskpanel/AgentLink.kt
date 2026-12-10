@@ -9,6 +9,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.io.InputStream
+import net.oxog.phonebox.deskpanel.voice.RequestCancellation
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
@@ -392,17 +393,18 @@ class AgentLink(private val context: Context) {
     }
 
     fun request(method: String, pathAndQuery: String, body: ByteArray?, contentType: String?,
-                readTimeoutMs: Int = REQUEST_READ_TIMEOUT): Reply {
+                readTimeoutMs: Int = REQUEST_READ_TIMEOUT, cancellation: RequestCancellation? = null): Reply {
         if (method == "POST" && pathAndQuery == "/api/bridge/clipboard")
             return sendBridgeClipboard(pathAndQuery, body, contentType)
         // USB is tried first; a tunnel that accepts and then stalls must leave the Wi-Fi attempt time to answer inside
         // the panel's deadline, so USB gets that deadline minus the usual 4 s (never less than 4 s itself)
-        usb(method, pathAndQuery, usbReadTimeout(readTimeoutMs), body, contentType)?.let {
+        usb(method, pathAndQuery, usbReadTimeout(readTimeoutMs), body, contentType, cancellation = cancellation)?.let {
             route = Route.USB
             maybePair()
             return it
         }
-        wifi(method, pathAndQuery, readTimeoutMs, body, contentType)?.let {
+        if (cancellation?.cancelled == true) throw java.io.InterruptedIOException("Speech request cancelled")
+        wifi(method, pathAndQuery, readTimeoutMs, body, contentType, cancellation = cancellation)?.let {
             route = Route.WIFI
             maybeRefreshMacs()
             return it
@@ -499,12 +501,13 @@ class AgentLink(private val context: Context) {
         usb(method, pathAndQuery, readTimeout, null, null)
 
     private fun usb(method: String, pathAndQuery: String, readTimeout: Int, body: ByteArray?, contentType: String?,
-                    headers: Map<String, String> = emptyMap(), pin: String? = UsbKey.pin(context)): Reply? = try {
+                    headers: Map<String, String> = emptyMap(), pin: String? = UsbKey.pin(context), cancellation: RequestCancellation? = null): Reply? = try {
         if (pin == null || !usbWorthTrying(pin)) null
         else {
             val c = usbConnection(pathAndQuery, pin)
             c.connectTimeout = 400 // refused instantly when no adb reverse tunnel exists
             headers.forEach { (name, value) -> c.setRequestProperty(name, value) }
+            cancellation?.attach(c)
             val r = send(c, method, readTimeout, body, contentType)
             // a POST cut off on the way says nothing good about the tunnel: the next request checks it again
             if (r.transportUnknown) usbHealth.unsure() else usbHealth.ok()
@@ -553,7 +556,7 @@ class AgentLink(private val context: Context) {
 
     /** Over Wi-Fi to the active computer, or to [target] when a caller must reach one particular computer. */
     private fun wifi(method: String, pathAndQuery: String, readTimeout: Int, body: ByteArray?, contentType: String?, target: Pc? = null,
-                     headers: Map<String, String> = emptyMap()): Reply? {
+                     headers: Map<String, String> = emptyMap(), cancellation: RequestCancellation? = null): Reply? {
         val pc = target ?: activePc() ?: return null
         val hosts = addresses(pc)
         val token = pc.token
@@ -571,6 +574,7 @@ class AgentLink(private val context: Context) {
         // (preferredHost indexes the active computer's addresses, so another computer neither uses nor sets it)
         val order = hosts.indices.sortedBy { if (target == null && it == preferredHost) -1 else it }
         for (i in order) {
+            if (cancellation?.cancelled == true) throw java.io.InterruptedIOException("Speech request cancelled")
             try {
                 val c = URL("https://${hosts[i]}:$port$pathAndQuery").openConnection() as HttpsURLConnection
                 c.sslSocketFactory = f
@@ -578,6 +582,7 @@ class AgentLink(private val context: Context) {
                 c.connectTimeout = 1500
                 c.setRequestProperty("Authorization", "Bearer $token")
                 headers.forEach { (name, value) -> c.setRequestProperty(name, value) }
+                cancellation?.attach(c)
                 val r = send(c, method, readTimeout, body, contentType)
                 if (target == null) preferredHost = i
                 return r

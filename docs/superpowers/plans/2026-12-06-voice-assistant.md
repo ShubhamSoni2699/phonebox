@@ -59,7 +59,8 @@ and approval cards apply. Replies return as `assistant` events on `/api/stream`,
    off on the phone: privacy stays off. Tests: Task 1 `replayedLaptopRequestIsIgnored`; Task 3 `the panel forwards the
    request id`.
 2. Privacy turns on while a wake detection starts the speech recognizer: the recognizer stops, the sheet shows the
-   privacy message, and nothing goes to the laptop. Test: Task 7 `privacy during a wake turn sends nothing`.
+   privacy message, and nothing goes to the laptop. Tests: Task 7 `privacy during a wake turn sends nothing`,
+   `privacy that turns on while listening shows the privacy message`.
 3. A second wake word or a second Direct send while a turn runs: the agent cancels the first turn, and the panel ignores
    late events of the first turn. Tests: Task 11 `NewTurnCancelsTheRunningTurn`; Task 12 `events of an old turn are
    ignored`.
@@ -67,7 +68,8 @@ and approval cards apply. Replies return as `assistant` events on `/api/stream`,
    no. Test: Task 14 `confirmAnswer accepts only a clear yes`.
 5. Claude Code is missing, logged out, crashes or hangs: phrase rules still work, the sheet gives the "not ready"
    message, a crashed process restarts at the next turn, and a hung turn ends at 45 s. Tests: Task 10
-   `CrashedProcessRestartsOnNextTurn`; Task 11 `HungBrainEndsAt45Seconds`, `RulesWorkWhenTheBrainIsNotReady`.
+   `CrashedProcessRestartsOnNextTurn`; Task 11 `HungBrainEndsAt45Seconds`, `RulesWorkWhenTheBrainIsNotReady`,
+   `BrainFailureBecomesAnErrorEvent`.
 
 ## File Structure
 
@@ -82,7 +84,7 @@ Phone, Kotlin (`android/app/src/main/java/net/oxog/phonebox/deskpanel/`):
 | `wake/SherpaWakeEngine.kt`, `wake/MicAudioSource.kt` (new) | sherpa-onnx and `AudioRecord` adapters. |
 | `Speaker.kt` (new) | `TextToSpeech` wrapper. |
 | `Dictation.kt`, `PanelHome.kt`, `MainActivity.kt` (modify) | Gate checks, wiring, bridge methods. |
-| `AndroidManifest.xml`, `res/values/strings.xml`, `app/build.gradle.kts`, `assets/kws/` | Tile, label, sherpa-onnx, model files. |
+| `AndroidManifest.xml`, `res/values/strings.xml`, `app/build.gradle.kts`, `app/libs/`, `assets/kws/` | Tile, label, sherpa-onnx (the pinned AAR), model files. |
 
 Panel (`android/app/src/main/assets/www/`):
 
@@ -133,25 +135,33 @@ code. Keep only the results and the fixtures.
 
 **Interfaces:**
 - Produces: the phone's API level and ABIs; go or no-go for sherpa-onnx; the sherpa-onnx AAR source, version and
-  SHA-256; the lowest API level it runs on; the token line of each preset; the sensitivity values; the keywords form
+  SHA-256 (Task 6 pins the AAR; Task 0B uses that file); the lowest API level it runs on; the token line of each preset; the sensitivity values; the keywords form
   that works (`createStream(keywords)` or a keywords file); the Claude Code facts (a) to (f) below; the constants
   `AssistantFixtures.InitLine`, `TextDeltaLines` (string[]), `ToolUseLine`, `ResultSuccessLine`, `ResultErrorLine`,
   `UserLineExample`.
 
-- [ ] **Step 1:** Connect the phone. Run `adb shell getprop ro.build.version.sdk` and
-  `adb shell getprop ro.product.cpu.abilist`. Write down the values.
-- [ ] **Step 2:** Build the sherpa-onnx keyword-spotting Android example with the model
-  `sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01` (int8 encoder and joiner) for the phone's ABI. The owner
-  installs it. If it cannot run on the phone's API level, stop and give the numbers to the owner: the fallback
-  (openWakeWord) needs a new plan section.
+- [ ] **Step 1 (Task 0B: waits for the phone and the owner):** Connect the phone. Run
+  `adb shell getprop ro.build.version.sdk` and `adb shell getprop ro.product.cpu.abilist`. Write down the values.
+- [ ] **Step 2 (Task 0B: waits for the phone and the owner):** Build the sherpa-onnx keyword-spotting Android example
+  with the model `sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01` (int8 encoder and joiner) for the phone's ABI.
+  The owner installs it. If it cannot run on the phone's API level, stop and give the numbers to the owner: the
+  fallback (openWakeWord) needs a new plan section, and `hey-jarvis` becomes the default until a "Dexter" model exists
+  (spec section 2). Change the default in every place that Step 4 lists.
 - [ ] **Step 3:** Make the token lines with
   `sherpa-onnx-cli text2token --tokens tokens.txt --tokens-type bpe --bpe-model bpe.model in.txt out.txt`. Input
   lines: `DEXTER @DEXTER`, `HEY DEXTER @HEY_DEXTER`, `HEY JARVIS @HEY_JARVIS`.
-- [ ] **Step 4:** Measure each preset at `normal`. Detection: 10 tries at 1 m (target: at least 9). False triggers: one
-  8-hour run of normal desk sound, detections logged (target: at most 1). CPU: the app's average with
-  `adb shell top -b -d 10 -n 30` (target: at most 15 % of one core). Also the APK size increase. If a target fails, try
-  `low` and `high`, and write down the values that pass. If `dexter` fails the false-trigger target at every
-  sensitivity, make `hey-dexter` the default (spec section 2) in the spec and in Tasks 4 and 5.
+- [ ] **Step 4 (Task 0B: waits for the phone and the owner):** Measure each preset at `normal`. Detection: 10 tries at
+  1 m (target: at least 9). False triggers: one 8-hour run of normal desk sound, detections logged (target: at most 1).
+  CPU: the app's average with `adb shell top -b -d 10 -n 30` (target: at most 15 % of one core). Also the APK size
+  increase. If a target fails, try `low` and `high`, and write down the values that pass. If `dexter` fails the
+  false-trigger target at every sensitivity, make `hey-dexter` the default (spec section 2). The default phrase is in
+  these places; change each one:
+  - Plan: Global Constraints (the "Phrase ids" line); Task 4 (`AssistantConfig.Phrase` default, `DefaultsMatchTheSpec`,
+    `UnknownValuesFallBack`); Task 5 (`WakeInputs.phrase` default, `WakePhrases.normalize`, `unknownPhraseFallsBack`);
+    Task 6 Step 4 ("Dexter", `detected dexter`); Task 7 (`setWake gets the settings and the link state`, the
+    default label in `indicator follows the wake state`); Task 12 Step 5; Task 14 Step 5.
+  - Spec: section 2 (the presets bullet and the fallback bullet); section 7 (the `phrase` row); "Better uses" (the
+    "Desk focus" example); "Calls made in this design" item 2.
 - [ ] **Step 5:** In an empty folder, start Claude Code with the arguments of spec section 5 and a stub MCP server with
   one tool, `echo`. Record:
   (a) all stdout lines of a turn that calls `echo`;
@@ -165,7 +175,8 @@ code. Keep only the results and the fixtures.
 - [ ] **Step 6:** Record one error result: run the same command with `HOME=$(mktemp -d)`, so that Claude Code is
   logged out.
 - [ ] **Step 7:** Write the section "Spike results" in the spec. Put the lines of Steps 5 and 6 into
-  `AssistantFixtures.cs` as `internal const string` raw string literals.
+  `AssistantFixtures.cs` as `internal const string` raw string literals. `TextDeltaLines` is
+  `internal static readonly string[]` (C# rejects a const array).
 - [ ] **Step 8:** Commit.
 
 ```bash
@@ -224,21 +235,24 @@ object MicGates { fun of(context: Context): MicGate }                       // o
   - `Dictation.start`: if `!gate.canOpen()`, post `send("error", "privacy", id)` and return the id. Start nothing and
     ask for no permission.
   - A gate listener in `Dictation`: privacy on → cancel the running session and the request that waits for the
-    permission (`send("error", "cancelled", id)`).
+    permission. Each one sends `send("error", "privacy", id)`, not `cancelled`, so the sheet shows the privacy message.
   - `PanelHome.kt` `onPermissionRequest`: deny if `!gate.canOpen()`. A gate listener closes the recorder dialog when
     privacy turns on.
   - Bridge `micPrivacy` and `setMicPrivacy`. A gate listener calls `window.onMicPrivacy(on)` on the UI thread.
   - `speechError('privacy')` returns "The microphone is off (privacy). Turn privacy off to use it."
   - Add `'micPrivacy', 'setMicPrivacy'` to `BRIDGE`.
-- [ ] **Step 6:** Run `./gradlew testDebugUnitTest lintDebug assembleDebug`. Expected: PASS, no NewApi error.
+- [ ] **Step 6:** Run `./gradlew testDebugUnitTest lintDebug assembleDebug` and
+  `cd tools/ui-tests && npx playwright test grouped-home.spec.js` (this task changes `main.js` and `panel-home.js`).
+  Expected: PASS, no NewApi error.
 - [ ] **Step 7:** Commit: `git commit -m "Microphone privacy: one gate for every phone microphone path"`.
 
 ### Task 2: Privacy controls on the phone
 
 **Files:**
 - Create: `MicPrivacyTile.kt`
-- Modify: `AndroidManifest.xml` (a service like `PanelTile`, line 192), `res/values/strings.xml` (`mic_privacy_tile`
-  = "Mic privacy"), `www/panel-home.js:99-108` (top bar), `www/panel-home.css`
+- Modify: `MicGates.kt` (the tile's gate listener), `AndroidManifest.xml` (a service like `PanelTile`, line 192),
+  `res/values/strings.xml` (`mic_privacy_tile` = "Mic privacy"), `www/panel-home.js:99-108` (top bar),
+  `www/panel-home.css`
 - Test: `ManifestTest.kt`, `tools/ui-tests/voice-assistant.spec.js` (new)
 
 **Interfaces:**
@@ -276,7 +290,8 @@ test('privacy button fits at 610 x 320', ...); // the corner buttons do not over
   - Panel: `iconButton(on ? 'mic-off' : 'mic', 'Microphone privacy', toggle, 'home-privacy')` before the Voice command
     button, with `aria-pressed`. Show it only when `bridge?.micPrivacy` exists. Add the privacy state to `navKey`
     (line 95). `window.onMicPrivacy` renders the bar again.
-- [ ] **Step 4:** Run the tests. Expected: PASS.
+- [ ] **Step 4:** Run `./gradlew testDebugUnitTest lintDebug assembleDebug` and
+  `npx playwright test voice-assistant.spec.js grouped-home.spec.js`. Expected: PASS.
 - [ ] **Step 5:** Commit: `git commit -m "Microphone privacy: Home button and Quick Settings tile"`.
 
 ### Task 3: The laptop side of privacy
@@ -298,6 +313,7 @@ public sealed class MicPrivacyState(PushStore push, TimeProvider clock) {
     public long ReportedAt { get; }    // unix ms; 0 = never
     public void Report(bool on);
     public string RequestOn();         // On = true; emits "mic-privacy" {value: "on", request: <id>}; returns the id
+    public event Action<bool>? Changed; // raised with the new value only when On changes
 }
 ```
 
@@ -315,10 +331,11 @@ public sealed class MicPrivacyState(PushStore push, TimeProvider clock) {
 - [ ] **Step 1:** Write the failing tests (plain `[Fact]` with a fake `TimeProvider`; the gate tests follow
   `HaSpeakerGateTests`: real sockets on the local, USB and Wi-Fi ports):
   - `PhoneReportSetsTheState`: `Report(true)` → `On == true`, `ReportedAt == now`.
+  - `ChangedFiresOnlyOnAChange`: `Report(true)` two times → `Changed` ran one time, with `true`.
   - `RequestOnEmitsOneEventWithItsRequestId`: `var id = s.RequestOn();` → one `mic-privacy` event in `PushStore`,
     `data.value == "on"`, `data.request == id`, and `On == true`.
   - `PhoneMicIsOffWhilePrivacyIsOn`: a `PhoneMic` with a fake output factory and `phoneMic.enabled = true` →
-    `Report(true)` → `Enabled == false`; `Report(false)` → `Enabled == true`.
+    `Report(true)` → `Enabled == false` and a running capture stopped; `Report(false)` → `Enabled == true`.
   - `PrivacyRouteTakesOnlyOnOrOff`: `value=maybe` → 400; `value=on` → 200 and `On == true`.
   - `PrivacyOnRouteIsLocalOnly`: `POST /api/settings/mic-privacy-on` on the Wi-Fi port → not 200, and no event.
   - Playwright `the panel forwards the request id`:
@@ -328,12 +345,14 @@ public sealed class MicPrivacyState(PushStore push, TimeProvider clock) {
   Playwright file. Expected: FAIL.
 - [ ] **Step 3:** Implement:
   - `PhoneMic` gets `MicPrivacyState` in its constructors (optional in the internal test constructor). `Enabled` adds
-    `&& !_privacy.On`. When `On` turns true, stop a running capture with the path that `phoneMic.enabled = false` uses.
+    `&& !_privacy.On`. `PhoneMic` subscribes to `Changed`: on `true`, it stops a running capture with the path that
+    `phoneMic.enabled = false` uses.
   - Settings card: title "Voice assistant"; state line "Phone microphone: privacy on", "Phone microphone: privacy off"
     or "Phone microphone: no report yet"; button "Turn on privacy"; hint "Only a tap on the phone turns privacy off."
     Keys `s.assistant.*` in `locale-zz-assistant.js`.
   - `PRIVACY.md` row "Microphone privacy".
-- [ ] **Step 4:** Run the agent tests, `voice-assistant.spec.js` and `i18n-coverage.spec.js`. Expected: PASS.
+- [ ] **Step 4:** Run the agent tests, `voice-assistant.spec.js` and `i18n-coverage.spec.js`, then
+  `./gradlew testDebugUnitTest lintDebug assembleDebug` (this task changes `MainActivity.kt`). Expected: PASS.
 - [ ] **Step 5:** Commit: `git commit -m "Microphone privacy: laptop request, phone report and Phone mic stop"`.
 
 ## Phase 2: Wake word, Review mode
@@ -358,7 +377,7 @@ public sealed class AssistantConfig {
     public string Sensitivity { get; set; } = "normal";   // low | normal | high
     public string Mode { get; set; } = "review";          // review | direct
     public string Brain { get; set; } = "claude-code";    // claude-code | rules (Task 17 adds claude-api)
-    public string CliModel { get; set; } = "";            // "" = Claude Code's default
+    public string CliModel { get; set; } = "";            // "" = Claude Code's default; else ^[A-Za-z0-9][A-Za-z0-9._\[\]-]{0,63}$
     public string Effort { get; set; } = "low";           // low | medium | high
     public bool SpeakReplies { get; set; } = true;
     public int FollowUpSeconds { get; set; } = 120;       // 30..600
@@ -375,8 +394,9 @@ public sealed class AssistantConfig {
     `Mode "auto"` → `"review"`; `Brain "gpt"` → `"claude-code"`; `Effort "ultra"` → `"low"`.
   - `FollowUpIsClamped`: 5 → 30; 9999 → 600.
   - `TiersKeepOnlyKnownValues`: `{"ha_switch":"auto","get_status":"yolo"}` → `{"ha_switch":"auto"}`.
-  - `CliModelIsOneSafeWord`: `"claude-haiku-5-5"` stays; `"x --dangerously-skip-permissions"` → `""` (allowed:
-    `^[A-Za-z0-9._\[\]-]{1,64}$`).
+  - `CliModelIsOneSafeWord`: `"claude-haiku-5-5"` stays; `"x --dangerously-skip-permissions"` → `""`;
+    `"--dangerously-skip-permissions"` → `""` (a leading `-` would add a flag). Allowed:
+    `^[A-Za-z0-9][A-Za-z0-9._\[\]-]{0,63}$`.
   - `PhoneSeesNoTiersModelOrServers`: `JsonSerializer.Serialize(cfg.ForPhone())` has no `tiers`, `cliModel` or
     `mcpServers`.
   - `PublicConfigCarriesTheAssistant`: the JSON of `new AgentConfig().ToPublic()` has `assistant.enabled == false`.
@@ -416,7 +436,8 @@ object WakePhrases {
 interface WakeEngine : java.io.Closeable { fun accept(samples: FloatArray): String?; fun reset() }
 interface AudioSource : java.io.Closeable { fun open(): Boolean; fun read(buffer: ShortArray): Int }
 class WakeListener(engine: (WakeInputs) -> WakeEngine?, audio: () -> AudioSource, clock: () -> Long,
-                   onDetected: (String) -> Unit, onState: (WakeState) -> Unit) {
+                   onDetected: (String) -> Unit,    // gets inputs.phrase (the id, for example "dexter"), never the engine's keyword (@DEXTER)
+                   onState: (WakeState) -> Unit) {
     fun update(inputs: WakeInputs)   // evaluates the gate; opens or closes the microphone; a new phrase or sensitivity makes a new engine
     fun release()                    // the panel ended the turn
     fun step(): Boolean              // reads and checks one chunk; false = not listening now
@@ -450,7 +471,8 @@ class WakeListener(engine: (WakeInputs) -> WakeEngine?, audio: () -> AudioSource
 }
 @Test fun rearmsNinetySecondsAfterDetectionWithoutRelease() { detect(); now += 90_000; l.update(inputs); assertTrue(l.step()) }
 @Test fun privacyStopsWithinOneChunk() {
-    l.step(); l.update(inputs.copy(privacy = true)); assertFalse(l.step()); assertTrue(audio.closed)
+    l.update(inputs); assertTrue(l.step()); assertEquals(1, audio.opens)
+    l.update(inputs.copy(privacy = true)); assertFalse(l.step()); assertTrue(audio.closed)
     assertEquals(WakeState.PRIVACY, states.last())
 }
 @Test fun busyMicrophoneRetriesAfterThirtySeconds() {
@@ -459,7 +481,11 @@ class WakeListener(engine: (WakeInputs) -> WakeEngine?, audio: () -> AudioSource
 }
 @Test fun unsupportedEngineNeverOpensTheMicrophone() { /* factory returns null → UNSUPPORTED, audio.opens == 0 */ }
 @Test fun engineIsResetAfterADetection() { detect(); assertEquals(1, engine.resets) }
-@Test fun aNewPhraseMakesANewEngine() { l.update(inputs.copy(phrase = "hey-dexter")); assertEquals(2, engines.size); assertTrue(engines[0].closed) }
+@Test fun aNewPhraseMakesANewEngine() {
+    l.update(inputs); assertTrue(l.step()); assertEquals(1, audio.opens)
+    l.update(inputs.copy(phrase = "hey-dexter")); assertEquals(2, engines.size); assertTrue(engines[0].closed)
+}
+@Test fun detectionReportsThePhraseId() { /* inputs.phrase = "hey-dexter"; the fake engine returns "@HEY_DEXTER" → onDetected got "hey-dexter" */ }
 ```
 
   One chunk is 100 ms, so privacy releases the microphone within the 200 ms limit.
@@ -467,41 +493,64 @@ class WakeListener(engine: (WakeInputs) -> WakeEngine?, audio: () -> AudioSource
 - [ ] **Step 2:** Run `./gradlew testDebugUnitTest --tests '*wake*'`. Expected: FAIL.
 - [ ] **Step 3:** Implement. `keywordLine` formats numbers with `Locale.ROOT`. `step()` converts the 16-bit samples to
   floats (`/ 32768f`).
-- [ ] **Step 4:** Run the tests. Expected: PASS.
+- [ ] **Step 4:** Run `./gradlew testDebugUnitTest lintDebug assembleDebug`. Expected: PASS.
 - [ ] **Step 5:** Commit: `git commit -m "Wake word: gate, phrases and listen loop"`.
 
 ### Task 6: sherpa-onnx engine and phone wiring
 
+Task 6 runs before Task 0B: only Step 4 needs the phone. If Task 0B is no-go, Task 6 swaps `SherpaWakeEngine` for an
+openWakeWord engine (a new plan section), and `hey-jarvis` becomes the default (Task 0 Step 2).
+
 **Files:**
-- Create: `wake/SherpaWakeEngine.kt`, `wake/MicAudioSource.kt`, `android/app/src/main/assets/kws/` (the encoder,
-  decoder and joiner `.onnx` files and `tokens.txt` of Task 0, and the model's licence file)
-- Modify: `android/app/build.gradle.kts` (the sherpa-onnx dependency of Task 0; `androidResources { noCompress += "onnx" }`;
-  the ABIs of Task 0, default `arm64-v8a` and `armeabi-v7a`), `MainActivity.kt` (the listener, its thread, lifecycle
-  at lines 763 and 802, bridge methods), `www/main.js:69` (`BRIDGE` adds `setWake`, `wakeState`, `releaseWake`),
-  `PRIVACY.md` (row "Wake word")
+- Create: `wake/SherpaWakeEngine.kt`, `wake/MicAudioSource.kt`, `android/app/libs/sherpa-onnx-<version>.aar` (the file
+  of the official k2-fsa/sherpa-onnx GitHub release), `android/app/src/main/assets/kws/` (the int8 encoder and joiner,
+  the decoder and `tokens.txt` of the model archive in the spec's "Spike results", and the model's licence file)
+- Modify: `android/app/build.gradle.kts` (`implementation(files("libs/sherpa-onnx-<version>.aar"))`;
+  `androidResources { noCompress += "onnx" }`; ABIs `arm64-v8a` and `armeabi-v7a`, which Task 0B can narrow),
+  `MainActivity.kt` (the listener, its thread, lifecycle at lines 763 and 802, the permission result at line 790,
+  bridge methods), `Dictation.kt` and `PanelHome.kt` (an active-state callback each), `www/main.js:69` (`BRIDGE` adds
+  `setWake`, `wakeState`, `releaseWake`), `PRIVACY.md` (row "Wake word"),
+  `docs/superpowers/specs/2026-12-06-voice-assistant-design.md` ("Spike results": the AAR's version, URL and SHA-256)
 
 **Interfaces:**
-- Consumes: Task 5 (all), `MicGates.of`, `Dictation` (a session runs), `PanelHome` (the recorder shows).
+- Consumes: Task 5 (all), `MicGates.of`.
 - Produces:
-  - `SherpaWakeEngine.create(assets: AssetManager, phrase: String, s: Sensitivity): SherpaWakeEngine?` — null if the
-    native library does not load or the API level is below the Task 0 minimum.
-  - `MicAudioSource()` — source `VOICE_RECOGNITION`, 16 kHz, mono, 16-bit. `open()` is false if `AudioRecord` does
-    not initialize or does not record.
+  - `SherpaWakeEngine.create(assets: AssetManager, phrase: String, s: Sensitivity): SherpaWakeEngine?` — the runtime
+    guard: null if the native library does not load (it catches the `Throwable` of the first native call, for example
+    `UnsatisfiedLinkError`), or if `Build.VERSION.SDK_INT` is below the AAR's `minSdkVersion` (Task 0B sets the
+    measured minimum). With null, the listener's state is `unsupported` (Task 5
+    `unsupportedEngineNeverOpensTheMicrophone`).
+  - `MicAudioSource(context: Context)` — source `VOICE_RECOGNITION`, 16 kHz, mono, 16-bit. `open()` is false if
+    `!MicGates.of(context).canOpen()` (checked right before `AudioRecord` opens), or if `AudioRecord` does not
+    initialize or does not record.
+  - `Dictation.onActive: (Boolean) -> Unit` (true when a session starts; false when it ends, fails or is cancelled) and
+    `PanelHome.onRecording: (Boolean) -> Unit` (true when the recorder dialog shows; false when it closes). Both
+    default to `{}` and run on the main thread.
   - Bridge `setWake(key, json)` with `{enabled, phrase, sensitivity, online}`; `wakeState(key): String`;
     `releaseWake(key)`. Native → JS: `window.onWakeWord(phraseId)`, `window.onWakeState(state)`.
 
-- [ ] **Step 1:** Add the dependency and the assets. Implement the two adapters with the keywords form that Task 0
-  confirmed.
+- [ ] **Step 1:** Download the newest stable `sherpa-onnx-<version>.aar` of the official k2-fsa/sherpa-onnx GitHub
+  releases (`https://github.com/k2-fsa/sherpa-onnx/releases`) into `android/app/libs/`. Write its version, URL and
+  SHA-256 (`sha256sum`) in the spec's "Spike results". If the AAR's manifest asks for a `minSdkVersion` above 21, add
+  `tools:overrideLibrary` for its package in `AndroidManifest.xml`. Add the model files. Implement the two adapters.
+  Keywords form: `createStream(keywords)` with the line of `WakePhrases.keywordLine` if the AAR's Kotlin API has it,
+  else a keywords file in `cacheDir`. Write the form in "Spike results"; Task 0B checks it on the phone.
 - [ ] **Step 2:** Wire `MainActivity`. One `WakeListener` and one thread named `wake`: it calls `step()` while
-  `step()` returns true, and else it waits for `update`, `release` or `nextCheckAt()`. Inputs: `resumed` from
-  `onResume` and `onPause` (stop the listener in `onPause` before `dictation.cancel(0)`, line 807); `privacy` from a
-  gate listener; `dictating` and `recording` from `Dictation` and `PanelHome`; `speaking` is false until Task 12; the
-  rest from `setWake`. On a detection: a short beep (`ToneGenerator`, `TONE_PROP_BEEP`, 120 ms), the existing haptic
-  helper, then `window.onWakeWord(id)` on the UI thread. Log `detected <phrase id>` with the tag `PhoneBoxWake`. Log no
-  audio data.
-- [ ] **Step 3:** Run `./gradlew testDebugUnitTest lintDebug assembleDebug`. Expected: PASS.
-- [ ] **Step 4:** Check on the phone (the owner installs the APK; the assistant and the wake word are on in the
-  settings):
+  `step()` returns true, and else it waits for `update`, `release` or `nextCheckAt()`. The engine factory is
+  `{ SherpaWakeEngine.create(assets, it.phrase, it.sensitivity) }`; the audio factory is `{ MicAudioSource(this) }`.
+  Inputs: `resumed` from `onResume` and `onPause` (stop the listener in `onPause` before `dictation.cancel(0)`, line
+  807); `privacy` from a gate listener; `micGranted` = `Build.VERSION.SDK_INT < 23 ||
+  checkSelfPermission(RECORD_AUDIO) == PERMISSION_GRANTED`, read in `onResume` (line 763) and in
+  `onRequestPermissionsResult` (line 790); `dictating` from `Dictation.onActive`; `recording` from
+  `PanelHome.onRecording`; `speaking` is false until Task 12; the rest from `setWake`. On a detection: a short beep
+  (`ToneGenerator`, `TONE_PROP_BEEP`, 120 ms), the existing haptic helper, then `window.onWakeWord(<phrase id>)` on the
+  UI thread. Log `detected <phrase id>` with the tag `PhoneBoxWake`; the phrase id is the one that `onDetected` gets
+  (for example `dexter`). Log no audio data.
+- [ ] **Step 3:** Run `./gradlew testDebugUnitTest lintDebug assembleDebug` and
+  `cd tools/ui-tests && npx playwright test voice-assistant.spec.js grouped-home.spec.js` (this task changes
+  `main.js`). Expected: PASS.
+- [ ] **Step 4 (waits for the phone and the owner (Task 0B)):** Check on the phone (the owner installs the APK; the
+  assistant and the wake word are on in the settings):
   - "Dexter" at 1 m → a beep within 1 s; `adb logcat -s PhoneBoxWake` shows `detected dexter`.
   - Privacy on → within 1 s, `adb shell dumpsys audio` shows no recording client of `net.oxog.phonebox.deskpanel`.
   - Screen off, then another app in front → the same check passes.
@@ -510,24 +559,31 @@ class WakeListener(engine: (WakeInputs) -> WakeEngine?, audio: () -> AudioSource
 ### Task 7: The wake word opens Voice command (Review mode)
 
 **Files:**
-- Modify: `www/panel-home.js` (indicator, `window.onWakeWord`, `window.onWakeState`, `setWake` calls, release),
-  `www/panel-home.css`
+- Modify: `www/panel-home.js` (indicator, `window.onWakeWord`, `window.onWakeState`, `setWake` calls, release, the
+  export `homeWakeSync()`), `www/panel-home.css`, `www/main.js:3422` (`setOnline` calls `homeWakeSync()` when `online`
+  changes, next to `homeConnectionReset()`)
 - Test: `voice-assistant.spec.js`
 
 **Interfaces:**
 - Consumes: `setWake`, `wakeState`, `releaseWake`, `window.onWakeWord`, `window.onWakeState` (Task 6);
-  `cfg.assistant` (Task 4); `online()` (main.js).
+  `cfg.assistant` (Task 4); `online` (main.js:108: a live binding, `true`, `false` or `null`; not a function);
+  `voice` (panel-home.js:93, the grouped Home `voiceControl` option).
 
   Behavior:
-  - The panel calls `bridge.setWake(JSON.stringify({enabled: a.enabled && a.wakeWord, phrase, sensitivity, online: online()}))`
-    at start and when the config or `online()` changes.
+  - `homeWakeSync()` calls
+    `bridge.setWake(JSON.stringify({enabled: voice && a.enabled && a.wakeWord, phrase, sensitivity, online: online === true}))`.
+    The panel calls it at start and when the config changes; `setOnline` (main.js:3413) calls it when `online`
+    changes. Without `voiceControl` there is no Voice command button and the assistant routes answer 403, so
+    `enabled` is false.
   - `onWakeWord` opens the Voice command sheet in its last mode and starts the speech recognizer, as a tap on the
     sheet's microphone does.
   - The panel calls `releaseWake()` one time when the sheet closes, when a command runs, or when the recognizer ends
     without text.
   - Indicator: the class `armed` on the Voice command button only in the state `armed`. The button's label tells the
-    state: "Listening for “Dexter”", "Wake word off", "Microphone privacy is on", "Laptop offline", "Busy",
-    "Microphone busy", "Tap the microphone to allow it", "Wake word not supported on this phone".
+    state: "Listening for “<name>”", "Wake word off", "Microphone privacy is on", "Laptop offline", "Busy",
+    "Microphone busy", "Tap the microphone to allow it", "Wake word not supported on this phone". `<name>` comes from
+    `WAKE_NAMES = {dexter: 'Dexter', 'hey-dexter': 'Hey Dexter', 'hey-jarvis': 'Hey Jarvis'}` for
+    `cfg.assistant.phrase` (the agent's `Normalize` keeps the phrase one of these ids).
 
 - [ ] **Step 1:** Write the failing tests:
 
@@ -543,8 +599,14 @@ test('privacy during a wake turn sends nothing', async ({ page }) => {
   // onWakeWord → onAndroidSpeech('error', 'privacy', 7)
   // shows "The microphone is off (privacy). Turn privacy off to use it."; no POST at all; releaseWake called once
 });
-test('indicator follows the wake state', ...);              // 'armed' → class armed; 'privacy' → no class, label has "privacy"
-test('setWake gets the settings and the link state', ...);  // JSON = {enabled: true, phrase: 'dexter', sensitivity: 'normal', online: true}
+test('privacy that turns on while listening shows the privacy message', ...);
+  // onWakeWord → listens == 1 → onMicPrivacy(true), then onAndroidSpeech('error', 'privacy', 7) (the Task 1 gate
+  // listener sends privacy, not cancelled) → the privacy message; no POST at all; releaseWake called once
+test('indicator follows the wake state', ...);              // 'armed' → class armed, label "Listening for “Dexter”"; 'privacy' → no class, label has "privacy"
+test('indicator names the chosen phrase', ...);             // cfg.assistant.phrase 'hey-jarvis', state 'armed' → label "Listening for “Hey Jarvis”"
+test('setWake gets the settings and the link state', ...);  // JSON = {enabled: true, phrase: 'dexter', sensitivity: 'normal', online: true};
+                                                            // the link goes offline → a new call with online: false
+test('wake word is off without voiceControl', ...);         // the grouped Home widget without voiceControl → setWake JSON has enabled: false
 ```
 
 - [ ] **Step 2:** Run `npx playwright test voice-assistant.spec.js`. Expected: FAIL.
@@ -562,10 +624,21 @@ test('setWake gets the settings and the link state', ...);  // JSON = {enabled: 
   - `Program.cs:1298`: move the body of `/api/media/{action}` into
     `internal static Task<(bool Ok, object? Media)> MediaAction(string action, long? ms, MediaMonitor media, ControlDeck deck, CancellationToken ct)`;
     the route calls it.
-  - `PanelHome.cs`: make `GroupWidget`, `Workspaces`, `Executable`, `Services` and `Probe` internal. Move the part of
-    `Launch` after its input checks into
-    `internal static Task<(bool Opened, string? Error)> StartTaskAsync(WidgetConfig widget, VoiceTask task, SessionMonitor monitor)`.
-  - `AssistantConfig.Normalize`: drop tier names that are not in `AssistantTools.Names`.
+  - `PanelHome.cs`: make `GroupWidget`, `Workspaces`, `Executable`, `Services` and `Probe` internal. Cut `Launch`
+    (line 127) into a shared lookup helper and a terminal start; `Claim` stays in the route:
+    - `internal static (ProcessStartInfo? Start, int Status, string? Error) PrepareTask(WidgetConfig widget, VoiceTask task, SessionMonitor monitor)`:
+      lines 135-167, moved unchanged: the client and prompt check (400 "Choose a client and review the transcript."),
+      the executable (409), the session lookup or the workspace (409), the terminal (409) and the argument list.
+    - `internal static string? OpenTerminal(ProcessStartInfo start)`: lines 169-175 (null = opened; else "The
+      terminal could not be opened.").
+    - `Launch` keeps lines 129-134 (the `voiceControl` gate 403, the body size 413, the JSON read 400), then calls
+      `PrepareTask` (an error → `Error(error, status)`), then `Claim(id)` (line 168, 409), then `OpenTerminal` (an
+      error → 500, else `{opened = true}`). Its answers do not change.
+    - `internal static Task<(bool Opened, string? Error)> StartTaskAsync(WidgetConfig widget, VoiceTask task, SessionMonitor monitor)`:
+      `PrepareTask`, then `OpenTerminal`; `(true, null)` or `(false, <the error text>)`. No `Claim`: a tool call has
+      no request id.
+  - `AssistantConfig.Normalize`: drop tier names that are not in `AssistantTools.Names` (Task 16 also keeps
+    `mcp:<name>` for a name in `McpServers`).
 - Test: `AssistantToolsTests.cs`, `AssistantRulesTests.cs`
 
 **Interfaces:**
@@ -577,7 +650,8 @@ public sealed record ToolResult(bool Ok, string Text);                     // on
 public sealed record TurnScope(AgentConfig Config, WidgetConfig HomeWidget);
 public sealed record AssistantTool(string Name, string Description, JsonElement Schema, Tier Default,
     Func<JsonElement, Tier> Floor, Func<JsonElement, TurnScope, string> Describe,
-    Func<JsonElement, TurnScope, CancellationToken, Task<ToolResult>> Run);
+    Func<JsonElement, TurnScope, CancellationToken, Task<ToolResult>> Run,
+    Func<bool>? Available = null);                                         // null = always; false hides the tool (Task 15: announce)
 public sealed class AssistantTools {
     public AssistantTools(IServiceProvider services);                      // the real tools
     internal AssistantTools(IEnumerable<AssistantTool> tools);             // tests
@@ -585,7 +659,7 @@ public sealed class AssistantTools {
     public AssistantTool? Find(string name);
     public static string? Validate(AssistantTool tool, JsonElement input); // null = valid; else the problem in one sentence
     public Tier TierFor(AssistantTool tool, JsonElement input, AssistantConfig cfg); // Off stays Off; else max(setting ?? default, floor)
-    public IEnumerable<AssistantTool> Visible(AssistantConfig cfg);       // the tools whose tier is not Off
+    public IEnumerable<AssistantTool> Visible(AssistantConfig cfg);       // tier not Off and Available?.Invoke() != false
 }
 public sealed record RuleMatch(string Tool, JsonElement Input);
 public static class AssistantRules { public static RuleMatch? Match(string text, AgentConfig cfg); }
@@ -618,6 +692,9 @@ public static class AssistantRules { public static RuleMatch? Match(string text,
   - `TierSettingCannotGoBelowTheFloor`: `Tiers["ha_switch"] = "auto"` → `light.desk` Auto; `lock.front`, `cover.garage`
     and `siren.hall` Tap.
   - `OffHidesATool`: `Tiers["set_volume"] = "off"` → not in `Visible`, and `TierFor` is Off.
+  - `UnavailableToolIsHidden`: a tool with `Available = () => false` → not in `Visible`.
+  - `StartTaskKeepsTheRouteChecks`: `StartTaskAsync` with client `"gpt"`, or with a prompt that holds `\u001b` →
+    `(false, "Choose a client and review the transcript.")`.
   - `ValidateFindsTheProblem`: `set_volume` with `{"level":140}`, `{"level":"loud"}` or `{"level":30,"x":1}` → not
     null; `{"level":30}` → null.
   - `EmptySourcesGiveShortSentences`: no sessions → `list_ai_sessions` says "No AI sessions are running."; no events →
@@ -640,7 +717,8 @@ public static class AssistantRules { public static RuleMatch? Match(string text,
 
 **Files:**
 - Create: `Assistant/McpToken.cs`, `Assistant/AssistantMcpEndpoint.cs`
-- Modify: `Program.cs` (register; map)
+- Modify: `Program.cs` (register `McpToken`, `AssistantMcpEndpoint` and the stub `NoAssistantTurns` as
+  `IAssistantTurns`; map)
 - Test: `AssistantMcpEndpointTests.cs`
 
 **Interfaces:**
@@ -653,6 +731,10 @@ public interface IAssistantTurns {                                // AssistantSe
     Task<ToolResult> RunToolAsync(string name, JsonElement input, CancellationToken ct);   // the tiers apply inside
     Task<string> ApproveAsync(string toolName, JsonElement input, CancellationToken ct);  // the permission-prompt answer as JSON text
 }
+internal sealed class NoAssistantTurns : IAssistantTurns {        // registered until Task 11 replaces it
+    // RunToolAsync → ToolResult(false, "No request is active.")
+    // ApproveAsync → {"behavior":"deny","message":"PhoneBox allows only its own tools."}
+}
 public sealed class AssistantMcpEndpoint(AssistantTools tools, IAssistantTurns turns, McpToken token, ConfigStore cfg) {
     public static void Map(WebApplication app, int localPort);    // POST /mcp/phonebox
     internal Task<JsonObject?> HandleAsync(JsonObject request, CancellationToken ct);      // null for a notification
@@ -660,7 +742,8 @@ public sealed class AssistantMcpEndpoint(AssistantTools tools, IAssistantTurns t
 ```
 
   Methods: `initialize` → `{protocolVersion: <the client's>, capabilities: {tools: {}}, serverInfo: {name: "phonebox", version}}`;
-  `notifications/initialized` → HTTP 202 with no body; `ping` → `{}`; `tools/list` → the visible tools plus `approve`
+  `notifications/initialized` → HTTP 202 with no body; `ping` → `{}`; `tools/list` → `AssistantTools.Visible(cfg)`
+  (tier and `Available`) plus `approve`
   (input as Task 0 recorded, for example `{tool_name, input}`); `tools/call` →
   `{content: [{type: "text", text}], isError: !ok}`; another method → error -32601; bad JSON → error -32700. Replies are
   `application/json`. GET → 405. A request that is not on `localPort`, not from loopback, or without
@@ -673,9 +756,11 @@ public sealed class AssistantMcpEndpoint(AssistantTools tools, IAssistantTurns t
   - `InvalidInputIsAToolErrorNotAThrow`: `set_volume {"level":"loud"}` → `isError == true`; the fake got no call.
   - `UnknownMethodIs32601`; `NotificationGetsNoBody`.
   - Real sockets: `WrongTokenIs404`, `WifiPortIs404`, `LocalPortWithTheTokenWorks`.
+  - `StubTurnsRefuseUntilTheServiceExists`: `NoAssistantTurns` → `RunToolAsync` gives `Ok == false`, "No request is
+    active."; `ApproveAsync` gives the deny JSON above.
 - [ ] **Step 2:** Run `--filter "FullyQualifiedName~AssistantMcpEndpoint"`. Expected: FAIL.
 - [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Run the tests. Expected: PASS.
+- [ ] **Step 4:** Run all agent tests (`dotnet test agent/PhoneBox.Agent.Tests`). Expected: PASS.
 - [ ] **Step 5:** Commit: `git commit -m "Voice assistant: loopback MCP endpoint for the tools"`.
 
 ### Task 10: Claude Code brain
@@ -689,8 +774,8 @@ public sealed class AssistantMcpEndpoint(AssistantTools tools, IAssistantTurns t
 - Test: `StreamJsonTests.cs`, `ClaudeCodeBrainTests.cs`
 
 **Interfaces:**
-- Consumes: `McpToken`, `Port`, `AssistantConfig`, `AssistantFixtures` (Task 0), `ToolProcess.Find("claude")` (as
-  `PanelHome.Executable` uses it).
+- Consumes: `McpToken`, `Port`, `AssistantConfig`, `AssistantFixtures` (Task 0), `PanelHome.Executable("claude")`
+  (internal since Task 8; it uses `ToolProcess.Find`).
 - Produces:
 
 ```csharp
@@ -698,7 +783,8 @@ public abstract record BrainEvent;
 public sealed record BrainText(string Delta) : BrainEvent;
 public sealed record BrainDone(string Text) : BrainEvent;
 public sealed record BrainFailed(string Code, string Text) : BrainEvent;    // not-ready | crashed | error
-public sealed record BrainStatus(bool Ready, string Text);                  // "Claude Code 2.1.337 ready", or the problem
+public sealed record BrainStatus(bool Ready, string Text);                  // "Claude Code 2.1.337 ready", or the problem with no final period
+public sealed record ClaudeInstall(string Path, string Version);           // the real locator: PanelHome.Executable("claude"), then `claude --version`
 public interface IAssistantBrain {
     BrainStatus Status { get; }
     IAsyncEnumerable<BrainEvent> AskAsync(string text, Guid conversation, CancellationToken ct);
@@ -713,8 +799,9 @@ public static class StreamJson {
     public static string UserLine(string text);     // the stdin line of Task 0 (f)
     public static BrainEvent? Parse(string line);   // null = a line to ignore
 }
-public sealed class ClaudeCodeBrain(Func<IReadOnlyList<string>, string, IClaudeProcess> start, AssistantPaths paths,
-    ConfigStore cfg, McpToken token, TimeProvider clock, ILogger<ClaudeCodeBrain> log) : IAssistantBrain {
+public sealed class ClaudeCodeBrain(Func<IReadOnlyList<string>, string, IClaudeProcess> start,
+    Func<CancellationToken, Task<ClaudeInstall?>> locate,                   // null = Claude Code is not installed; tests inject it
+    AssistantPaths paths, ConfigStore cfg, McpToken token, TimeProvider clock, ILogger<ClaudeCodeBrain> log) : IAssistantBrain {
     internal static IReadOnlyList<string> Args(AssistantConfig a, AssistantPaths p);
     internal const string VoiceRules = "<the exact text of spec section 5>";
 }
@@ -727,12 +814,13 @@ public sealed class ClaudeCodeBrain(Func<IReadOnlyList<string>, string, IClaudeP
 
 - [ ] **Step 1:** Write the failing tests (`FakeClaude : IClaudeProcess` plays fixture lines and records the lines it
   gets):
-  - `ArgsMatchTheSpec`: `Args(new AssistantConfig(), paths)` equals the list of spec section 5, in order, with `""`
-    after `--tools`, the `--allowedTools` form of Task 0, `--effort low`, and no `--model`. With
-    `CliModel = "claude-haiku-5-5"`, the list ends with `--model`, `claude-haiku-5-5`.
+  - `ArgsMatchTheSpec`: `Args(new AssistantConfig(), paths)` equals the list of spec section 5, in its order, with
+    `""` after `--tools`, the `--allowedTools` form of Task 0, `--permission-mode`, `default` right after
+    `--permission-prompt-tool`, `mcp__phonebox__approve`, no `--model`, and `--effort`, `low` last. With
+    `CliModel = "claude-haiku-5-5"`, the list ends with `--model`, `claude-haiku-5-5`, `--effort`, `low`.
   - `RecordedTurnParses`: the fixture lines → `BrainText` items whose joined text equals the `BrainDone` text.
   - `ErrorResultIsNotReady`: `ResultErrorLine` → `BrainFailed("not-ready", …)`; `Status.Ready` turns false with that
-    text (at most 200 characters).
+    text (at most 200 characters, a final period removed).
   - `OneProcessServesOneConversation`: two turns with the same conversation → 1 start.
   - `ANewConversationRestartsAUsedProcess`: conversation A, then B → 2 starts; the first process is disposed.
   - `IdleProcessIsReplacedAfterTheFollowUpTime`: advance the clock by `FollowUpSeconds` → the old process is
@@ -741,16 +829,18 @@ public sealed class ClaudeCodeBrain(Func<IReadOnlyList<string>, string, IClaudeP
     the next turn starts a new process and ends with `BrainDone`.
   - `CancelEndsTheTurn`: cancel the token during a turn → the turn ends without `BrainDone`, by the method of Task 0
     (e) (an interrupt line, or a kill and a new warm process).
-  - `MissingClaudeIsNotReady`: no executable → `Status == (false, "Claude Code is not installed on this laptop.")`.
+  - `MissingClaudeIsNotReady`: `locate` returns null → `Status == (false, "Claude Code is not installed on this laptop")`
+    (no final period: the not-ready template of Task 11 adds it), and `start` never ran.
   - `McpJsonIsPrivate` (Linux only): the file mode is `UserRead | UserWrite`.
   - `HookFromTheAssistantFolderMakesNoCard`: a PermissionRequest input with `cwd == paths.WorkDir` → no pending
     approval.
   - `LiveClaudeAnswers` (runs only when `PHONEBOX_LIVE_CLAUDE=1`): the real `claude`, "Reply with only the word OK" →
     a `BrainDone` that contains "OK" within 15 s.
 - [ ] **Step 2:** Run `--filter "FullyQualifiedName~StreamJson|FullyQualifiedName~ClaudeCodeBrain"`. Expected: FAIL.
-- [ ] **Step 3:** Implement. `Status` comes from `claude --version` at start ("Claude Code <version> ready") and from
-  the last error result.
-- [ ] **Step 4:** Run the tests. Then run `PHONEBOX_LIVE_CLAUDE=1 dotnet test agent/PhoneBox.Agent.Tests --filter LiveClaudeAnswers`
+- [ ] **Step 3:** Implement. `Status` comes from `locate` at start ("Claude Code <version> ready") and from the last
+  error result. A problem text in `Status` has no final period.
+- [ ] **Step 4:** Run all agent tests (`dotnet test agent/PhoneBox.Agent.Tests`). Then run
+  `PHONEBOX_LIVE_CLAUDE=1 dotnet test agent/PhoneBox.Agent.Tests --filter LiveClaudeAnswers`
   one time on the laptop. Expected: PASS.
 - [ ] **Step 5:** Commit: `git commit -m "Voice assistant: warm Claude Code brain"`.
 
@@ -758,8 +848,8 @@ public sealed class ClaudeCodeBrain(Func<IReadOnlyList<string>, string, IClaudeP
 
 **Files:**
 - Create: `Assistant/AssistantService.cs`
-- Modify: `Assistant/AssistantApi.cs` (turn routes; `brain` in `GET /api/settings/assistant`), `Program.cs` (register
-  `AssistantService` as itself and as `IAssistantTurns`)
+- Modify: `Assistant/AssistantApi.cs` (turn routes; `brain` and `tools` in `GET /api/settings/assistant`), `Program.cs`
+  (register `AssistantService` as itself and as `IAssistantTurns`, in place of the `NoAssistantTurns` of Task 9)
 - Test: `AssistantServiceTests.cs`, `AssistantApiGateTests.cs`
 
 **Interfaces:**
@@ -788,11 +878,15 @@ public sealed class AssistantService(ConfigStore cfg, PushStore push, ApprovalSt
   2. Else, if `brain == "rules"`: `say` "I can do volume, tracks and shortcuts. The AI assistant is off in the
      settings." → `done`.
   3. Else, if the brain is not ready: `error` `not-ready` "Claude Code is not ready on the laptop: <problem>."
-  4. Else the brain. After 45 s: `error` `timeout` "That took too long."
+     `<problem>` is `brain.Status.Text`; it has no final period, and the template adds one.
+  4. Else the brain. After 45 s: `error` `timeout` "That took too long." A `BrainFailed` ends the turn with an `error`
+     event of the same code: `not-ready` → "Claude Code is not ready on the laptop: <BrainFailed.Text>."; `crashed`
+     and `error` → the `BrainFailed.Text` (for `crashed`, "Claude Code stopped. Try again.").
 
   `RunToolAsync`: no current turn → "No request is active."; invalid input → the `Validate` text; tier Off → "That
   action is turned off in the settings."; Auto → run; Confirm in Review → run (the tap on Ask approved the request);
-  Confirm in Direct → Task 13; Tap → an `approval` event "Tap Allow on the phone to <description>.", then an approval
+  Confirm in Direct → the Tap path, until Task 13 adds the spoken confirmation (a safe default); Tap → an `approval`
+  event "Tap Allow on the phone to <description>.", then an approval
   card (`Source` "PhoneBox assistant", `Tool` = the tool name, `Detail` = the description, `HighRisk` true, expiry at
   the end of the turn limit); "allow" → run, anything else → "You did not allow it." After a run: an `action` event.
   `ApproveAsync` in Phase 3: always `{"behavior":"deny","message":"PhoneBox allows only its own tools."}`.
@@ -803,10 +897,14 @@ public sealed class AssistantService(ConfigStore cfg, PushStore push, ApprovalSt
     over 16 384 bytes → 413. Text empty, over 2000 characters, or with a control character other than `\n` and `\t` →
     400. `mode=direct` while `assistant.mode` is `review` → 409 "Direct mode is off."
   - `POST /api/panel-home/assistant-cancel?id=<guid>` → 200, or 404 for an unknown turn.
-  - `GET /api/settings/assistant` adds `brain: {ready, text}`.
+  - `GET /api/settings/assistant` adds `brain: {ready, text}` and `tools: [{name, default}]`: every registry tool, in
+    registry order, with its default tier in lower case (the tier list of Task 12 is built from it).
 
 - [ ] **Step 1:** Write the failing tests (a fake brain; tools from the internal `AssistantTools` constructor; real
-  `PushStore` and `ApprovalStore`; `FakeTimeProvider`):
+  `PushStore` and `ApprovalStore`; `FakeTimeProvider`). `AssistantServiceTests` joins
+  `[Collection("Approval request expiry")]` (`ApprovalExpiryTests.cs:5`, `DisableParallelization = true`): its
+  constructor saves `ApprovalStore.PhoneLastSeen` and sets it to `long.MaxValue`, and `Dispose` restores it, as
+  `ApprovalOutcomeTests.cs:32-44` does. Else `AskAsync` returns null at once.
   - `RulePhraseRunsWithoutTheBrain`: "volume 30" → the `set_volume` fake ran with 30; the brain got no call; events
     `action`, `say`, `done`.
   - `BrainReplyBecomesSayEventsThenDone`: deltas "Hel" and "lo", then done "Hello" → at least one `say` with
@@ -814,15 +912,23 @@ public sealed class AssistantService(ConfigStore cfg, PushStore push, ApprovalSt
   - `NewTurnCancelsTheRunningTurn`: turn 1 waits in the brain; `Start` turn 2 → the token of turn 1 is cancelled; no
     event of turn 1 comes after the first event of turn 2.
   - `HungBrainEndsAt45Seconds`: advance the clock by 45 s → `error {code: "timeout", text: "That took too long."}`.
-  - `RulesWorkWhenTheBrainIsNotReady`: "next track" → the tool runs; "what is the weather" → `error` `not-ready` with
-    the spec text.
+  - `RulesWorkWhenTheBrainIsNotReady`: "next track" → the tool runs; "what is the weather" with the brain status
+    `(false, "Claude Code is not installed on this laptop")` → `error {code: "not-ready", text: "Claude Code is not
+    ready on the laptop: Claude Code is not installed on this laptop."}`.
+  - `BrainFailureBecomesAnErrorEvent`: `BrainFailed("crashed", "Claude Code stopped. Try again.")` →
+    `error {code: "crashed", text: "Claude Code stopped. Try again."}`; `BrainFailed("not-ready", "Not logged in")` →
+    `error {code: "not-ready", text: "Claude Code is not ready on the laptop: Not logged in."}`; no `done` after it.
   - `ToolCallWithoutATurnIsRefused`; `OffToolIsRefused`; `ConfirmToolRunsInReviewMode`.
+  - `ConfirmToolInDirectModeUsesTheCard`: a Confirm tool in a Direct turn → an `approval` event, then the card (Task 13
+    removes this test).
   - `TapToolWaitsForTheCard`: `Decide(id, "allow")` → the tool runs; `Decide(id, "deny")` → "You did not allow it.";
     the `approval` event comes first.
   - `LogsHoldNoText`: with a capturing logger, "secret phrase 123" (transcript) and "reply 456" (reply) are in no log
     message.
   - Gate (real sockets): `AssistantRoutesNeedVoiceControlAndTheAssistant` (403 both ways), `BodyOver16KbIs413`,
     `DirectModeIsRefusedWhenOff` (409), `ATurnStartsWith202`, `SettingsStatusIsLocalOnly`.
+  - `SettingsStatusListsTheTools`: `GET /api/settings/assistant` on the local port → `tools` has every name of
+    `AssistantTools.Names`, in order, and `set_volume` has `default == "auto"`.
 - [ ] **Step 2:** Run `--filter "FullyQualifiedName~AssistantService|FullyQualifiedName~AssistantApiGate"`. Expected:
   FAIL.
 - [ ] **Step 3:** Implement.
@@ -836,8 +942,10 @@ public sealed class AssistantService(ConfigStore cfg, PushStore push, ApprovalSt
 - Modify: `www/panel-home.js` (`openCommand`, line 473: mode `ask`; turn view), `www/panel-home.css`, `www/main.js`
   (`handleEvent` → `new CustomEvent('phonebox-assistant', {detail: e.data})`; `BRIDGE` adds `speak`, `stopSpeaking`),
   `MainActivity.kt` (`Speaker`, bridge, `window.onSpeechDone(id, ok)`, `speaking` into the wake inputs),
-  `settings.html` (the brain status line from `GET /api/settings/assistant`; the tier list: one select per tool, bound
-  to `assistant.tiers.<tool>`), `locale-zz-assistant.js`, `PRIVACY.md` (rows "Voice assistant" and "Spoken replies")
+  `settings.html` (the brain status line from `GET /api/settings/assistant`; the tier list: one select per entry of
+  its `tools` (Task 11), in that order, bound to `assistant.tiers.<name>`, with the translated label
+  `s.assistant.tool.<name>`; a tool with no setting shows its `default`), `locale-zz-assistant.js` (the labels of the
+  v1 tools), `PRIVACY.md` (rows "Voice assistant" and "Spoken replies")
 - Test: `voice-assistant.spec.js`
 
 **Interfaces:**
@@ -846,7 +954,7 @@ public sealed class AssistantService(ConfigStore cfg, PushStore push, ApprovalSt
 
 ```js
 // assistant.js
-export const STOP_WORDS = ['cancel', 'stop', 'never mind'];
+export const STOP_WORDS = ['cancel', 'stop'];   // spec section 4 names these two
 export function startTurn(text, mode)   // → turn id; POST /panel-home/assistant?id=&mode=&conv=
 export function cancelTurn()            // POST /panel-home/assistant-cancel?id=<current turn>
 export function onTurn(listener)        // listener(event) for events of the current turn only
@@ -876,7 +984,9 @@ class Speaker(context: Context, onDone: (id: String, ok: Boolean) -> Unit) {
   - If `streaming()` (main.js) stays false for 10 s during a turn → "Lost the laptop connection.", and the turn ends
     on the phone.
   - A new conversation id, unless the last turn ended less than `followUpSeconds` ago.
-  - `releaseWake()` after the reply was spoken, after a cancel, and when the sheet closes.
+  - `releaseWake()` after the reply was spoken (`onSpeechDone`), at the final `say` or the `error` when nothing is
+    spoken (`speakReplies` off, or `speak()` returned false), after a cancel, and when the sheet closes. It runs one
+    time per turn.
 
 - [ ] **Step 1:** Write the failing tests (the fake `speak` records its calls and returns true):
   - `ask mode sends the reviewed text`: `onAndroidSpeech('final', 'is the server ok', 7)` → no request yet; click Ask
@@ -890,12 +1000,15 @@ class Speaker(context: Context, onDone: (id: String, ok: Boolean) -> Unit) {
     connection."
   - `follow-up keeps the conversation`: turns 30 s apart → the same `conv`; 121 s apart → a new `conv`.
   - `not-ready error is shown and spoken`.
+  - `hold is released when nothing is spoken`: `speakReplies` off → the final `say` → `releaseWake` called one time;
+    with `speakReplies` on and `speak` returning false → the same.
   - `sheet fits at 610 x 320`: a three-line reply → no horizontal overflow; Cancel and Ask are visible.
 - [ ] **Step 2:** Run the file. Expected: FAIL.
 - [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Run `voice-assistant.spec.js`, `grouped-home.spec.js` and `i18n-coverage.spec.js`, then
-  `./gradlew testDebugUnitTest lintDebug assembleDebug`. Expected: PASS.
-- [ ] **Step 5:** Check on the phone: "Dexter" → "Is the home server OK?" → tap Ask → a spoken answer.
+- [ ] **Step 4:** Run `voice-assistant.spec.js` at 780 x 360 and at 610 x 320, `grouped-home.spec.js` and
+  `i18n-coverage.spec.js`, then `./gradlew testDebugUnitTest lintDebug assembleDebug`. Expected: PASS.
+- [ ] **Step 5 (waits for the phone and the owner (Task 0B)):** Check on the phone: "Dexter" → "Is the home server
+  OK?" → tap Ask → a spoken answer.
 - [ ] **Step 6:** Commit: `git commit -m "Voice assistant: Ask PhoneBox with spoken replies"`.
 
 ## Phase 4: Direct mode
@@ -913,11 +1026,12 @@ class Speaker(context: Context, onDone: (id: String, ok: Boolean) -> Unit) {
   `POST /api/panel-home/assistant-confirm?id=<guid>&value=yes|no` → 200, 404 (unknown id), 400 (another value).
 
   Direct mode and the Confirm tier: emit `confirm` and wait for `Confirm` for up to 20 s. Yes → run. No, or no answer →
-  `ToolResult(false, "Not done: you did not confirm.")`.
+  `ToolResult(false, "Not done: you did not confirm.")`. This replaces the Tap path that Task 11 used for a Confirm
+  tool in Direct mode.
 
-- [ ] **Step 1:** Write the failing tests: `DirectConfirmRunsAfterYes`, `DirectConfirmStopsAfterNo`,
-  `DirectConfirmIsNoAfter20Seconds` (fake clock), `ConfirmIdsAreSingleUse`, `ReviewModeNeverAsks` (no `confirm` event
-  in Review mode), `ConfirmRouteTakesOnlyYesOrNo`.
+- [ ] **Step 1:** Remove the Task 11 test `ConfirmToolInDirectModeUsesTheCard`. Write the failing tests:
+  `DirectConfirmRunsAfterYes`, `DirectConfirmStopsAfterNo`, `DirectConfirmIsNoAfter20Seconds` (fake clock),
+  `ConfirmIdsAreSingleUse`, `ReviewModeNeverAsks` (no `confirm` event in Review mode), `ConfirmRouteTakesOnlyYesOrNo`.
 - [ ] **Step 2:** Run. Expected: FAIL.
 - [ ] **Step 3:** Implement.
 - [ ] **Step 4:** Run all agent tests. Expected: PASS.
@@ -963,8 +1077,8 @@ test('confirmAnswer accepts only a clear yes', async ({ page }) => {
 - [ ] **Step 2:** Run. Expected: FAIL.
 - [ ] **Step 3:** Implement.
 - [ ] **Step 4:** Run the file at both sizes. Expected: PASS.
-- [ ] **Step 5:** Check on the phone in Direct mode: "Dexter" → "turn off the desk lamp" → the spoken question →
-  "yes" → the lamp turns off.
+- [ ] **Step 5 (waits for the phone and the owner (Task 0B)):** Check on the phone in Direct mode: "Dexter" → "turn off
+  the desk lamp" → the spoken question → "yes" → the lamp turns off.
 - [ ] **Step 6:** Commit: `git commit -m "Voice assistant: Direct mode on the phone"`.
 
 ## Phase 5: More tools
@@ -973,65 +1087,124 @@ test('confirmAnswer accepts only a clear yes', async ({ page }) => {
 
 **Files:**
 - Modify: `Assistant/AssistantTools.cs`. Where a route holds the logic, move it into a method that the route and the
-  tool both call: `Program.cs:742` (`/api/docker/{id}/{action}`), `Program.cs:1392` (`/api/procs/kill`), `HaVolumeApi.cs`,
-  `HaSkipApi.cs`. Typing uses the path that the agent's `Dictation.cs` and `KeySender.cs` use.
-- Test: `AssistantToolsTests.cs`
+  tool both call: `Program.cs:742` (`/api/docker/{id}/{action}`; it already calls `DockerMonitor.ActAsync(id, action)`,
+  and the tool calls that too), `Program.cs:1392` (`/api/procs/kill` →
+  `internal static (int Status, KillResult Result) KillProcess(AgentConfig cfg, ProcessMonitor procs, string? name, int? pid)`:
+  403 when `AllowKill()` is false, 200 when `Killed > 0`, else 409), `HaVolumeApi.cs` and `HaSkipApi.cs` (they call
+  `HomeAssistant.SetVolumeAsync` and `SkipTrackAsync` with `ValueRateGate.Shared`; the tools do the same). Typing uses
+  the path that the agent's `Dictation.cs` and `KeySender.cs` use.
+- Modify (the `notice` event; the `ai_task_background` handler emits it through `PushStore`): `www/assistant.js`
+  (`onNotice(listener)`), `www/panel-home.js` (shows and speaks it)
+- Modify: `locale-zz-assistant.js` (the labels `s.assistant.tool.<name>` of the 8 tools below, for the tier list of
+  Task 12)
+- Test: `AssistantToolsTests.cs`, `voice-assistant.spec.js`
 
 | Tool | Input | Default tier | Uses |
 |---|---|---|---|
-| `send_ai_followup` | `session`: string; `text`: string ≤ 2000 | confirm | `PanelHome.StartTaskAsync` with `VoiceTask.Session` (the path of `openSessionVoice`, panel-home.js:579) |
+| `send_ai_followup` | `session`: string; `text`: string ≤ 2000 | confirm | `PanelHome.StartTaskAsync` with `VoiceTask.Session` (the path of `openSessionVoice`, panel-home.js:579); the client comes from the session's row in `SessionMonitor.Snapshot()` (no row → "That session is no longer available.") |
 | `speaker_volume` | `entity`: string; `level`: 0–100 | auto | the `HaVolumeApi` logic, with its widget check and rate gate |
 | `speaker_skip` | `entity`: string; `direction`: `next` \| `prev` | auto | the `HaSkipApi` logic |
-| `announce` | `text`: string ≤ 200; `target`: a `media_player` entity | confirm | Home Assistant TTS; hidden when Home Assistant has no `tts.` entity |
-| `ai_task_background` | `prompt`: string ≤ 2000; `workspace`: `home` \| `project` | confirm | a headless `claude -p` in the workspace; its permission prompts reach the phone through `ClaudeHook`, as today; at the end, a `say` event "<project>: <first sentence of the result>" |
-| `docker_action` | `container`: string; `action`: `start` \| `stop` \| `restart` | tap (floor) | the Docker route logic |
-| `kill_process` | `pid`: integer, or `name`: string | tap (floor) | the process-kill route logic |
+| `announce` | `text`: string ≤ 200; `target`: a `media_player` entity | confirm | Home Assistant TTS; hidden when Home Assistant has no `tts.` entity: its `Available` (Task 8) is false |
+| `ai_task_background` | `prompt`: string ≤ 2000; `workspace`: `home` \| `project` | confirm | a headless `claude -p` in the workspace; its permission prompts reach the phone through `ClaudeHook`, as today; at the end, a `notice` event "<project>: <first sentence of the result>" |
+| `docker_action` | `container`: string; `action`: `start` \| `stop` \| `restart` | tap (floor) | `DockerMonitor.ActAsync` |
+| `kill_process` | `pid`: integer, or `name`: string | tap (floor) | `Program.KillProcess` |
 | `type_on_laptop` | `text`: string ≤ 500 | confirm | the agent's dictation typing path |
 
+  `Validate` has no `oneOf`: the `kill_process` handler checks that exactly one of `pid` and `name` is there, else
+  `ToolResult(false, "Give either a pid or a name.")`.
+
+  The `notice` event: `push.Emit("assistant", {type: "notice", text})`, with no `turn`. It carries a message that
+  comes after its turn ended, such as the `ai_task_background` summary. `assistant.js` exports `onNotice(listener)`;
+  `onTurn` never gets a notice. The panel shows it with `toast(text)` (main.js:513), with or without a turn, and speaks
+  it when `speakReplies` is on.
+
 - [ ] **Step 1:** Write the failing tests: `PhaseFiveToolsHaveTheirTiers` (the table); `DockerAndKillCannotGoBelowTap`
-  (`Tiers["docker_action"] = "auto"` → Tap); `AnnounceIsHiddenWithoutTts`; `TypeOnLaptopRefusesControlCharacters`; one
-  handler test per tool, with the fake that the route's own tests use.
+  (`Tiers["docker_action"] = "auto"` → Tap); `AnnounceIsHiddenWithoutTts` (`Available` false → not in `Visible`, so not
+  in `tools/list`); `TypeOnLaptopRefusesControlCharacters` (`{text: "a\u001bb"}` → `Ok == false`, nothing typed). The
+  handler tests call `tool.Run` directly on the real tools of `new AssistantTools(services)`, where `services` holds
+  the fakes that the route's own tests use:
+  - `SendAiFollowupNeedsALiveSession`: `new SessionMonitor(NullLogger<SessionMonitor>.Instance)` (no sessions) →
+    `Ok == false`, "That session is no longer available."
+  - `SpeakerVolumeUsesTheWidgetCheck`: the fake Home Assistant and the widgets of `HaSpeakerGateTests` →
+    `{entity: "media_player.wifi", level: 40}` → `Ok == true` and one `media_player/volume_set` call with
+    `"volume_level":0.4`; `media_player.no_control` → `Ok == false` and no call.
+  - `SpeakerSkipUsesTheWidgetCheck`: the same fake → `{entity: "media_player.wifi", direction: "prev"}` → `Ok == true`
+    and one `media_player/media_previous_track` call.
+  - `AnnounceCallsTtsSpeak`: the same fake, with a `tts.` entity in its states → `Ok == true` and one `tts/speak` call
+    with the target as `media_player_entity_id` and the text as `message`.
+  - `BackgroundTaskEndsWithANotice`: a fake headless runner that returns "All tests passed. 12 files." → `Ok == true`
+    at once; after the run, one `assistant` event `{type: "notice", text: "<project>: All tests passed."}` with no
+    `turn`.
+  - `DockerActionUsesTheMonitor`: a `DockerMonitor` with `CliOverride = "docker"` and a `RunnerOverride`, as in
+    `DockerActionTests` → `{container: "a1b2c3d4e5f6", action: "restart"}` → `Ok == true`, and the runner got
+    `restart a1b2c3d4e5f6` one time.
+  - `KillProcessNeedsPidOrName`: `{}` and `{pid: 1, name: "x"}` → `Ok == false`, "Give either a pid or a name.";
+    nothing ends.
+  - `KillProcessFollowsTheSettingAndTheProtectedList`: kill off in the settings → `Ok == false`, "Terminating processes
+    is disabled in the settings"; kill on, `{name: "kernel_task"}` → `Ok == false`, the text contains "protected" (as
+    in `ProcessMonitorTests`).
+  - `TypeOnLaptopTypesThroughTheDictationPath`: a `Dictation` with the `TypeText` and `SendCombo` fakes of
+    `DictationTests` → `{text: "meeting moved to three"}` → `Ok == true`; `TypeText` ran one time with
+    "meeting moved to three " (the dictation path adds a space); `SendCombo` did not run.
+  - Playwright `notice is shown and spoken outside a turn`: no turn runs;
+    `onAgentStream('event', JSON.stringify({seq: 9, kind: 'assistant', data: {type: 'notice', text: 'phonebox: All tests passed.'}, at: Date.now()}))`
+    → the toast shows the text, and `speak` was called one time with it.
 - [ ] **Step 2:** Run. Expected: FAIL.
 - [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Run all agent tests. Expected: PASS.
+- [ ] **Step 4:** Run all agent tests, `voice-assistant.spec.js`, `grouped-home.spec.js` and `i18n-coverage.spec.js`.
+  Expected: PASS.
 - [ ] **Step 5:** Commit: `git commit -m "Voice assistant: home-server, AI and laptop tools"`.
 
 ### Task 16: The owner's MCP servers (opt-in)
 
 **Files:**
-- Modify: `Assistant/AssistantConfig.cs` (`McpServers` keeps names that exist), `Assistant/ClaudeCodeBrain.cs` (copies
-  the chosen entries of the top-level `mcpServers` in `~/.claude.json` into `mcp.json`), `Assistant/AssistantService.cs`
-  (`ApproveAsync`), `Assistant/AssistantApi.cs` (`GET /api/settings/assistant/mcp-servers` → names only),
-  `settings.html` (check boxes)
+- Modify: `Assistant/AssistantConfig.cs` (`McpServers` keeps names that exist; then `Normalize` keeps the tier
+  `mcp:<name>` for each name in `McpServers` and drops every other `mcp:` tier), `Assistant/ClaudeCodeBrain.cs`
+  (copies the chosen entries of the top-level `mcpServers` in `~/.claude.json` into `mcp.json`),
+  `Assistant/AssistantService.cs` (`ApproveAsync`), `Assistant/AssistantApi.cs`
+  (`GET /api/settings/assistant/mcp-servers` → names only),
+  `settings.html` (check boxes; for each chosen server one tier select bound to `assistant.tiers.mcp:<name>`, default
+  Tap), `locale-zz-assistant.js` (the text of the check boxes and of the select)
 - Test: `OwnerMcpServersTests.cs`
 
-  `ApproveAsync(toolName, input)`: a tool `mcp__<server>__<tool>` of a chosen server → the tier
-  `Tiers["mcp:<server>"]`, default Tap → an approval card. Allow → `{"behavior":"allow","updatedInput":<input>}`. Deny
-  or no answer → `{"behavior":"deny","message":"The owner did not allow it."}`. Every other name → deny.
+  `ApproveAsync(toolName, input)`: a tool `mcp__<server>__<tool>` of a chosen server, during a turn → the tier
+  `Tiers["mcp:<server>"]` (default Tap; the owner can change it): Off → deny; Auto → allow; Confirm → as in
+  `RunToolAsync`; Tap → the same `approval` event as Task 11, "Tap Allow on the phone to use <tool> on <server>.", then
+  an approval card. Allow → `{"behavior":"allow","updatedInput":<input>}`. Deny or no answer →
+  `{"behavior":"deny","message":"The owner did not allow it."}`. No current turn → deny. Every other name → deny.
 
   The copied entries can hold secrets (headers, environment values). They go only into `mcp.json` (0600), never into
   a log, a reply or the phone.
 
 - [ ] **Step 1:** Write the failing tests: `OnlyChosenServersAreWritten` (a fake `.claude.json` with the servers `a` and
-  `b`, `McpServers = ["b"]` → `mcp.json` has `phonebox` and `b` only); `UnknownChosenServerIsDropped`;
-  `OwnerToolGoesThroughTheCard` (allow and deny); `BuiltInToolIsDenied` (`ApproveAsync("Bash", …)` → deny);
-  `ServerListShowsNamesOnly` (the route JSON has no `headers`, `env` or `url`).
+  `b`, `McpServers = ["b"]` → `mcp.json` has `phonebox` and `b` only); `UnknownChosenServerIsDropped` (its
+  `mcp:<name>` tier goes too); `OwnerServerTiersAreKept` (servers `a` and `b` exist, `McpServers = ["b"]`,
+  `Tiers = {"mcp:b":"auto","mcp:a":"tap","nope":"auto"}` → after `Normalize`, `Tiers` is `{"mcp:b":"auto"}`);
+  `OwnerToolGoesThroughTheCard` (allow and deny; the `approval` event "Tap Allow on the phone to use <tool> on b."
+  comes before the card); `OwnerServerTierCanChange` (`Tiers["mcp:b"] = "auto"` → allow, and no card);
+  `BuiltInToolIsDenied` (`ApproveAsync("Bash", …)` → deny); `ServerListShowsNamesOnly` (the route JSON has no
+  `headers`, `env` or `url`). `OwnerMcpServersTests` joins `[Collection("Approval request expiry")]` and sets
+  `ApprovalStore.PhoneLastSeen` as `AssistantServiceTests` does (Task 11).
 - [ ] **Step 2:** Run. Expected: FAIL.
 - [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Run all agent tests. Expected: PASS.
+- [ ] **Step 4:** Run all agent tests and `i18n-coverage.spec.js`. Expected: PASS.
 - [ ] **Step 5:** Commit: `git commit -m "Voice assistant: opt-in MCP servers of the owner"`.
 
 ## Phase 6: Claude API brain (optional; start only after the owner says yes)
 
-### Task 17: Claude API brain
+### Task 17: Claude API brain — Deferred: not run in this round (open question 4, default 'later')
 
 **Files:**
 - Create: `Assistant/ClaudeApiBrain.cs`
 - Modify: `agent/PhoneBox.Agent/PhoneBox.Agent.csproj` (the official `Anthropic` package, the newest stable version),
   `Assistant/AssistantConfig.cs` (`Brain` adds `claude-api`; `ApiModel` default `"claude-opus-5-5"`; the settings also
   offer `"claude-haiku-5-5"` as the faster, cheaper choice), `Program.cs` (the brain comes from the settings),
-  `settings.html`
+  `settings.html`, `locale-zz-assistant.js` (the brain and model options)
 - Test: `ClaudeApiBrainTests.cs`
+
+Note for the run (K11): `ClaudeApiBrain` needs `IAssistantTurns` (`AssistantService`), and `AssistantService` needs
+`IAssistantBrain`. The spec forbids a constructor loop, so `ClaudeApiBrain` resolves the tool runner at call time, not
+in its constructor. Decide the exact form when this task runs.
 
 Requirements:
 - Use the official C# SDK as the claude-api skill documents it (its C# README and tool-use pages). Do not guess type or
@@ -1053,7 +1226,7 @@ Requirements:
   `ConversationIsForgottenAfterTheFollowUpTime`, `MissingCredentialsIsNotReady`.
 - [ ] **Step 2:** Run. Expected: FAIL.
 - [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Run all agent tests. Expected: PASS.
+- [ ] **Step 4:** Run all agent tests and `i18n-coverage.spec.js`. Expected: PASS.
 - [ ] **Step 5:** Commit: `git commit -m "Voice assistant: optional Claude API brain"`.
 
 ## Not in this plan (spec Phase 7)

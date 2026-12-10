@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const { stubAudio } = require('./audio-stub');
 
 test.use({ timezoneId: 'UTC', locale: 'en-US' });
 
@@ -51,41 +52,37 @@ test('time widget controls stack to the right only in wide tiles', async ({ page
   expect(directions).toEqual(Array(4).fill(['grid', 'contents']));
 });
 
-test('the Quick timer plays the opt-in chime once when it expires', async ({ page }) => {
+// The Quick timer's alarm is the Timer done moment (Settings › Display › Sounds and vibration): its old Sound option is
+// no longer read.
+test('the Quick timer plays the Timer done sound once when it expires, and none with the moment off', async ({ page }) => {
   const start = new Date('2026-11-01T12:00:00Z');
+  await stubAudio(page);
   await page.clock.install({ time: start });
   await page.goto('/panel/');
   await page.clock.setFixedTime(start);
   await page.evaluate(async () => {
     const { W } = await import('/panel/registry.js');
-    window.alarmNotes = 0;
-    window.AudioContext = class {
-      state = 'running';
-      currentTime = 0;
-      createOscillator() {
-        return { frequency: { setValueAtTime() {} }, connect() {}, start() { window.alarmNotes++; }, stop() {} };
-      }
-      createGain() {
-        return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {} }, connect() {} };
-      }
-    };
-    window.alarmTimers = [false, true].map(sound => {
+    window.alarmTimers = ['on', 'off'].map((id) => {
       const box = document.createElement('div');
-      const timer = W.timer.create(box, { o: { sound }, page: { id: 'alarm-test' }, w: { id: String(sound) } });
+      const timer = W.timer.create(box, { o: { sound: id === 'off' }, page: { id: 'alarm-test' }, w: { id } });
       box.querySelector('.chip-btn').click();
       return timer;
     });
   });
   await page.clock.setFixedTime(new Date(start.getTime() + 60_000));
-  const notes = await page.evaluate(() => {
+  const notes = await page.evaluate(async () => {
+    const { cfg } = await import('/panel/main.js');
+    const count = () => window.__tones.filter((x) => x.freq === 1760).length;
+    window.__tones = [];
     window.alarmTimers[0].update();
-    const silent = window.alarmNotes;
+    const audible = count();
+    window.alarmTimers[0].update();
+    const again = count();
+    cfg.sounds = { ...cfg.sounds, moments: { ...cfg.sounds?.moments, timer: false } };
     window.alarmTimers[1].update();
-    const audible = window.alarmNotes;
-    window.alarmTimers[1].update();
-    return { silent, audible, final: window.alarmNotes };
+    return { audible, again, off: count() };
   });
-  expect(notes.silent).toBe(0);
-  expect(notes.audible).toBeGreaterThan(0);
-  expect(notes.final).toBe(notes.audible);
+  expect(notes.audible).toBe(3);
+  expect(notes.again).toBe(3);
+  expect(notes.off).toBe(3);
 });

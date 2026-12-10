@@ -1,4 +1,4 @@
-import { $, I18n, LOCALE, PREVIEW, alarmWake, buzz, cfg, chime, fmtTime, h, en, haptic, icon, labelled, pad, r1, rich, store, t, tick, toast, tp } from '../main.js';
+import { $, I18n, LOCALE, PREVIEW, alarmWake, cfg, fmtTime, h, en, haptic, icon, labelled, moment, pad, r1, rich, store, t, tick, toast, tp } from '../main.js';
 import { W } from '../registry.js';
 import { dialEl, lines } from './helpers.js';
 const tr = (...args) => t(...args); // some widgets below name a local `t` (a timer element), which hides the translator
@@ -135,8 +135,7 @@ W.timer = {
       if (st.endsAt && remaining() <= 0) {
         st = { endsAt: null, left: 0, total: 0 }; save(); renderBtns();
         alarmWake();
-        buzz('0,300,150,300,150,600');
-        if (o.sound === true) chime(o.soundVolume, true);
+        moment('timer', { pattern: '0,300,150,300,150,600' });
         toast(tp('Time is up'), 'ok', '⏳ ' + (o.label || tp('Timer')), 6);
       }
       const left = remaining();
@@ -243,8 +242,7 @@ W['water-intake'] = {
         if (PREVIEW || !interval || state.total >= goal || +now < state.due) return;
         state.due = +now + interval;
         save();
-        buzz('0,180,110,180');
-        if (o.sound === true) chime(60);
+        moment('notify', { pattern: '0,180,110,180' });
         toast(text('Time to drink water'), 'ok', '💧 ' + text('Water intake'), 6);
       },
     };

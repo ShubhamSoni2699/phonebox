@@ -12,6 +12,8 @@ android/local.properties
 android/.idea/
 android/.kotlin/
 *.iml
+# sherpa-onnx AAR and wake-word model: the build downloads them (app/build.gradle.kts)
+android/app/libs/sherpa-onnx-*
 
 # Signing keys never belong in the repo
 *.jks

@@ -31,14 +31,30 @@ class Dictation(private val activity: Activity, private val js: (String) -> Unit
     private var session = 0
     private var waitingFor: Request? = null
     private val timeLimit = Runnable { recognizer?.stopListening() }
+    private val gate = MicGates.of(activity)
+    // Privacy on ends the session and the request that waits for the permission, and tells the sheet why.
+    private val removeGateListener = gate.addListener { on ->
+        if (on) main.post {
+            waitingFor?.let { waitingFor = null; send("error", "privacy", it.id) }
+            if (recognizer != null) { val was = session; end(); send("error", "privacy", was) }
+        }
+    }
 
     private data class Request(val id: Int, val lang: String, val offline: Boolean)
+
+    /** True when a session starts; false when it ends, fails or is cancelled. Runs on the main thread. */
+    var onActive: (Boolean) -> Unit = {}
 
     fun available(): Boolean = SpeechRecognizer.isRecognitionAvailable(activity)
 
     /** Starts a session and returns its id; asks for the microphone first if needed. [lang] is BCP 47 or "". */
     fun start(lang: String, offline: Boolean): Int {
         val request = Request(ids.incrementAndGet(), lang, offline)
+        if (!gate.canOpen()) {
+            // privacy is on: start nothing and ask for no permission
+            main.post { send("error", "privacy", request.id) }
+            return request.id
+        }
         main.post {
             if (!granted()) {
                 // a newer request replaces one still waiting for the permission prompt
@@ -80,7 +96,11 @@ class Dictation(private val activity: Activity, private val js: (String) -> Unit
         if (recognizer != null && (id == 0 || id == session)) { val was = session; end(); send("error", "cancelled", was) }
     }
 
+    /** Stops listening to the privacy switch. Call when the activity is destroyed. */
+    fun release() { removeGateListener() }
+
     private fun begin(request: Request) {
+        if (!gate.canOpen()) { send("error", "privacy", request.id); return }
         if (recognizer != null) { val was = session; end(); send("error", "cancelled", was) }
         if (!available()) { send("error", "unavailable", request.id); return }
         // "on the phone only" is a promise: only Android 12's on-device recognizer keeps it
@@ -93,6 +113,7 @@ class Dictation(private val activity: Activity, private val js: (String) -> Unit
         }
         recognizer = r
         session = request.id
+        onActive(true) // before the recognizer opens the microphone
         val id = request.id
         r.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) = send("ready", "", id)
@@ -117,9 +138,11 @@ class Dictation(private val activity: Activity, private val js: (String) -> Unit
 
     private fun end() {
         main.removeCallbacks(timeLimit)
-        recognizer?.let { it.cancel(); it.destroy() }
+        val was = recognizer
+        was?.let { it.cancel(); it.destroy() }
         recognizer = null
         session = 0
+        if (was != null) onActive(false)
     }
 
     private fun first(b: Bundle?) = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: ""
