@@ -1,0 +1,49 @@
+{
+ "observed_at": 1796101200,
+ "status": "critical",
+ "running": 3,
+ "stopped": 1,
+ "unhealthy": 1,
+ "restarting": 0,
+ "containers": [
+  {
+   "id": "a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4",
+   "name": "forgejo",
+   "image": "codeberg.example/forgejo/forgejo:9",
+   "state": "running",
+   "status_text": "Up 3 days (healthy)",
+   "status": "healthy",
+   "required": true
+  },
+  {
+   "id": "b2c3d4e5b2c3d4e5b2c3d4e5b2c3d4e5b2c3d4e5b2c3d4e5b2c3d4e5b2c3d4e5",
+   "name": "jellyfin",
+   "image": "registry.example/jellyfin:10.10",
+   "state": "running",
+   "status_text": "Up 3 days",
+   "status": "unknown",
+   "required": true
+  },
+  {
+   "id": "c3d4e5f6c3d4e5f6c3d4e5f6c3d4e5f6c3d4e5f6c3d4e5f6c3d4e5f6c3d4e5f6",
+   "name": "ledger",
+   "image": "registry.example/ledger:2",
+   "state": "running",
+   "status_text": "Up 2 hours (unhealthy)",
+   "status": "critical",
+   "required": true
+  },
+  {
+   "id": "d4e5f6a7d4e5f6a7d4e5f6a7d4e5f6a7d4e5f6a7d4e5f6a7d4e5f6a7d4e5f6a7",
+   "name": "old-test",
+   "image": "registry.example/test:1",
+   "state": "exited",
+   "status_text": "Exited (0) 9 months ago",
+   "status": "unknown",
+   "required": false
+  }
+ ],
+ "required_missing": [
+  "vault"
+ ]
+}

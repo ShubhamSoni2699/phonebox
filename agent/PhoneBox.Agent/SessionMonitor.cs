@@ -18,7 +18,12 @@ public sealed record AgentSession(string Id, string Tool, string Name, string Pr
     long? OutputTokens = null, long? CachedInputTokens = null, long? ReasoningTokens = null,
     long? LastInputTokens = null, long? ContextWindow = null, long? TurnStartedAt = null,
     string? Outcome = null, string? LastTool = null, string? Title = null,
-    long? Heartbeat = null, bool? Recent = null);
+    long? Heartbeat = null, bool? Recent = null)
+{
+    [System.Text.Json.Serialization.JsonIgnore] public string? VoiceDirectory { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore] public string? VoiceSession { get; init; }
+    public bool CanVoice => VoiceSession != null;
+}
 
 /// <summary>
 /// Watches running AI coding sessions (local and read-only):
@@ -378,7 +383,8 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                     Since: Long(r, "statusUpdatedAt") ?? Long(r, "updatedAt") ?? 0,
                     StartedAt: Long(r, "startedAt") ?? 0,
                     Pid: linuxAlive is null ? pid : null,
-                    Title: titles ? ClaudeTitle(claudeDir, r, cwd, name, project) : null);
+                    Title: titles ? ClaudeTitle(claudeDir, r, cwd, name, project) : null)
+                { VoiceDirectory = cwd, VoiceSession = Guid.TryParse(Str(r, "sessionId"), out var uuid) ? uuid.ToString() : null };
             }
             catch { /* file was being written: retry on the next pass */ }
             if (s is not null) yield return s;
@@ -508,7 +514,8 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                     LastInputTokens: details.LastInputTokens, ContextWindow: details.ContextWindow,
                     TurnStartedAt: details.TurnStartedAt, Outcome: details.Lifecycle switch
                     { "task_complete" => "completed", "turn_aborted" => "aborted", _ => null },
-                    LastTool: details.LastTool);
+                    LastTool: details.LastTool)
+                { VoiceDirectory = cwd, VoiceSession = Guid.TryParse(f.Name.Length >= 42 ? f.Name[^42..^6] : "", out var uuid) ? uuid.ToString() : null };
             }
             catch { }
             if (s is not null) yield return s;

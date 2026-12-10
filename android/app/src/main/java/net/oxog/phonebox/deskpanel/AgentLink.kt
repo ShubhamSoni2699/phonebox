@@ -252,7 +252,7 @@ class AgentLink(private val context: Context) {
 
     /**
      * Looks for [pc] on the phone's own Wi-Fi/Ethernet subnets [links] ([searchCandidates]: private addresses only,
-     * the link's own subnet and never more than the /24 around the phone's address): every address with the
+     * the link's own subnet and never more than the /22 around the phone's address): every address with the
      * computer's port open is asked for its certificate, and only the one matching the pinned fingerprint counts. The
      * token is never sent while searching. [SEARCH_PROBES] addresses at a time, each with a short time limit. Each
      * probe is bound to the Android network of its subnet, so the search reaches the Wi-Fi even while mobile data or a
@@ -982,6 +982,8 @@ class AgentLink(private val context: Context) {
         private const val AUTO_SEARCH = "auto_search"
         /** How many addresses the search tries at a time. */
         const val SEARCH_PROBES = 8
+        /** The widest subnet the search covers around the phone: a /22, 1022 addresses (see [searchCandidates]). */
+        const val SEARCH_WIDEST_PREFIX = 22
 
         private const val USB_PORT = 8765
         private const val USB_BASE = "https://127.0.0.1:$USB_PORT"
@@ -1024,22 +1026,24 @@ class AgentLink(private val context: Context) {
 
         /**
          * Where to look for the computer from the phone's address [own] on a subnet of [prefixLength] bits: every
-         * other address of that subnet, and never more than the /24 around [own] (a /16 is not searched whole). None
-         * when [own] is not a private address ([isPrivateIpv4]) or the subnet has no other host. The last numbers of
-         * the paired addresses ([paired]) come first, since routers often give a computer the same one on every
-         * network.
+         * other address of that subnet, and never more than the /22 around [own] ([SEARCH_WIDEST_PREFIX]; a /16 is not
+         * searched whole). Office networks are often a /22, where DHCP can give the phone and the computer addresses in
+         * different blocks of 256, so the phone's own block comes first, then the rest. In each part the last numbers
+         * of the paired addresses ([paired]) come first, since routers often give a computer the same one on every
+         * network. None when [own] is not a private address ([isPrivateIpv4]) or the subnet has no other host.
          */
         fun searchCandidates(own: String, prefixLength: Int, paired: List<String>): List<String> {
             if (!isPrivateIpv4(own)) return emptyList()
-            val bits = prefixLength.coerceAtLeast(24)
+            val bits = prefixLength.coerceAtLeast(SEARCH_WIDEST_PREFIX)
             if (bits > 30) return emptyList()
-            val p = own.split('.').map { it.toInt() }
-            val size = 1 shl (32 - bits)
-            val first = p[3] - p[3] % size
+            val phone = own.split('.').fold(0L) { a, part -> a * 256 + part.toInt() }
+            val size = 1L shl (32 - bits)
+            val first = phone - phone % size
             val likely = paired.mapNotNull { it.substringAfterLast('.').toIntOrNull() }.toSet()
             // not the subnet's own address, nor its broadcast address, nor the phone
-            return (first + 1 until first + size - 1).filter { it != p[3] }
-                .sortedBy { if (it in likely) 0 else 1 }.map { "${p[0]}.${p[1]}.${p[2]}.$it" }
+            return (first + 1 until first + size - 1).filter { it != phone }
+                .sortedWith(compareBy<Long>({ if (it / 256 == phone / 256) 0 else 1 }, { if ((it % 256).toInt() in likely) 0 else 1 }))
+                .map { "${it shr 24}.${(it shr 16) and 255}.${(it shr 8) and 255}.${it and 255}" }
         }
 
         /** The phone's networks as the search sees them: an automatic search starts its back-off over when they change. */

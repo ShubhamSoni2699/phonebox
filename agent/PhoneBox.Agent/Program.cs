@@ -149,6 +149,7 @@ builder.Services.AddSingleton<IProjectReader, CadenceReader>();
 builder.Services.AddSingleton<IProjectReader, ItsAPlanReader>();
 builder.Services.AddSingleton<IProjectReader, HaExtrasReader>();
 builder.Services.AddSingleton<IProjectReader, InvoiceReader>();
+builder.Services.AddSingleton<IProjectReader, HomeServerReader>();
 AddMonitor<PingMonitor>(builder.Services);
 AddMonitor<AdbReverse>(builder.Services);
 AddMonitor<SessionLockMonitor>(builder.Services);
@@ -762,6 +763,10 @@ app.MapGet("/api/ha/states", async (string? ids, HomeAssistant ha) =>
     Results.Json(await ha.StatesAsync((ids ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))));
 app.MapPost("/api/ha/toggle/{id}", async (string id, HomeAssistant ha) =>
     await ha.ToggleAsync(id) is { } error ? Results.BadRequest(new { error }) : Results.Ok(new { ok = true }));
+// the Speaker card's volume slider: a speaker's id and a number from 0 to 1, for a speaker its card lets the phone switch
+HaVolumeApi.Map(app, ValueRateGate.Shared);
+// the Speaker card's track keys: a speaker's id and "next" or "previous", for a speaker its card lets the phone switch
+HaSkipApi.Map(app, ValueRateGate.Shared);
 // Settings › General › Ping & network: the connected adapters to pick from (local only, not on the Wi-Fi list)
 app.MapGet("/api/network/adapters", (ConfigStore cfg) => Results.Json(SystemMonitor.Adapters(cfg.Get().Ping.Adapters)));
 
@@ -1349,6 +1354,8 @@ app.MapGet("/api/llamaswap", (LlamaSwapMonitor m) =>
         inflightRequests = view
     });
 });
+
+PanelHome.Map(app);
 
 app.MapGet("/api/work", (SessionMonitor s, GitHubMonitor gh, ConfigStore cfg) => Results.Json(WorkFeed.Build(s, gh, cfg.Get().WorkBuddy, WorkBuddyHook.InstalledCached())));
 

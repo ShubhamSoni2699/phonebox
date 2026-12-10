@@ -28,14 +28,22 @@
   ].map(([id, label, icon, color]) => ({ id, label, icon, color, cmd: id === 'mute' ? 'builtin:mute' : 'demo', args: null, toggle: false }));
   const PAGES = ['home', 'dashboard', 'ai', 'work', 'system', 'procs', 'deck', 'music', 'status', 'ambient', 'world', 'daily', 'markets', 'feeds', 'focus', 'calm', 'clock', 'automation', 'planner', 'nightstand', 'weekend', 'focuswork',
     'codexbar', 'devops', 'audio-deck', 'stream-deck', 'meeting-deck', 'development-deck', 'music-deck', 'system-deck',
-    'trackit-stocks', 'trackit-cash', 'aidev', 'cadence', 'itsaplan', 'home-assistant', 'export-invoice'];
+    'trackit-stocks', 'trackit-cash', 'aidev', 'cadence', 'itsaplan', 'home-assistant', 'home-music', 'home-intercom',
+    'home-alerts', 'export-invoice', 'home-server', 'home-server-health'];
+  const HA_PAGES = ['home-assistant', 'home-music', 'home-intercom', 'home-alerts'];
 
   const PROJECT_HA_PICKS = {
     'ha-people': ['person.asha', 'person.ravi'],
     'ha-climate': ['sensor.office_temperature', 'sensor.office_humidity', 'sensor.outdoor_temperature'],
     'ha-media': ['media_player.living_room'],
+    'ha-player': ['media_player.living_room'],
+    'ha-alerts': ['automation.backup_failed', 'automation.disk_space_low', 'automation.dinner_call'],
     'Lights and switches': ['light.desk', 'light.ceiling', 'switch.coffee'],
     Sensors: ['binary_sensor.front_door', 'sensor.window_battery'],
+    Music: ['script.play_music', 'script.calm_music', 'script.music_for_an_hour', 'script.stop_music'],
+    Podcasts: ['script.play_podcast', 'script.latest_episode'],
+    Now: ['input_select.music_mode', 'timer.music_hour'],
+    'Recent announcements': ['automation.dinner_call', 'automation.door_announcement'],
   };
 
   let catalog = null;
@@ -91,7 +99,7 @@
         return { appearance: null, id, title: t.title, icon: t.icon, enabled: t.enabled !== false, upright: t.upright, idleSec: null, widgets: t.widgets.map((w) => {
           const n = (seen[w.type] = (seen[w.type] || 0) + 1);
           const control = w.type === 'docker' || /^obs(-|$)/.test(w.type) ? { control: true } : {};
-          const items = id === 'home-assistant' ? PROJECT_HA_PICKS[w.type] || PROJECT_HA_PICKS[w.options?.title] : null;
+          const items = HA_PAGES.includes(id) ? PROJECT_HA_PICKS[w.options?.title] || PROJECT_HA_PICKS[w.type] : null;
           return { ...w, id: n === 1 ? w.type : `${w.type}-${n}`, options: { ...(w.options || {}), ...control, ...(items ? { items: items.map((id) => ({ id, control: false })) } : {}) } };
         }) };
       }),
@@ -107,7 +115,7 @@
       phones: [], calendars: [],
       homeAssistant: { url: null, token: null },
       projects: { trackIt: { url: 'https://track-it-3-0.vercel.app/api/v1' }, aiDev: {}, cadence: {}, itsAPlan: {},
-        invoice: { url: 'https://api.exportinvoice.in' } },
+        invoice: { url: 'https://api.exportinvoice.in' }, homeServer: {} },
       obs: { enabled: true, url: 'ws://127.0.0.1:4455', password: null },
     };
     c = JSON.parse(JSON.stringify(c, (_, v) => v === null ? undefined : v)); // the agent leaves unset (null) settings out
@@ -377,7 +385,16 @@
     'person.asha': { name: 'Asha', state: 'home' }, 'person.ravi': { name: 'Ravi', state: 'not_home' },
     'sensor.outdoor_temperature': { name: 'Outside', state: '25.8', unit: '°C', deviceClass: 'temperature' },
     'sensor.window_battery': { name: 'Window sensor', state: '12', unit: '%', deviceClass: 'battery' },
-    'media_player.living_room': { name: 'Living room', state: 'playing', media: { title: 'Night Drive', artist: 'Sam Rivera', volume: 0.28 } },
+    'media_player.living_room': { name: 'Living room', state: 'playing', media: { title: 'Night Drive', artist: 'Sam Rivera', volume: 0.28, previousTrack: true, nextTrack: true } },
+    'script.play_music': { name: 'Play music', state: 'off' }, 'script.calm_music': { name: 'Calm music', state: 'off' },
+    'script.music_for_an_hour': { name: 'Music for an hour', state: 'off' }, 'script.stop_music': { name: 'Stop music', state: 'off' },
+    'script.play_podcast': { name: 'Play podcast', state: 'off' }, 'script.latest_episode': { name: 'Latest episode', state: 'off' },
+    'input_select.music_mode': { name: 'Music mode', state: 'Calm' }, 'timer.music_hour': { name: 'Music timer', state: 'idle' },
+    // when each automation last ran, as the agent sends it for an alerts card
+    'automation.backup_failed': { name: 'Backup failed', state: 'on', fired: now() - 2 * 3600e3 },
+    'automation.disk_space_low': { name: 'Disk space low', state: 'on', fired: now() - 3 * 86400e3 },
+    'automation.dinner_call': { name: 'Dinner call', state: 'on' },
+    'automation.door_announcement': { name: 'Someone at the door', state: 'on', fired: now() - 26 * 60e3 },
   };
   function haStates(ids) {
     const list = (ids.length ? ids : Object.keys(ha)).filter((id) => ha[id]).map((id) => ({ id, unit: null, deviceClass: null, icon: null, changed: now() - 6e5, ...ha[id] }));
@@ -388,6 +405,16 @@
     if (!e) return;
     if (id.startsWith('lock.')) e.state = e.state === 'locked' ? 'unlocked' : 'locked';
     else if (/^(light|switch)\./.test(id)) e.state = e.state === 'on' ? 'off' : 'on';
+    else if (id.startsWith('media_player.')) e.state = e.state === 'playing' ? 'paused' : 'playing';
+  }
+  // the living room speaker's queue, for the Speaker card's track keys
+  const haQueue = [['Night Drive', 'Sam Rivera'], ['Low Tide', 'Mira Okafor'], ['Paper Lanterns', 'The Quiet Hours']];
+  function haSkip(id, next) {
+    const media = ha[id]?.media;
+    if (!media) return false;
+    const at = Math.max(0, haQueue.findIndex(([title]) => title === media.title));
+    [media.title, media.artist] = haQueue[(at + (next ? 1 : haQueue.length - 1)) % haQueue.length];
+    return true;
   }
 
   const projectMode = new URLSearchParams(location.search).get('sample');
@@ -406,6 +433,11 @@
   const agenda = (entries) => Array.from({ length: 7 }, (_, i) => ({
     date: projectDay(i), todos: entries[i]?.todos || [], due: entries[i]?.due || [],
   }));
+  // the home server's control center, as the agent reads it (Projects/HomeServer.cs): names, states and numbers only
+  const gib = 2 ** 30;
+  const hsVitals = (r) => ({ cpuPct: null, cores: null, load1: null, cpuStatus: 'unknown', memPct: null, memUsed: null, memTotal: null,
+    swapUsed: null, swapTotal: null, memStatus: 'unknown', tempC: null, tempWarn: null, tempStatus: 'unknown', rxBps: null, txBps: null,
+    netStatus: 'unknown', uptimeSeconds: null, ...r });
   const PROJECT_SAMPLES = {
     'trackit-stocks': {
       value: 2237000, invested: 1785000, todayPnl: 20390, todayPct: .92, xirrPct: 18.4, totalPnl: 452000,
@@ -479,6 +511,37 @@
       recent: [['0071', 'Nordlicht Trading', 84000, 'unpaid'], ['0070', 'Kiran Traders', 36500, 'part'], ['0069', 'Shree Exports', 52000, 'paid']]
         .map(([number, customer, amount, paid], i) => ({ number, customer, amount, paid, date: projectDay(-i - 1) })),
     },
+    homeserver: {
+      at: now() - 20000, status: 'critical',
+      vitals: hsVitals({ cpuPct: 23.4, cores: 8, load1: 1.12, cpuStatus: 'healthy', memPct: 61.2, memUsed: 10 * gib, memTotal: 16 * gib,
+        swapUsed: gib / 4, swapTotal: 8 * gib, memStatus: 'healthy', tempC: 78, tempWarn: 75, tempStatus: 'warning', rxBps: 182000,
+        txBps: 64000, netStatus: 'healthy', uptimeSeconds: 14 * 86400 + 7 * 3600 }),
+      storageStatus: 'warning',
+      disks: [{ mount: '/', total: 500 * gib, used: 238 * gib, pct: 47.5, status: 'healthy', shared: false },
+        { mount: '/home', total: null, used: null, pct: null, status: 'unknown', shared: true },
+        { mount: '/srv/media', total: 3726 * gib, used: 3205 * gib, pct: 86, status: 'warning', shared: false }],
+      servicesStatus: 'warning',
+      services: [{ name: 'Notes API', status: 'warning', active: 'activating', result: 'exit-code', lastRun: now() - 120000, nextRun: null },
+        { name: 'Forgejo', status: 'healthy', active: 'active', result: 'success', lastRun: now() - 3 * 864e5, nextRun: null },
+        { name: 'Notes sync', status: 'healthy', active: 'active', result: 'success', lastRun: now() - 36e5, nextRun: now() + 18e5 },
+        { name: 'Media scan', status: 'unknown', active: null, result: null, lastRun: null, nextRun: null }],
+      containersStatus: 'critical', running: 3, stopped: 1, unhealthy: 1,
+      containers: [{ name: 'ledger', status: 'critical', state: 'running', text: 'Up 2 hours (unhealthy)', required: true },
+        { name: 'forgejo', status: 'healthy', state: 'running', text: 'Up 3 days (healthy)', required: true },
+        { name: 'jellyfin', status: 'unknown', state: 'running', text: 'Up 3 days', required: true },
+        { name: 'old-test', status: 'unknown', state: 'exited', text: 'Exited (0) 9 months ago', required: false }],
+      missing: ['vault'],
+      backupsStatus: 'critical',
+      backups: [{ name: 'Photos backup', status: 'critical', lastSuccess: now() - 2 * 864e5, verified: null, result: 'failed' },
+        { name: 'Notes backup', status: 'healthy', lastSuccess: now() - 5 * 36e5, verified: true, result: 'success' },
+        { name: 'Forgejo dump', status: 'unknown', lastSuccess: null, verified: null, result: null }],
+      apps: [{ name: 'Forgejo', icon: 'code', status: 'healthy' }, { name: 'Notes', icon: 'notes', status: 'warning' },
+        { name: 'Jellyfin', icon: 'music', status: 'unknown' }, { name: 'Ledger', icon: 'ledger', status: 'critical' },
+        { name: 'Vault', icon: 'home', status: 'critical' }, { name: 'System monitor', icon: 'cpu', status: 'unknown' }],
+      problems: [['container', 'ledger', 'critical'], ['backup', 'Photos backup', 'critical'], ['missing', 'vault', 'critical'],
+        ['storage', '/srv/media', 'warning'], ['service', 'Notes API', 'warning'], ['resource', 'Temperature', 'warning']]
+        .map(([kind, name, status]) => ({ kind, name, status })),
+    },
   };
   const PROJECT_EMPTY = {
     'trackit-stocks': { invested: 0, value: 0, months: [], movers: [], biggest: [] },
@@ -488,6 +551,10 @@
     itsaplan: { counts: {}, today: [], cycle: null, unread: 0, inbox: [], projects: [], initiatives: [] },
     ha: { climate: [], attention: { updates: [], lowBattery: [], unavailable: 0, unavailableNames: [], lastBackupAt: null } },
     invoice: { fyTotal: 0, outstanding: 0, outstandingCount: 0, ageing: [], year: [], recent: [] },
+    // just after the control center wakes: nothing measured yet
+    homeserver: { at: null, status: 'unknown', vitals: hsVitals({}), storageStatus: 'unknown', disks: [], servicesStatus: 'unknown',
+      services: [], containersStatus: 'unknown', running: null, stopped: null, unhealthy: null, containers: [], missing: [],
+      backupsStatus: 'unknown', backups: [], apps: [], problems: [] },
   };
 
   function demoProject(id) {
@@ -497,7 +564,7 @@
     return { id, state: 'ok', at: now(), data: projectMode === 'empty' ? PROJECT_EMPTY[id] : PROJECT_SAMPLES[id] };
   }
 
-  const projectKeys = { trackit: 'trackIt', aidev: 'aiDev', cadence: 'cadence', itsaplan: 'itsAPlan', invoice: 'invoice' };
+  const projectKeys = { trackit: 'trackIt', aidev: 'aiDev', cadence: 'cadence', itsaplan: 'itsAPlan', invoice: 'invoice', homeserver: 'homeServer' };
   const address = (url) => {
     try { return new URL(url).href.replace(/\/+$/, ''); }
     catch (_) { return String(url || '').trim().replace(/\/+$/, ''); }
@@ -1213,6 +1280,18 @@
     }
     if (method === 'GET' && /^\/api\/projects\/[^/]+$/.test(path)) return json(demoProject(path.split('/')[3]));
     if (path.startsWith('/api/ha/toggle/') && method === 'POST') { haToggle(decodeURIComponent(path.slice(15))); return json({ ok: true }); }
+    if (path.startsWith('/api/ha/skip/') && method === 'POST') {
+      const to = q.get('to');
+      if (to !== 'next' && to !== 'previous') return json({ error: 'to must be next or previous' }, 400);
+      return haSkip(decodeURIComponent(path.slice(13)), to === 'next') ? json({}) : json({ error: 'only a speaker can skip tracks' }, 400);
+    }
+    if (path.startsWith('/api/ha/volume/') && method === 'POST') {
+      const e = ha[decodeURIComponent(path.slice(15))];
+      const level = Number(q.get('value'));
+      if (!e?.media || q.get('value') === '' || !(level >= 0 && level <= 1)) return json({ error: 'the volume must be a number from 0 to 1' }, 400);
+      e.media.volume = Math.round(level * 100) / 100;
+      return json({});
+    }
     if (path.startsWith('/api/docker/') && method === 'POST') {
       const [, , , id, action] = path.split('/');
       if (!allows(await config(), (t) => t === 'docker')) return json({ error: "starting and stopping containers is turned off in the widget's settings" }, 400);

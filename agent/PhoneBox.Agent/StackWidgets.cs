@@ -28,6 +28,7 @@ internal static class StackWidgets
 
     public static Dictionary<string, JsonElement>? PublicOptions(WidgetConfig w)
     {
+        if (w.Type == "pagebuttons") return w.Options?.Where(o => o.Key != "voiceWorkspace").ToDictionary();
         if (w.Type == "command") return w.Options?.Where(o => o.Key is "title" or "interval").ToDictionary();
         if (w.Type != "stack" || w.Options is null) return w.Options;
         var options = w.Options.ToDictionary();

@@ -1,0 +1,30 @@
+{
+ "observed_at": 1796101200,
+ "status": "warning",
+ "filesystems": [
+  {
+   "mount": "/",
+   "filesystem": "btrfs",
+   "total": 536870912000,
+   "available": 281320357888,
+   "used": 255550554112,
+   "percent": 47.5,
+   "status": "healthy"
+  },
+  {
+   "mount": "/home",
+   "shared": true,
+   "filesystem": "btrfs",
+   "reason": "shared_filesystem_capacity"
+  },
+  {
+   "mount": "/srv/media",
+   "filesystem": "ext4",
+   "total": 4000762036224,
+   "available": 559419490304,
+   "used": 3441342545920,
+   "percent": 86.0,
+   "status": "warning"
+  }
+ ]
+}

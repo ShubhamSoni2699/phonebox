@@ -1,0 +1,53 @@
+{
+ "observed_at": 1796101200,
+ "status": "warning",
+ "services": [
+  {
+   "id": "forgejo",
+   "name": "Forgejo",
+   "unit": "forgejo.service",
+   "manager": "system",
+   "kind": "notify",
+   "active": "active",
+   "substate": "running",
+   "result": "success",
+   "last_run": 1795842000,
+   "next_run": null,
+   "status": "healthy"
+  },
+  {
+   "id": "notes-sync",
+   "name": "Notes sync",
+   "unit": "notes-sync.timer",
+   "manager": "user",
+   "kind": "timer",
+   "active": "active",
+   "substate": "waiting",
+   "result": "success",
+   "last_run": 1796097600,
+   "next_run": 1796103000,
+   "status": "healthy"
+  },
+  {
+   "id": "notes-api",
+   "name": "Notes API",
+   "unit": "notes-api.service",
+   "manager": "user",
+   "kind": "simple",
+   "active": "activating",
+   "substate": "auto-restart",
+   "result": "exit-code",
+   "last_run": 1796101080,
+   "next_run": null,
+   "status": "warning"
+  },
+  {
+   "id": "media-scan",
+   "name": "Media scan",
+   "unit": "media-scan.service",
+   "manager": "system",
+   "status": "unknown",
+   "reason": "service_status_unavailable"
+  }
+ ]
+}

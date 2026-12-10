@@ -19,6 +19,7 @@
   --good: #0aac23; --warn: #fbb315; --serious: #f18a59; --crit: #dc3c3d;
   --d1: #338ced; --d2: #e76624; --d3: #00a888;
   --a-trackit: #0e9fb3; --a-aidev: #9887ef; --a-cadence: #e76624; --a-itsaplan: #338ced; --a-ha: #d28e05; --a-invoice: #e24d8b;
+  --a-homeserver: #9ab1ff;
 }
 
 /* ---------------------------------------------------------------- the theme */
@@ -71,9 +72,23 @@ body[data-theme="studio"] .w-clock .status .smini::before { content: ""; flex: n
 body[data-theme="studio"] .w-clock .dot.on { box-shadow: none; }
 body[data-theme="studio"] .w-clock .clock { grid-column: 1 / 3; grid-row: 2; align-self: center; font-size: 92px; letter-spacing: -0.035em; }
 @supports (font-size: 1cqh) {
-  body[data-theme="studio"] .w-clock .clock { font-size: min(56cqh, 30cqw); }
+  body[data-theme="studio"] .w-clock .clock { font-size: min(56cqh, 34cqw); }
 }
-body[data-theme="studio"] .w-clock .clock .sec { color: var(--dim); }
+/* a short clock card (the Music page's 4 x 2 clock) keeps its date, which style.css hides under 80px, and the time
+   takes the height the date leaves */
+@supports (container-type: size) {
+  @container (max-height: 80px) {
+    body[data-theme="studio"] .w-clock .date { display: block; }
+    body[data-theme="studio"] .w-clock .clock { font-size: min(calc((100cqh - 20px) / .9), 34cqw); }
+  }
+}
+/* the time in tall, condensed figures; the colon stays quiet, the seconds sit small at the top. The colon dims by
+   colour, not opacity: a translucent colon gets its own layer, which showed as a faint band behind it. */
+body[data-theme="studio"] .w-clock .clock { font-weight: 500; font-stretch: 84%; letter-spacing: -0.02em; line-height: .9; }
+body[data-theme="studio"] .w-clock .clock .colon { color: var(--dim); opacity: 1; margin: 0 .02em; }
+body[data-theme="studio"] .w-clock .clock .colon.dim { color: var(--line2); opacity: 1; }
+body[data-theme="studio"] .w-clock .clock .sec { margin: .1em 0 0 .32em; font-size: .26em; font-weight: 500; font-stretch: 100%; color: var(--dim); }
+body[data-theme="studio"] .w-clock .clock .ap { margin: 0 0 .22em .3em; font-size: .17em; font-weight: 500; font-stretch: 100%; color: var(--dim); }
 body[data-theme="studio"] .w-clock .date { grid-column: 1; grid-row: 3; margin: 0; font-size: 15px; color: var(--ink2); }
 body[data-theme="studio"] .w-clock .wx { grid-column: 2; grid-row: 3; margin: 0 0 0 12px; }
 body[data-theme="studio"] .w-clock .wx-icon,
@@ -85,6 +100,38 @@ body[data-theme="studio"] .w-clock .wx-range { display: none; }
 body[data-theme="studio"] .w-clock.clock-centered { grid-template-rows: auto 1fr auto auto; justify-items: center; }
 body[data-theme="studio"] .w-clock.clock-centered .date { grid-column: 1 / 3; }
 body[data-theme="studio"] .w-clock.clock-centered .wx { grid-column: 1 / 3; grid-row: 4; margin: 4px 0 0; }
+/* a wide clock (the full-width Home clock): the time fills the card's height on the left; the date and the weather
+   share a column on the right, behind a hairline, level with the foot of the figures. Older WebViews keep the rows.
+   The time clips to its 0.9 line height: the figures never reach past it, but the font's taller text box would
+   otherwise make the card scroll. Its seconds must not be clipped: the time with them is about 2.7em wide, so the
+   figures also keep to the width the date column (about 200px) leaves, and the time's column never gets narrower
+   than the time; a longer date wraps instead. A card under 420px wide (the Music page's 4 x 2 clock) has no room for
+   both columns and keeps the rows. */
+@supports (container-type: size) {
+  @container (min-aspect-ratio: 2/1) and (min-width: 420px) {
+    body[data-theme="studio"] .w-clock:not(.clock-centered) .clock {
+      grid-column: 1; grid-row: 2 / 4; align-self: end; overflow: hidden; min-width: max-content;
+      font-size: min(90cqh, 30cqw, calc((100cqw - 200px) / 2.75));
+    }
+    body[data-theme="studio"] .w-clock:not(.clock-centered) .date,
+    body[data-theme="studio"] .w-clock:not(.clock-centered) .wx {
+      grid-column: 2; align-self: stretch; margin: 0; padding-left: 20px; border-left: 1px solid var(--line);
+    }
+    [dir="rtl"] body[data-theme="studio"] .w-clock:not(.clock-centered) .date,
+    [dir="rtl"] body[data-theme="studio"] .w-clock:not(.clock-centered) .wx {
+      padding-left: 0; padding-right: 20px; border-left: 0; border-right: 1px solid var(--line);
+    }
+    body[data-theme="studio"] .w-clock:not(.clock-centered) .date {
+      grid-row: 2; display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: 6px;
+      font-size: clamp(15px, 10cqh, 22px); color: var(--ink);
+    }
+    body[data-theme="studio"] .w-clock:not(.clock-centered) .wx { grid-row: 3; padding-bottom: 4px; }
+    body[data-theme="studio"] .w-clock:not(.clock-centered) .wx-meta span { white-space: normal; overflow-wrap: anywhere; }
+    body[data-theme="studio"] .w-clock:not(.clock-centered) .date { white-space: normal; }
+    body[data-theme="studio"] .w-clock:not(.clock-centered) .wx-icon,
+    body[data-theme="studio"] .w-clock:not(.clock-centered) .wx-temp { font-size: clamp(17px, 11cqh, 26px); }
+  }
+}
 
 /* media: the app's name is a quiet label, the times sit at the two ends of the bar, the volume number goes */
 body[data-theme="studio"] .w-media .art-wrap { box-shadow: none; }
@@ -121,26 +168,29 @@ body[data-theme="studio"] .w-quotas .q-name { font-size: 16px; font-weight: 600;
 body[data-theme="studio"] .w-quotas .q-plan { padding: 2px 7px; border-radius: 6px; background: var(--s2); color: var(--ink2); font-size: 12px; font-weight: 500; }
 body[data-theme="studio"] .w-quotas .q-upd { font-size: 12px; color: var(--dim); }
 body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) { flex: 0 0 auto; flex-direction: column; align-items: stretch; justify-content: flex-start; margin: 22px 0 0; }
-body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) .q-ring { flex: 0 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 22px auto; grid-template-areas: "label pct" "bar bar" "reset pace"; align-items: baseline; text-align: left; }
+body[data-theme="studio"] .w-quotas .q-rings .q-ring { flex: 0 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 22px auto; grid-template-areas: "label pct" "bar bar" "reset pace"; align-items: baseline; text-align: left; }
 body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) .q-ring + .q-ring { margin-top: 20px; }
+/* four or more limits: the same rows, two to a line (style.css makes the grid and its gaps) */
+body[data-theme="studio"] .w-quotas .q-rings-grid { align-content: start; margin: 22px 0 0; padding: 0; }
+body[data-theme="studio"] .w-quotas .q-rings-grid .q-ring:nth-child(n+3) { margin-top: 14px; }
 /* the dial's ring gives way to a bar drawn from --pct, and its pace line to a tick at --elapsed. Codex's limits are meters
    (.q-meter, with a track of their own) in the default theme; here they are the same rows and bars as every other limit. */
-body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) .q-dial,
-body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) .q-meter { display: contents; }
-body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) .q-dial svg,
+body[data-theme="studio"] .w-quotas .q-rings .q-dial,
+body[data-theme="studio"] .w-quotas .q-rings .q-meter { display: contents; }
+body[data-theme="studio"] .w-quotas .q-rings .q-dial svg,
 body[data-theme="studio"] .w-quotas .q-meter-track { display: none; }
-body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) .q-dial::before,
-body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) .q-meter::before {
+body[data-theme="studio"] .w-quotas .q-rings .q-dial::before,
+body[data-theme="studio"] .w-quotas .q-rings .q-meter::before {
   content: ""; grid-area: bar; align-self: center; height: 6px; border-radius: 3px;
   background: linear-gradient(to right, var(--qc, var(--q)) calc(var(--pct, 0) * 1%), var(--s3) 0);
 }
-body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) .q-dial::after,
-body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) .q-meter::after {
+body[data-theme="studio"] .w-quotas .q-rings .q-dial::after,
+body[data-theme="studio"] .w-quotas .q-rings .q-meter::after {
   content: ""; display: none; grid-area: bar; align-self: center; justify-self: start; width: 2px; height: 14px;
   margin-left: calc(var(--elapsed, 0) * 100% - 1px); border-radius: 1px; background: var(--ink2);
 }
-body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) .q-dial.q-paced::after,
-body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) .q-meter.q-paced::after { display: block; }
+body[data-theme="studio"] .w-quotas .q-rings .q-dial.q-paced::after,
+body[data-theme="studio"] .w-quotas .q-rings .q-meter.q-paced::after { display: block; }
 /* the default theme gives Codex's meters cards of their own and lets its card scroll for the session details; Studio
    hides the details and keeps one level of cards */
 body[data-theme="studio"] .w-quotas .q-session-card { overflow-y: hidden; }
@@ -148,10 +198,10 @@ body[data-theme="studio"] .w-quotas .q-session-card > * { flex-shrink: 1; }
 body[data-theme="studio"] .w-quotas .q-session-card .q-meters { padding: 0; }
 body[data-theme="studio"] .w-quotas .q-meters .q-ring { padding: 0; border-radius: 0; background: none; }
 body[data-theme="studio"] .w-quotas .q-meter .q-pct { font-weight: 500; }
-body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) .q-pct { position: static; grid-area: pct; justify-self: end; display: block; font-size: 22px; line-height: 1.1; text-align: right; }
+body[data-theme="studio"] .w-quotas .q-rings .q-pct { position: static; grid-area: pct; justify-self: end; display: block; font-size: 22px; line-height: 1.1; text-align: right; }
 body[data-theme="studio"] .w-quotas .q-pct small { font-size: .55em; }
-body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) .q-label { grid-area: label; margin: 0; font-size: 14px; color: var(--ink); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) .q-reset { grid-area: reset; font-size: 12px; color: var(--muted); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body[data-theme="studio"] .w-quotas .q-rings .q-label { grid-area: label; margin: 0; font-size: 14px; color: var(--ink); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body[data-theme="studio"] .w-quotas .q-rings .q-reset { grid-area: reset; font-size: 12px; color: var(--muted); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body[data-theme="studio"] .w-quotas .q-left { display: none; }
 body[data-theme="studio"] .w-quotas .q-pace { display: none; }
 body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) .q-pace.fast,
@@ -160,12 +210,14 @@ body[data-theme="studio"] .w-quotas .q-pace.fast::before,
 body[data-theme="studio"] .w-quotas .q-pace.over::before { content: ""; flex: none; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--warn); }
 body[data-theme="studio"] .w-quotas .q-pace.over::before { background: var(--crit); }
 body[data-theme="studio"] .w-quotas .q-details:not(.q-ov-details) { display: none; }
-body[data-theme="studio"] .w-quotas .q-foot { margin-top: auto; padding-right: 44px; font-size: 12px; color: var(--muted); }
+body[data-theme="studio"] .w-quotas .q-foot { margin-top: auto; font-size: 12px; color: var(--muted); }
 body[data-theme="studio"] .w-quotas .q-alert { display: inline-flex; align-items: center; color: var(--ink); font-weight: 600; }
 body[data-theme="studio"] .w-quotas .q-alert::before { content: ""; flex: none; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--crit); }
-/* page dots: bottom right of the last card, level with its footer; each gets a finger-sized hit area */
-body[data-theme="studio"] .w-quotas .q-grid.q-paged { padding-bottom: 0; }
-body[data-theme="studio"] .w-quotas .q-dots { top: auto; bottom: 8px; left: auto; right: 18px; height: 20px; transform: none; }
+/* Let the last card lay out its status and carousel controls together, even when either wraps. */
+body[data-theme="studio"] .w-quotas .q-tail { flex: none; margin-top: auto; display: flex; align-items: flex-end; }
+body[data-theme="studio"] .w-quotas .q-tail .q-foot { min-width: 0; flex: 1; margin: 0; }
+body[data-theme="studio"] .w-quotas .q-foot > span:empty { display: none; }
+body[data-theme="studio"] .w-quotas .q-dots { position: static; flex: none; margin-left: auto; height: 20px; align-self: flex-end; }
 body[data-theme="studio"] .w-quotas .q-dot { position: relative; margin-left: 6px; background: var(--line2); }
 body[data-theme="studio"] .w-quotas .q-dot.active { background: var(--ink2); transform: none; }
 body[data-theme="studio"] .w-quotas .q-dot::after { content: ""; position: absolute; top: -7px; bottom: -7px; left: -6px; right: -6px; }
@@ -177,6 +229,26 @@ body[data-theme="studio"] .w-quotas .q-dot::after { content: ""; position: absol
   body[data-theme="studio"] .w-quotas .q-grid { flex-direction: column; }
   body[data-theme="studio"] .w-quotas .q-card + .q-card { margin-left: 0; margin-top: 8px; }
 }
+/* Keep three quota windows and their reset times within a short landscape panel. */
+@container (min-width: 421px) and (max-height: 310px) {
+  body[data-theme="studio"] .w-quotas .q-rings { margin-top: 12px; overflow-y: auto; }
+  body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) { flex-shrink: 1; margin-top: 12px; }
+  body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) .q-ring + .q-ring { margin-top: 6px; }
+  body[data-theme="studio"] .w-quotas .q-rings .q-ring { grid-template-rows: auto 16px auto; }
+}
+body[data-theme="studio"] .w-quotas .q-foot .q-err { white-space: normal; overflow-wrap: anywhere; }
+@container (max-height: 82px) {
+  body[data-theme="studio"] .w-stat canvas { height: 12%; }
+  body[data-theme="studio"] .w-stat .t-val { margin-top: 1px; }
+  body[data-theme="studio"] .w-stat .t-val b { font-size: 26px; }
+}
+@container (min-width: 421px) and (max-width: 635px) {
+  body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) .q-ring {
+    grid-template-areas: "label pct" "bar bar" "reset reset" "pace pace";
+  }
+  body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) .q-pace.fast,
+  body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) .q-pace.over { justify-self: start; margin: 2px 0 0; }
+}
 /* short: the rows tighten and the reset lines go (as everywhere else) */
 @container (max-height: 200px) {
   body[data-theme="studio"] .w-quotas .q-card { padding: 10px 16px; }
@@ -187,7 +259,6 @@ body[data-theme="studio"] .w-quotas .q-dot::after { content: ""; position: absol
   body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) .q-label { font-size: 13px; }
   body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) .q-pace.fast,
   body[data-theme="studio"] .w-quotas .q-rings:not(.q-rings-grid) .q-pace.over { display: none; }
-  body[data-theme="studio"] .w-quotas .q-dots { top: 16px; bottom: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   body[data-theme="studio"] .w-quotas .q-dial .fg { transition: none; }
@@ -334,7 +405,7 @@ body[data-theme="studio"] .w-quotas .q-dot::after { content: ""; position: absol
 .st-card .ag-k{display:grid;justify-items:center;align-content:start;line-height:1.1}
 .st-card .ag-k span{font-size:10.5px;color:var(--muted);font-weight:600}
 .st-card .ag-k b{font-size:16px;font-weight:600}
-.st-card .ag-i{display:grid;gap:2px;align-content:center}
+.st-card .ag-i{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:2px;align-content:center}
 .st-card .ag-x{display:flex;gap:6px;font-size:12px;align-items:baseline}
 .st-card .ag-x .n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .st-card .ag-x.free{color:var(--dim)}
@@ -476,6 +547,13 @@ body[data-theme="studio"] .w-quotas .q-dot::after { content: ""; position: absol
 .project-widget .st-hd { flex: none; }
 .project-widget .st-hd .eye { flex: none; margin-right: 0; }
 .project-widget .st-m { min-width: 0; }
+.project-widget .st-m:has(> .project-meta:empty):has(> .project-expiry:empty) { display: none; }
+.project-widget .st-t + .st-m + .eye { margin-inline-start: auto; }
+body[data-theme="studio"] .w-processes .p-head { padding: 0 7px; }
+body[data-theme="studio"] .w-meters .m-row { align-items: baseline; gap: 5px; }
+body[data-theme="studio"] .w-meters .m-row > :first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body[data-theme="studio"] .w-meters .m-row > :last-child { flex: none; white-space: nowrap; }
+
 .project-widget .project-meta { overflow: hidden; text-overflow: ellipsis; }
 .project-widget .project-expiry:empty, .project-widget .project-status:empty { display: none; }
 .project-status, .project-empty { color: var(--ink2); font-size: 11px; padding: 4px 0; }
@@ -498,12 +576,14 @@ body[data-theme="studio"] .w-quotas .q-dot::after { content: ""; position: absol
 .w-tk-months .pair2 i:nth-child(2), .w-tk-months .lg span:nth-child(2) i { --c: var(--d2); }
 .w-tk-months .project-flow-chart { grid-template-columns: minmax(0, 1fr); }
 .w-tk-months .st-bars { gap: 3px; }
+.card.w-tk-balance { padding-inline: min(7%, 11px); }
 .w-tk-balance .cash { margin-top: 2px; }
 .w-tk-balance .st-r { min-height: 17px; gap: 3px; padding: 0; }
 .w-tk-balance .project-list { margin-top: 3px; padding-right: 0; }
 .w-tk-categories .ct { gap: 2px; padding: 2px 0; }
 @container (max-width: 130px) {
   .w-tk-balance .st-hd > svg { display: none; }
+  .w-tk-balance .st-hd { flex-wrap: wrap; }
 }
 .st-card .project-bars { flex: 1; min-height: 25px; margin-top: 4px; height: auto; }
 .st-card .project-returns-chart, .st-card .project-flow-chart { flex: 1; display: grid; grid-template-rows: minmax(34px, 1fr) auto; }
@@ -521,3 +601,222 @@ body[data-proj="cadence"] #dots .dot.on i { background: var(--a-cadence); }
 body[data-proj="itsaplan"] #dots .dot.on i { background: var(--a-itsaplan); }
 body[data-proj="ha"] #dots .dot.on i { background: var(--a-ha); }
 body[data-proj="invoice"] #dots .dot.on i { background: var(--a-invoice); }
+body[data-proj="homeserver"] #dots .dot.on i { background: var(--a-homeserver); }
+
+/* ---------------------------------------------------------------- Home Server (widgets/proj-homeserver.js)
+   Vitals: four readings side by side when the card is wide, two by two when it is not (the columns come from the
+   card's own width, so old WebViews get the same). Storage: one bar per filesystem. Status: the overall state in a
+   word, then what needs looking at. The dot beside each name carries the state's colour; words say it as well. */
+.st-card .hs-vitals { flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(116px, 1fr)); grid-auto-rows: minmax(82px, 1fr);
+  gap: 8px 18px; min-height: 0; margin-top: 6px; }
+.st-card .hs-v { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+.st-card .hs-vh { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--ink2); white-space: nowrap; }
+.st-card .hs-v .st-num { margin-top: 4px; font-size: 26px; }
+@supports (container-type: size) { .st-card .hs-v .st-num { font-size: clamp(22px, 19cqh, 34px); } }
+.st-card .hs-v .st-sub { margin: 3px 0 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-card .hs-v .st-meter { flex: none; margin-top: auto; }
+.st-card .hs-v .project-spark { margin: 6px 0 0; }
+.st-card .hs-arrow { margin-inline-end: .15em; font-size: .62em; color: var(--muted); vertical-align: .18em; }
+.st-card .hs-d { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 10px; row-gap: 6px;
+  padding: 7px 0; border-top: 1px solid var(--line); }
+.st-card .hs-d:first-child { border-top: 0; padding-top: 2px; }
+.st-card .hs-d .n { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-card .hs-d .n .s { margin-inline-start: 8px; }
+.st-card .hs-d b { font-size: 12.5px; font-weight: 600; }
+.st-card .hs-d .st-meter { grid-column: 1 / -1; }
+.st-card .hs-d.shared { align-items: center; }
+.st-card .hs-col { flex: 1; min-height: 0; }
+.st-card .hs-head { display: flex; align-items: baseline; gap: 8px; min-width: 0; margin-top: 4px; white-space: nowrap; }
+.st-card .hs-head .dot { align-self: center; }
+.st-card .hs-head b { font-size: 19px; font-weight: 500; letter-spacing: -.01em; }
+.st-card .hs-head.warning b { color: var(--warn); }
+.st-card .hs-head.critical b { color: var(--crit); }
+.st-card .hs-head .st-sub { overflow: hidden; text-overflow: ellipsis; }
+.st-card .hs-calm { margin: auto 0; font-size: 12px; color: var(--ink2); }
+.st-card .hs-col .st-list { margin-top: 4px; }
+/* an app tile: the icon beside the name and its status, the status dot at the end of the name's line. The icon over
+   the name needed more height than a 610 x 320 phone gives a tile, and the name ran under the icon. */
+.st-card .hs-apps .tile { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; align-content: center;
+  column-gap: 7px; row-gap: 1px; }
+.st-card .hs-apps .tile .th { display: contents; }
+.st-card .hs-apps .tile .th > svg { grid-column: 1; grid-row: 1 / 3; align-self: center; width: 16px; height: 16px; color: var(--dim); }
+.st-card .hs-apps .tile .th > .dot { grid-column: 3; grid-row: 1; align-self: center; }
+.st-card .hs-apps .tile b { grid-column: 2; grid-row: 1; align-self: end; color: var(--ink); font-size: 12.5px; }
+.st-card .hs-apps .hs-as { grid-column: 2 / 4; grid-row: 2; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The local cover scrolls away from the shadow when more rows are available below. */
+body[data-theme="studio"] .project-body, body[data-theme="studio"] .s-list {
+  background-image: linear-gradient(var(--s1), var(--s1)), linear-gradient(transparent, rgba(0,0,0,.13));
+  background-position: center bottom; background-repeat: no-repeat;
+  background-size: 100% 12px, 100% 9px; background-attachment: local, scroll;
+}
+
+/* ---------------------------------------------------------------- Home Assistant speaker and alerts (widgets/proj-ha.js)
+   Speaker: the speaker's name and what it is doing, the title on at most two lines and the artist, then the play key
+   (only when the card allows switching) and the volume. Several speakers share the card. Alerts: newest first, an
+   accent dot for the ones that ran in the last day. */
+.st-card .hp-list { flex: 1; display: flex; flex-direction: column; min-height: 0; margin-top: 6px; overflow: hidden; }
+.st-card .hp { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; padding: 6px 0; border-top: 1px solid var(--line); }
+.st-card .hp:first-child { border-top: 0; padding-top: 0; }
+.st-card .hp-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.st-card .hp-top .n { flex: 1; min-width: 0; font-size: 12px; font-weight: 600; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-card .hp-title { margin-top: 6px; font-size: 18px; font-weight: 500; line-height: 1.2; letter-spacing: -.01em;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+@supports (container-type: size) { .st-card .hp-title { font-size: clamp(16px, 11cqh, 24px); } }
+.st-card .hp-artist { margin-top: 2px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-card .hp-foot { display: flex; align-items: center; gap: 12px; margin-top: auto; padding-top: 8px; }
+.st-card .hp-key { flex: none; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 1px solid var(--line);
+  border-radius: 50%; background: var(--s3); color: var(--ink); }
+.st-card .hp.on .hp-key { border-color: transparent; background: var(--acc); color: var(--bg); }
+.st-card .hp-key svg { width: 15px; height: 15px; }
+.st-card .hp-key:disabled { opacity: .5; }
+/* The track keys either side of the play key (only for a speaker that takes them): quieter than the play key, and held
+   close to it as one group. */
+.st-card .hp-keys { flex: none; display: flex; align-items: center; gap: 2px; }
+.st-card .hp-skip { flex: none; display: grid; place-items: center; width: 30px; height: 34px; padding: 0; border: 0;
+  border-radius: 8px; background: none; color: var(--ink2); }
+.st-card .hp-skip svg { width: 16px; height: 16px; }
+.st-card .hp-skip:active { background: var(--s3); }
+.st-card .hp-skip:disabled { opacity: .5; }
+.st-card .hp-key:focus-visible, .st-card .hp-skip:focus-visible { outline: 2px solid var(--acc); outline-offset: -2px; }
+.st-card .hp-vol { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--muted); }
+.st-card .hp-vol svg { flex: none; width: 14px; height: 14px; }
+.st-card .hp-vol .st-meter { flex: 1; min-width: 32px; }
+/* With switching allowed the meter is a slider drawn the same way: twenty segments (a step of 5% each) filled up to --p,
+   the card's colour in the gaps, and a thin ink thumb. A touch anywhere on the bar moves it there. */
+.st-card .hp-slider { min-width: 32px; margin: 0; }
+.st-card .hp-slider::-webkit-slider-runnable-track { height: 6px; border-radius: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(5% - 2px), var(--s1) calc(5% - 2px) 5%),
+    linear-gradient(90deg, var(--ink2) var(--p, 0%), var(--s3) var(--p, 0%)); }
+.st-card .hp-slider::-webkit-slider-thumb { width: 4px; height: 16px; margin-top: -5px; border-radius: 1px; background: var(--ink); box-shadow: none; }
+.st-card .hp-n { flex: none; font-size: 11px; font-weight: 600; color: var(--ink2); }
+/* the title and the artist keep a whole line each; a short card (a 610 x 320 phone gives the speaker about 117 px)
+   shows the title on one line and a smaller play key, so the volume still fits under them */
+.st-card .hp-title, .st-card .hp-artist { flex: none; }
+@supports (container-type: size) {
+  @container (max-height: 130px) {
+    .st-card .hp-title { margin-top: 3px; -webkit-line-clamp: 1; }
+    .st-card .hp-foot { padding-top: 4px; }
+    .st-card .hp-key { width: 30px; height: 30px; }
+  }
+}
+.st-card .st-r.recent .n { color: var(--ink); font-weight: 600; }
+.w-ha-alerts .project-body {
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 16px), transparent);
+  mask-image: linear-gradient(180deg, #000 calc(100% - 16px), transparent); }
+/* The Home Assistant switch grid (widgets/pc.js) in Studio. A tile short of the 70 px the stacked tile needs puts the
+   icon beside the name and the state, like Home Assistant's own tile, so a two-row card or a narrow phone still shows
+   every tile whole; a taller tile stacks them and gives the name the whole width (container queries; older WebViews
+   keep the side-by-side tile). */
+/* rows of at least 44 px (the side-by-side tile needs about 43): the Music card's three rows fit its 150 px grid on a
+   610 x 320 phone */
+body[data-theme="studio"] .ha-grid { grid-auto-rows: minmax(44px, 1fr); }
+/* a card with room for one row only (the Now card on a phone) puts three readings in it */
+@supports (container-type: size) {
+  @container (max-height: 80px) { body[data-theme="studio"] .ha-grid { grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); } }
+}
+body[data-theme="studio"] .ha-tile { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; column-gap: 8px;
+  row-gap: 1px; padding: 5px 8px; }
+body[data-theme="studio"] .ha-ico { grid-row: 1 / 3; align-self: center; }
+body[data-theme="studio"] .ha-name, body[data-theme="studio"] .ha-state { grid-column: 2; }
+@supports (container-type: size) {
+  body[data-theme="studio"] .ha-tile { container-type: size; }
+  @container (min-height: 60px) { /* the content box: the stacked icon, name and state take about 59 px */
+    body[data-theme="studio"] .ha-ico, body[data-theme="studio"] .ha-name, body[data-theme="studio"] .ha-state { grid-column: 1 / -1; grid-row: auto; }
+    body[data-theme="studio"] .ha-ico { align-self: end; margin-bottom: 2px; }
+  }
+  /* a tile under 96 px (three readings in one row on a phone) leaves the icon out, so the name and the state get its
+     whole width */
+  @container (max-width: 96px) {
+    body[data-theme="studio"] .ha-ico { display: none; }
+    body[data-theme="studio"] .ha-name, body[data-theme="studio"] .ha-state { grid-column: 1 / -1; }
+  }
+}
+
+/* Use the outer stack as the frame. Its children supply the card padding. */
+body[data-theme="studio"] .w-stack.has-widget-padding { padding: 0 !important; }
+body[data-theme="studio"] .w-stack:has(> .stack-dots) > .stack-wrap { height: calc(100% - 24px); }
+body[data-theme="studio"] .stack-dots { bottom: 3px; }
+body[data-theme="studio"] .deck-grid .key:not(.k-cover) .k-label {
+  white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  text-align: center; line-height: 1.15; overflow-wrap: anywhere;
+}
+
+.st-card .hs-head { flex-wrap: wrap; row-gap: 1px; }
+.st-card .hs-head .st-sub { flex-shrink: 0; }
+.st-card .hs-apps {
+  grid-template-columns: repeat(auto-fit, minmax(145px,1fr));
+  flex: none; grid-auto-rows: auto; align-content: start;
+}
+.st-card .hs-apps .tile { min-height: 40px; padding: 4px 7px; }
+.st-card .hs-apps .tile b { white-space: normal; overflow-wrap: anywhere; }
+@container (max-height: 140px) {
+  .st-card .hs-apps { margin-top: 2px; row-gap: 3px; }
+  .st-card .hs-apps .tile { padding-block: 1px; }
+  .st-card .hs-apps .tile b { line-height: 1.15; }
+}
+.st-card .gl-r, .st-card .sc { grid-template-columns: minmax(0,1fr); }
+.st-card .sc .kv { min-width: 0; }
+.st-card .sc .kv > span { min-width: 0; }
+.st-card .rt-c > .s { white-space: normal; overflow-wrap: anywhere; }
+@container (max-width: 210px) {
+  .w-tk-returns .rt-c { gap: 4px; }
+  .w-tk-returns .rt-c .st-num { font-size: 16px; }
+  .w-tk-returns .rt-c .s { line-height: 1.1; }
+  .st-card .hs-head { display: grid; grid-template-columns: auto minmax(0,1fr); column-gap: 6px; }
+  .st-card .hs-head b { font-size: 16px; white-space: normal; }
+  .st-card .hs-head .st-sub { grid-column: 2; }
+  .w-tk-categories .ct-h { grid-template-columns: minmax(0,1fr) auto auto; gap: 5px; }
+}
+/* Thin columns still represent each period. Label the ends and midpoint where adjacent labels would touch. */
+@container (max-width: 245px) {
+  .w-tk-spend .wk-c { grid-template-columns: minmax(0,1fr); }
+  .w-tk-spend .wk-c span { visibility: hidden; }
+  .w-tk-spend .wk-c:first-child span, .w-tk-spend .wk-c:nth-child(4) span, .w-tk-spend .wk-c:last-child span { visibility: visible; }
+  .w-tk-spend .wk-c:last-child span { justify-self: end; }
+}
+@container (max-width: 175px) {
+  .w-tk-months .bc span, .w-cd-scorecard .bc span { visibility: hidden; }
+  .w-tk-months .bc:first-child span, .w-tk-months .bc:nth-child(4) span, .w-tk-months .bc:last-child span,
+  .w-cd-scorecard .bc:first-child span, .w-cd-scorecard .bc:last-child span { visibility: visible; }
+  .w-tk-months .bc:last-child span, .w-cd-scorecard .bc:last-child span { align-self: flex-end; }
+  .w-tk-months .bc:first-child span, .w-cd-scorecard .bc:first-child span { align-self: flex-start; }
+}
+@container (max-width: 150px) {
+  .w-cd-today .project-progress, .w-ip-cycle .project-progress { gap: 5px; min-height: 0; }
+  .project-progress .st-ring.sm { width: 34px; height: 34px; }
+  .project-progress .project-column { font-size: 12px; overflow-wrap: anywhere; }
+  .project-progress .st-chip { white-space: normal; align-self: flex-start; }
+  .w-cd-goals .gl-h { flex-wrap: wrap; gap: 2px; }
+  .w-cd-goals .gl-h .n { flex: 1 0 100%; white-space: normal; }
+  .w-cd-goals .gl-w { flex-wrap: wrap; gap: 3px; }
+  .w-cd-scorecard .sc { grid-template-rows: auto minmax(32px,1fr); }
+  .w-cd-scorecard .kv { font-size: 11px; gap: 4px; }
+  .w-cd-scorecard .project-bars { gap: 2px; }
+  .w-ip-projects .st-r { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 2px 5px; }
+  .w-ip-projects .st-r .st-chip { grid-column: 2; justify-self: end; }
+}
+@container (max-height: 140px) {
+  .w-tk-today .nw { margin-top: 2px; }
+  .w-tk-today .nw-sub { margin-top: 2px; gap: 2px 6px; }
+  .w-tk-today .st-hero { font-size: clamp(22px, 20cqh, 29px); }
+}
+
+@container (max-width: 155px) {
+  .project-widget .st-hd { gap: 3px; }
+  .project-widget .st-hd .st-t { white-space: normal; line-height: 1.13; }
+  .project-widget .st-hd .eye { margin-block: 0; }
+}
+.w-cd-week .ag-x .n { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; overflow-wrap: anywhere; }
+
+@container (max-width: 310px) and (max-height: 185px) {
+  body[data-theme="studio"] .ha-tile { padding: 2px 6px; }
+}
+@container (max-width: 128px) and (max-height: 58px) {
+  body[data-theme="studio"] .ha-ico { display: none; }
+  body[data-theme="studio"] .ha-name, body[data-theme="studio"] .ha-state { grid-column: 1 / -1; line-height: 1.12; }
+  body[data-theme="studio"] .ha-tile.can .ha-name,
+  body[data-theme="studio"] .ha-tile:not(.can) .ha-state {
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; overflow-wrap: anywhere;
+  }
+  body[data-theme="studio"] .ha-state { font-size: 13px; }
+}

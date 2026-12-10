@@ -1,0 +1,26 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; media-src blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Intercom</title><link rel="stylesheet" href="recorder.css"></head><body>
+<div class="scrim" id="scrim"></div>
+<section class="sheet" role="dialog" aria-modal="true" aria-labelledby="title">
+ <header class="head">
+  <h1 id="title"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3zM19 10v1a7 7 0 0 1-14 0v-1M12 18v4M8 22h8"/></svg>Intercom</h1>
+  <button type="button" id="close" class="close" aria-label="Close"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+ </header>
+ <div class="card">
+  <div class="target"><span>Home speaker</span><span id="time" class="time"></span></div>
+  <h2 id="state" class="state" aria-live="polite">Voice message</h2>
+  <div id="wave" class="wave" aria-hidden="true"></div>
+  <p id="status" class="status" role="status">Record up to 30 seconds for the home speaker.</p>
+  <div class="actions">
+   <button type="button" id="record" class="btn primary"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3zM19 10v1a7 7 0 0 1-14 0v-1M12 18v4M8 22h8"/></svg><span>Record</span></button>
+   <button type="button" id="stop" class="btn stop" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2z"/></svg><span>Stop</span></button>
+   <button type="button" id="listen" class="btn" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path id="listenIcon" d="M6 3l14 9-14 9V3z"/></svg><span>Listen</span></button>
+   <button type="button" id="send" class="btn primary" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 7-7 7 7M12 19V5"/></svg><span>Send</span></button>
+   <button type="button" id="discard" class="btn" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path id="discardIcon" d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2M10 11v6M14 11v6"/></svg><span>Discard</span></button>
+   <button type="button" id="done" class="btn" hidden><span>Done</span></button>
+  </div>
+ </div>
+</section>
+<audio id="audio" hidden></audio>
+<script src="recorder.js"></script></body></html>

@@ -9,8 +9,8 @@ import { W } from '../registry.js';
 
 // Each recognition session has an id from the bridge; its events go to the widget that started it, so one widget's
 // session never ends or answers another's.
-const sessions = new Map();
-window.onAndroidSpeech = (kind, text, id) => { const handler = sessions.get(id); if (handler) handler(kind, text); };
+export const speechHandlers = new Map();
+window.onAndroidSpeech = (kind, text, id) => { const handler = speechHandlers.get(id); if (handler) handler(kind, text); };
 
 const MAX_CHARS = 1000; // Dictation.MaxChars on the agent
 
@@ -36,7 +36,7 @@ W.dictate = {
     const can = !!(bridge && bridge.listen && bridge.canListen);
     const visible = () => !document.body.classList.contains('night') && pages[curPage] === page && !box.closest('.stack-item:not(.active)');
     let watch = 0;
-    const done = () => { sessions.delete(session); session = 0; mic.classList.remove('on'); clearInterval(watch); watch = 0; };
+    const done = () => { speechHandlers.delete(session); session = 0; mic.classList.remove('on'); clearInterval(watch); watch = 0; };
     // update() reaches only widgets near the shown page and stops at night, so a session watches by itself
     const guard = () => { if (session && !visible()) { bridge.cancelListening(session); done(); say('w.dictate.tap'); } };
     const say = (key) => { note.textContent = key ? t(key) : ''; };
@@ -86,7 +86,7 @@ W.dictate = {
       // a session another widget runs is cancelled by the bridge, and that widget hears so through its own id
       session = bridge.listen(String(o.language || '').trim(), o.offline === true) || 0;
       if (!session) return;
-      sessions.set(session, onSpeech);
+      speechHandlers.set(session, onSpeech);
       watch = setInterval(guard, 500);
       mic.classList.add('on');
       said.textContent = '';

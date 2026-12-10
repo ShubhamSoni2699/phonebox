@@ -132,7 +132,7 @@ public sealed partial class SessionMonitor
                 {
                     cliProjects ??= ReadAntigravityCliProjects(cliRoot);
                     if (cliProjects.TryGetValue(cand.ConvId, out var mapped) && mapped.Length > 0)
-                        project = mapped;
+                        project = SanitizeAntigravityLabel(Path.GetFileName(mapped.Replace('\\', '/').TrimEnd('/')), AgyMaxProjectChars) ?? project;
                 }
 
                 var title = titles && ann.Title is { Length: > 0 } && ann.Title != project ? ann.Title : null;
@@ -167,7 +167,11 @@ public sealed partial class SessionMonitor
                     TurnStartedAt: status == "busy" ? details.TurnStartedAt : null,
                     Outcome: status == "busy" ? null : details.Outcome,
                     LastTool: details.LastTool,
-                    Title: title);
+                    Title: title)
+                {
+                    VoiceDirectory = cliProjects?.GetValueOrDefault(cand.ConvId),
+                    VoiceSession = cand.IsCli && Guid.TryParse(cand.ConvId, out var uuid) ? uuid.ToString() : null
+                };
 
                 if (seenIds.Add(cand.ConvId))
                     emitted.Add(session);
@@ -565,7 +569,7 @@ public sealed partial class SessionMonitor
                             {
                                 var folder = SanitizeAntigravityLabel(Path.GetFileName(workspace.Replace('\\', '/').TrimEnd('/')), AgyMaxProjectChars);
                                 if (folder is not null)
-                                    map[convId] = folder;
+                                    map[convId] = workspace;
                             }
                         }
                         catch (JsonException) { }

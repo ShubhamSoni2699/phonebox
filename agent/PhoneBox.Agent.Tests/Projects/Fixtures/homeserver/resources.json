@@ -1,0 +1,70 @@
+{
+ "observed_at": 1796101200,
+ "status": "warning",
+ "cpu": {
+  "percent": 23.4,
+  "cores": 8,
+  "load": [
+   1.12,
+   0.98,
+   0.87
+  ],
+  "status": "healthy"
+ },
+ "memory": {
+  "data": {
+   "total": 17179869184,
+   "available": 6442450944,
+   "used": 10737418240,
+   "cached": 3221225472,
+   "swap_total": 8589934592,
+   "swap_used": 268435456,
+   "percent": 61.2
+  },
+  "status": "healthy"
+ },
+ "temperature": {
+  "celsius": 78.0,
+  "warning": 75.0,
+  "status": "warning",
+  "sensors": [
+   {
+    "driver": "coretemp",
+    "label": "Package id 0",
+    "celsius": 78.0,
+    "cpu": true
+   }
+  ]
+ },
+ "network": {
+  "interfaces": [
+   {
+    "name": "enp3s0",
+    "physical": true,
+    "selected": true,
+    "state": "up",
+    "receive_bps": 182000.0,
+    "transmit_bps": 64000.0
+   }
+  ],
+  "receive_bps": 182000.0,
+  "transmit_bps": 64000.0,
+  "status": "healthy"
+ },
+ "disk_io": [
+  {
+   "name": "nvme0n1",
+   "read_bps": 1200.0,
+   "write_bps": 48000.0
+  }
+ ],
+ "uptime_seconds": 1234567.8,
+ "boot_time": 1794866633,
+ "pressure": {
+  "cpu": {
+   "some_avg10": 0.4
+  },
+  "memory": null,
+  "io": null
+ }
+}

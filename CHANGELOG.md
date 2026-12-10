@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Wi-Fi: **Search this Wi-Fi** and the automatic search now find the computer on an office network of up to 1,022
+  addresses (a /22). They looked only through the 256 addresses around the phone's own, so where DHCP put the phone
+  and the computer in different blocks of 256 (192.168.101.18 and 192.168.100.205), the search never found it and the
+  panel stayed offline until the USB cable was in. Now they look through the /22 around the phone, its own block of
+  256 first; a wider network is still not searched whole.
+- Wi-Fi on Linux: the agent no longer gives the phone the addresses of Docker and libvirt bridges (`docker0`,
+  `br-<id>`, `virbr0`). Only the computer itself reaches them, and on another network the phone waited 1.5 seconds
+  for each one before it tried the next address.
+
 ## 0.10.3 — 2026-11-30
 
 - Settings: **Connect Spotify** no longer looks like it does nothing. Saving rebuilt the section, which closed the

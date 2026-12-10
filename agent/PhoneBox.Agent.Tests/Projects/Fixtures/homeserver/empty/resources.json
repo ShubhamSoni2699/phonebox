@@ -1,0 +1,46 @@
+{
+ "observed_at": 1796101200,
+ "status": "unknown",
+ "cpu": {
+  "percent": null,
+  "cores": 4,
+  "load": [
+   0.1,
+   0.2,
+   0.3
+  ],
+  "status": "unknown"
+ },
+ "memory": {
+  "data": {
+   "total": 8589934592,
+   "available": 5368709120,
+   "used": 3221225472,
+   "cached": 1073741824,
+   "swap_total": 0,
+   "swap_used": 0,
+   "percent": 37.5
+  },
+  "status": "healthy"
+ },
+ "temperature": {
+  "celsius": null,
+  "warning": 80.0,
+  "status": "unknown",
+  "sensors": []
+ },
+ "network": {
+  "interfaces": [],
+  "receive_bps": null,
+  "transmit_bps": null,
+  "status": "unknown"
+ },
+ "disk_io": [],
+ "uptime_seconds": null,
+ "boot_time": null,
+ "pressure": {
+  "cpu": null,
+  "memory": null,
+  "io": null
+ }
+}

@@ -1553,7 +1553,14 @@ W.ha = {
       } catch (_) { toast(t('panel.pcNoAnswer'), 'err'); }
       setTimeout(async () => { await load(); busy.delete(e.id); render(true); }, 700);
     };
-    const render = (force = false) => {
+    // A card too short for its tiles scrolls (style.css). .more fades its foot while more than the fade's 18 px is below:
+    // a one-row card on a phone hides only a tile's bottom padding, and a fade there would cover its readings.
+    const hint = () => grid.classList.toggle('more', grid.scrollHeight - grid.clientHeight - grid.scrollTop > 18);
+    grid.addEventListener('scroll', hint, { passive: true });
+    const watch = typeof ResizeObserver === 'function' ? new ResizeObserver(hint) : null;
+    watch?.observe(grid);
+    const render = (force = false) => { draw(force); hint(); };
+    const draw = (force) => {
       const key = JSON.stringify([data, [...busy]]);
       if (!force && key === lastKey) return;
       lastKey = key;
@@ -1575,7 +1582,7 @@ W.ha = {
       }), ...(data.error ? [h('div', 'ha-err', icon('warn', 'm'), data.error)] : []));
     };
     const tick = every(4000, async () => { await load(); render(); });
-    return { update: () => { tick(); render(); } };
+    return { update: () => { tick(); render(); }, destroy() { watch?.disconnect(); } };
   },
 };
 

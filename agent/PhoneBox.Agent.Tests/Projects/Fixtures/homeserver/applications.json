@@ -1,0 +1,74 @@
+{
+ "observed_at": 1796101200,
+ "allowed_origins": [
+  "https://home-server.example.ts.net:8449"
+ ],
+ "applications": [
+  {
+   "id": "forgejo",
+   "name": "Forgejo",
+   "description": "Forgejo for the house",
+   "url": "https://home-server.example.ts.net/forgejo/",
+   "icon": "code",
+   "enabled": true,
+   "service_id": null,
+   "container": "forgejo",
+   "kind": "application"
+  },
+  {
+   "id": "notes",
+   "name": "Notes",
+   "description": "Notes for the house",
+   "url": "https://home-server.example.ts.net/notes/",
+   "icon": "notes",
+   "enabled": true,
+   "service_id": "notes-api",
+   "container": null,
+   "kind": "api"
+  },
+  {
+   "id": "jellyfin",
+   "name": "Jellyfin",
+   "description": "Jellyfin for the house",
+   "url": "https://home-server.example.ts.net/jellyfin/",
+   "icon": "music",
+   "enabled": true,
+   "service_id": null,
+   "container": "jellyfin",
+   "kind": "application"
+  },
+  {
+   "id": "ledger",
+   "name": "Ledger",
+   "description": "Ledger for the house",
+   "url": "https://home-server.example.ts.net/ledger/",
+   "icon": "ledger",
+   "enabled": true,
+   "service_id": null,
+   "container": "ledger",
+   "kind": "application"
+  },
+  {
+   "id": "vault",
+   "name": "Vault",
+   "description": "Vault for the house",
+   "url": "https://home-server.example.ts.net/vault/",
+   "icon": "home",
+   "enabled": true,
+   "service_id": null,
+   "container": "vault",
+   "kind": "application"
+  },
+  {
+   "id": "monitor",
+   "name": "System monitor",
+   "description": "System monitor for the house",
+   "url": "https://home-server.example.ts.net/monitor/",
+   "icon": "cpu",
+   "enabled": true,
+   "service_id": null,
+   "container": null,
+   "kind": "application"
+  }
+ ]
+}

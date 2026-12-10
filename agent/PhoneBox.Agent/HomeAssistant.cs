@@ -7,10 +7,14 @@ namespace PhoneBox.Agent;
 
 public sealed record HaListing(string Id, string Name, bool Switchable);
 
-public sealed record HaMediaDetails(string? Title, string? Artist, double? Volume);
+/// <param name="PreviousTrack">The speaker takes media_player.media_previous_track (PREVIOUS_TRACK, 16, in its supported_features).</param>
+/// <param name="NextTrack">The speaker takes media_player.media_next_track (NEXT_TRACK, 32, in its supported_features).</param>
+public sealed record HaMediaDetails(string? Title, string? Artist, double? Volume, bool PreviousTrack = false, bool NextTrack = false);
 
+/// <param name="Fired">When an automation (or script) last ran, in Unix ms: only for the entities of an alerts widget.</param>
 public sealed record HaEntity(string Id, string State, string Name, string? Unit, string? DeviceClass, string? Icon, long Changed,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] HaMediaDetails? Media = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] HaMediaDetails? Media = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? Fired = null);
 
 /// <summary>
 /// Other addresses the phone may try for Home Assistant (Home Assistant dashboard widget). A ".local" name
@@ -79,8 +83,12 @@ public sealed class HomeAssistant(ConfigStore config, ILogger<HomeAssistant> log
     private string? _error;
     private readonly SemaphoreSlim _lock = new(1, 1);
 
-    private static bool ControlAllowed(AgentConfig cfg, string id) => cfg.Widgets(enabledPagesOnly: true)
-        .Any(w => w.Type == "ha" && ItemsOf(w).Any(i => i.Control && i.Id == id));
+    private static bool ControlAllowed(AgentConfig cfg, string id, params string[] types) => cfg.Widgets(enabledPagesOnly: true)
+        .Any(w => types.Contains(w.Type) && ItemsOf(w).Any(i => i.Control && i.Id == id));
+
+    // A switch grid switches what it lists; the speaker card's key plays and pauses its speakers and nothing else.
+    private static bool MaySwitch(AgentConfig cfg, string id) => ControlAllowed(cfg, id, "ha")
+        || (id.StartsWith("media_player.", StringComparison.Ordinal) && ControlAllowed(cfg, id, "ha-player"));
 
     private const int MaxItems = 200;
 
@@ -137,10 +145,13 @@ public sealed class HomeAssistant(ConfigStore config, ILogger<HomeAssistant> log
     {
         var ha = cfg.HomeAssistant;
         var widgets = cfg.Widgets(enabledPagesOnly: true).ToArray();
-        var allowed = widgets.Where(w => w.Type is "ha" or "ha-people" or "ha-climate" or "ha-media").SelectMany(EntitiesOf).ToHashSet();
-        var media = widgets.Where(w => w.Type == "ha-media").SelectMany(EntitiesOf).ToHashSet();
+        var allowed = widgets.Where(w => w.Type is "ha" or "ha-people" or "ha-climate" or "ha-media" or "ha-player" or "ha-alerts")
+            .SelectMany(EntitiesOf).ToHashSet();
+        var media = widgets.Where(w => w.Type is "ha-media" or "ha-player").SelectMany(EntitiesOf).ToHashSet();
+        var alerts = widgets.Where(w => w.Type == "ha-alerts").SelectMany(EntitiesOf).ToHashSet();
         var server = $"{ha.Url!.TrimEnd('/')}\n{ha.Token}";
-        var key = $"{server}\n{string.Join(',', allowed.Order(StringComparer.Ordinal))}\n{string.Join(',', media.Order(StringComparer.Ordinal))}";
+        static string Ids(HashSet<string> set) => string.Join(',', set.Order(StringComparer.Ordinal));
+        var key = $"{server}\n{Ids(allowed)}\n{Ids(media)}\n{Ids(alerts)}";
         await _lock.WaitAsync();
         try
         {
@@ -165,8 +176,16 @@ public sealed class HomeAssistant(ConfigStore config, ILogger<HomeAssistant> log
                         var showMedia = id.StartsWith("media_player.", StringComparison.Ordinal) && media.Contains(id);
                         var volume = showMedia && attrs.ValueKind == JsonValueKind.Object && attrs.TryGetProperty("volume_level", out var v) &&
                             v.ValueKind == JsonValueKind.Number && v.TryGetDouble(out var number) && number is >= 0 and <= 1 ? (double?)number : null;
+                        // Home Assistant's MediaPlayerEntityFeature bits; none when the attribute is missing or not a whole number
+                        var features = showMedia && attrs.ValueKind == JsonValueKind.Object && attrs.TryGetProperty("supported_features", out var f) &&
+                            f.ValueKind == JsonValueKind.Number && f.TryGetInt64(out var bits) && bits > 0 ? bits : 0;
+                        // Home Assistant writes last_triggered as ISO 8601 with an offset; null when it never ran
+                        var fired = alerts.Contains(id) && A("last_triggered") is { } run && DateTimeOffset.TryParse(run,
+                            System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal, out var ran)
+                            ? ran.ToUnixTimeMilliseconds() : (long?)null;
                         map[id] = new HaEntity(id, e.GetProperty("state").GetString() ?? "", A("friendly_name") ?? id, A("unit_of_measurement"),
-                            A("device_class"), A("icon"), changed, showMedia ? new HaMediaDetails(A("media_title"), A("media_artist"), volume) : null);
+                            A("device_class"), A("icon"), changed, showMedia ? new HaMediaDetails(A("media_title"), A("media_artist"), volume,
+                                PreviousTrack: (features & PreviousTrackFeature) != 0, NextTrack: (features & NextTrackFeature) != 0) : null, fired);
                     }
                     _states = map;
                     _statesServer = server;
@@ -336,13 +355,16 @@ public sealed class HomeAssistant(ConfigStore config, ILogger<HomeAssistant> log
     private static bool Switchable(string domain) => domain is "light" or "switch" or "fan" or "input_boolean" or "automation" or "siren" or "humidifier"
         or "group" or "cover" or "media_player" or "scene" or "script" or "button" or "input_button" or "lock" or "vacuum";
 
-    /// <summary>Switches an entity (toggle, press, run…) if a widget lists it with "Allow switching" on.</summary>
+    /// <summary>
+    /// Switches an entity (toggle, press, run…) if a switch grid lists it with "Allow switching" on, or plays and pauses
+    /// a speaker that a speaker card lists with it on.
+    /// </summary>
     public async Task<string?> ToggleAsync(string id)
     {
         // the permission and the connection come from one settings snapshot
         var cfg = config.Get();
         const string notAllowed = "switching this entity is not allowed in the widget's settings";
-        if (!ControlAllowed(cfg, id)) return notAllowed;
+        if (!MaySwitch(cfg, id)) return notAllowed;
         var ha = cfg.HomeAssistant;
         if (string.IsNullOrWhiteSpace(ha.Url) || string.IsNullOrWhiteSpace(ha.Token)
             || !Uri.TryCreate(ha.Url, UriKind.Absolute, out var address) || address.Scheme is not ("http" or "https"))
@@ -362,7 +384,7 @@ public sealed class HomeAssistant(ConfigStore config, ILogger<HomeAssistant> log
             state = entity.State;
             // the read awaited Home Assistant: the widget may have been hidden or the connection replaced meanwhile
             var now = config.Get();
-            if (!ControlAllowed(now, id)) return notAllowed;
+            if (!MaySwitch(now, id)) return notAllowed;
             if (now.HomeAssistant.Url != ha.Url || now.HomeAssistant.Token != ha.Token) return "Home Assistant settings changed; try again";
         }
         var (svcDomain, service) = domain switch
@@ -393,6 +415,106 @@ public sealed class HomeAssistant(ConfigStore config, ILogger<HomeAssistant> log
         finally
         {
             // a call whose answer was lost may still have switched the entity: the cached state is no longer reliable
+            if (submitted) await InvalidateStatesAsync();
+        }
+    }
+
+    /// <summary>
+    /// Why <see cref="SetVolumeAsync"/> or <see cref="SkipTrackAsync"/> did not reach the speaker: the status the phone
+    /// gets and a fixed reason.
+    /// </summary>
+    internal sealed record SpeakerRefusal(int Status, string Error);
+
+    /// <summary>MediaPlayerEntityFeature.PREVIOUS_TRACK and NEXT_TRACK in a media player's supported_features.</summary>
+    internal const long PreviousTrackFeature = 16, NextTrackFeature = 32;
+
+    /// <summary>
+    /// The Speaker card's slider: sets a speaker's volume (0 to 1, rounded to two decimals) with one
+    /// <c>media_player.volume_set</c> call. Only for a media player that a Speaker card on an enabled page lists with
+    /// switching on (a switch grid's permission plays and pauses, nothing more), and at most
+    /// <see cref="ValueRateGate.PerSecond"/> times a second for one speaker. The permission and the connection come from
+    /// one settings snapshot, as in <see cref="ToggleAsync"/>. The reasons are fixed text: an exception's message can
+    /// name Home Assistant's address, so it stays in the agent log.
+    /// </summary>
+    /// <returns>Null when Home Assistant took the call, or why not.</returns>
+    internal async Task<SpeakerRefusal?> SetVolumeAsync(string id, double level, ValueRateGate rate)
+    {
+        if (!id.StartsWith("media_player.", StringComparison.Ordinal))
+            return new(StatusCodes.Status400BadRequest, "only a speaker's volume can be set");
+        if (!double.IsFinite(level) || level is < 0 or > 1)
+            return new(StatusCodes.Status400BadRequest, "the volume must be a number from 0 to 1");
+        var cfg = config.Get();
+        if (!ControlAllowed(cfg, id, "ha-player"))
+            return new(StatusCodes.Status403Forbidden, "changing this speaker's volume is not allowed in the widget's settings");
+        var ha = cfg.HomeAssistant;
+        if (string.IsNullOrWhiteSpace(ha.Url) || string.IsNullOrWhiteSpace(ha.Token)
+            || !Uri.TryCreate(ha.Url, UriKind.Absolute, out var address) || address.Scheme is not ("http" or "https"))
+            return new(StatusCodes.Status502BadGateway, "Set up Home Assistant in Settings › General");
+        // under a name of its own, so a speaker never shares a count with a shortcut or an MQTT action
+        if (!rate.TryTake("ha-volume:" + id))
+            return new(StatusCodes.Status429TooManyRequests, $"At most {ValueRateGate.PerSecond} volume changes a second for one speaker.");
+        var submitted = false;
+        try
+        {
+            using var req = Request(HttpMethod.Post, "/api/services/media_player/volume_set", ha);
+            req.Content = new StringContent(JsonSerializer.Serialize(new { entity_id = id, volume_level = Math.Round(level, 2) }),
+                Encoding.UTF8, "application/json");
+            submitted = true;
+            using var res = await Http.SendAsync(req);
+            log.LogInformation("home assistant: media_player.volume_set {Id} -> {Code}", id, (int)res.StatusCode);
+            return res.IsSuccessStatusCode ? null : new(StatusCodes.Status502BadGateway, $"Home Assistant answered {(int)res.StatusCode}");
+        }
+        catch (Exception ex)
+        {
+            log.LogWarning("home assistant: media_player.volume_set {Id} failed: {Error}", id, ex.Message);
+            return new(StatusCodes.Status502BadGateway, "Home Assistant did not answer");
+        }
+        finally
+        {
+            // the cached state still holds the old volume: the card's re-read a second later must not draw it back
+            if (submitted) await InvalidateStatesAsync();
+        }
+    }
+
+    /// <summary>
+    /// The Speaker card's track keys: one <c>media_player.media_next_track</c> or <c>media_previous_track</c> call, with
+    /// the volume slider's checks: a media player that a Speaker card on an enabled page lists with switching on, at most
+    /// <see cref="ValueRateGate.PerSecond"/> times a second for one speaker (a count apart from its volume's), and fixed
+    /// reasons only.
+    /// </summary>
+    /// <returns>Null when Home Assistant took the call, or why not.</returns>
+    internal async Task<SpeakerRefusal?> SkipTrackAsync(string id, bool next, ValueRateGate rate)
+    {
+        if (!id.StartsWith("media_player.", StringComparison.Ordinal))
+            return new(StatusCodes.Status400BadRequest, "only a speaker can skip tracks");
+        var cfg = config.Get();
+        if (!ControlAllowed(cfg, id, "ha-player"))
+            return new(StatusCodes.Status403Forbidden, "changing this speaker's track is not allowed in the widget's settings");
+        var ha = cfg.HomeAssistant;
+        if (string.IsNullOrWhiteSpace(ha.Url) || string.IsNullOrWhiteSpace(ha.Token)
+            || !Uri.TryCreate(ha.Url, UriKind.Absolute, out var address) || address.Scheme is not ("http" or "https"))
+            return new(StatusCodes.Status502BadGateway, "Set up Home Assistant in Settings › General");
+        if (!rate.TryTake("ha-skip:" + id))
+            return new(StatusCodes.Status429TooManyRequests, $"At most {ValueRateGate.PerSecond} track changes a second for one speaker.");
+        var service = next ? "media_next_track" : "media_previous_track";
+        var submitted = false;
+        try
+        {
+            using var req = Request(HttpMethod.Post, "/api/services/media_player/" + service, ha);
+            req.Content = new StringContent(JsonSerializer.Serialize(new { entity_id = id }), Encoding.UTF8, "application/json");
+            submitted = true;
+            using var res = await Http.SendAsync(req);
+            log.LogInformation("home assistant: media_player.{Service} {Id} -> {Code}", service, id, (int)res.StatusCode);
+            return res.IsSuccessStatusCode ? null : new(StatusCodes.Status502BadGateway, $"Home Assistant answered {(int)res.StatusCode}");
+        }
+        catch (Exception ex)
+        {
+            log.LogWarning("home assistant: media_player.{Service} {Id} failed: {Error}", service, id, ex.Message);
+            return new(StatusCodes.Status502BadGateway, "Home Assistant did not answer");
+        }
+        finally
+        {
+            // the cached state still names the old track: the card's re-read a second later must show the new one
             if (submitted) await InvalidateStatesAsync();
         }
     }

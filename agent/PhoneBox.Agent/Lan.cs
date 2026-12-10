@@ -3,6 +3,7 @@ using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using System.Text.RegularExpressions;
 
 namespace PhoneBox.Agent;
 
@@ -121,15 +122,25 @@ public static class Lan
     }
 
     /// <summary>
-    /// Virtual adapters (Hyper-V, WSL, VMware, Bluetooth PAN) are skipped unless one owns an IPv4 default
-    /// gateway: a Hyper-V external switch takes over the physical NIC's address and route, so dropping it
-    /// would leave the pairing link with no usable host. Host-only and NAT virtual adapters have no
-    /// gateway, so they are skipped as before.
+    /// Virtual adapters (Hyper-V, WSL, VMware, Bluetooth PAN) and container bridges (<see cref="ContainerAdapterPattern"/>)
+    /// are skipped unless one owns an IPv4 default gateway: a Hyper-V external switch takes over the physical NIC's
+    /// address and route, so dropping it would leave the pairing link with no usable host. Host-only and NAT virtual
+    /// adapters and Docker or libvirt bridges have no gateway, so the phone never waits for their addresses.
     /// </summary>
     internal static bool ShouldSkipAdapter(string desc, bool hasIpv4Gateway) =>
         !hasIpv4Gateway && (desc.Contains("Virtual", StringComparison.OrdinalIgnoreCase) || desc.Contains("vEthernet", StringComparison.OrdinalIgnoreCase)
             || desc.Contains("Hyper-V", StringComparison.OrdinalIgnoreCase) || desc.Contains("WSL", StringComparison.OrdinalIgnoreCase)
-            || desc.Contains("VMware", StringComparison.OrdinalIgnoreCase) || desc.Contains("Bluetooth", StringComparison.OrdinalIgnoreCase));
+            || desc.Contains("VMware", StringComparison.OrdinalIgnoreCase) || desc.Contains("Bluetooth", StringComparison.OrdinalIgnoreCase)
+            || ContainerAdapterName.IsMatch(desc));
+
+    /// <summary>
+    /// Container bridges by name, as Linux gives it for the description: Docker's docker0 and br-&lt;12 hex digits&gt;,
+    /// veth pairs and libvirt's virbr0. veth is "veth" plus hex (veth12ab34) and nothing else: a looser "veth\w*" also
+    /// matches the Hyper-V adapter "vEthernet". A VPN tunnel (wg0, tun0) is not one: a phone on the same VPN reaches it.
+    /// </summary>
+    internal const string ContainerAdapterPattern = @"\b(docker|virbr)\w*|\bveth[0-9a-f]*\b|\bbr-[0-9a-f]{12}\b";
+
+    private static readonly Regex ContainerAdapterName = new(ContainerAdapterPattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     public static bool Matches(string? header, string token)
     {
@@ -160,10 +171,15 @@ public static class Lan
         // push store; /api/mqtt/test stays local
         || path == "/api/mqtt/status" || path.StartsWithSegments("/api/mqtt/action")
         || path.StartsWithSegments("/api/work") || path.StartsWithSegments("/api/procs") || path.StartsWithSegments("/api/run")
-        || path.StartsWithSegments("/api/apps") || path.StartsWithSegments("/api/shortcuts/icon") || path.StartsWithSegments("/api/console") || path == "/api/dictate"
+        || path.StartsWithSegments("/api/apps") || path.StartsWithSegments("/api/shortcuts/icon") || path.StartsWithSegments("/api/console") || path == "/api/dictate" || path.StartsWithSegments("/api/panel-home")
         // the Steam library widget: the list of installed games, an installed game's cover (the tiles' <img>), and starting a
         // game (off unless the asking widget, on an enabled page, allows it). /api/steam/games, the settings page's picker, stays local.
         || path == "/api/steam/library" || path == "/api/steam/cover" || path == "/api/steam/launch"
+        // the Speaker card's volume slider: a speaker's id and a number from 0 to 1, nothing else. The agent sets it only
+        // for a media player that a Speaker card on an enabled page lists with switching on, a few times a second at most
+        || path.StartsWithSegments("/api/ha/volume")
+        // the Speaker card's track keys: a speaker's id and "next" or "previous", with the volume slider's checks
+        || path.StartsWithSegments("/api/ha/skip")
         || path.StartsWithSegments("/api/widget") || path.StartsWithSegments("/api/calendar") || path.StartsWithSegments("/api/feeds") || path.StartsWithSegments("/api/photos") || path == "/api/camera" || path == "/api/spectrum" || path.StartsWithSegments("/api/docker") || path.StartsWithSegments("/api/obs") || path.StartsWithSegments("/api/discord") || path == "/api/steam" || path == "/api/steam/avatar" || path.StartsWithSegments("/api/batteries") || path.StartsWithSegments("/api/ha/states") || path.StartsWithSegments("/api/projects") || path.StartsWithSegments("/api/ha/toggle") || path.StartsWithSegments("/api/approvals") || path.StartsWithSegments("/api/rules/pause") || path.StartsWithSegments("/api/phone/battery") || path.StartsWithSegments("/api/stream") || path.StartsWithSegments("/api/trackpad") || path == "/api/pair/claim" || path == "/api/wake/macs" || path == "/api/bridge/clipboard" || path == "/api/bridge/stream" || path == "/api/bridge/notification" || IsWebhook(path);
 
     /// <summary>

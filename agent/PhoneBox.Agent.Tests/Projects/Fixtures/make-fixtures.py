@@ -326,6 +326,101 @@ write('invoice', 'facts-empty', {'data': {
               'recentInvoices': []},
     'comparison': None}})
 
+# ------------------------------------------------------------------ Home Server control center (GET /api/*)
+# The control center's own shapes (src/collect.rs, storage.rs, integrations.rs, bin/collector.rs, config.rs). Times
+# are Unix seconds. The interface, sensor, disk device, unit, image and address values are there to prove the reader
+# leaves them behind.
+T = int(EPOCH)
+GIB = 1024 ** 3
+write('homeserver', 'resources', {
+    'observed_at': T, 'status': 'warning',
+    'cpu': {'percent': 23.4, 'cores': 8, 'load': [1.12, 0.98, 0.87], 'status': 'healthy'},
+    'memory': {'data': {'total': 16 * GIB, 'available': 6 * GIB, 'used': 10 * GIB, 'cached': 3 * GIB,
+                        'swap_total': 8 * GIB, 'swap_used': GIB // 4, 'percent': 61.2}, 'status': 'healthy'},
+    'temperature': {'celsius': 78.0, 'warning': 75.0, 'status': 'warning',
+                    'sensors': [{'driver': 'coretemp', 'label': 'Package id 0', 'celsius': 78.0, 'cpu': True}]},
+    'network': {'interfaces': [{'name': 'enp3s0', 'physical': True, 'selected': True, 'state': 'up',
+                                'receive_bps': 182000.0, 'transmit_bps': 64000.0}],
+                'receive_bps': 182000.0, 'transmit_bps': 64000.0, 'status': 'healthy'},
+    'disk_io': [{'name': 'nvme0n1', 'read_bps': 1200.0, 'write_bps': 48000.0}],
+    'uptime_seconds': 1234567.8, 'boot_time': T - 1234567,
+    'pressure': {'cpu': {'some_avg10': 0.4}, 'memory': None, 'io': None}})
+write('homeserver', 'storage', {'observed_at': T, 'status': 'warning', 'filesystems': [
+    {'mount': '/', 'filesystem': 'btrfs', 'total': 500 * GIB, 'available': 262 * GIB, 'used': 238 * GIB, 'percent': 47.5, 'status': 'healthy'},
+    {'mount': '/home', 'shared': True, 'filesystem': 'btrfs', 'reason': 'shared_filesystem_capacity'},
+    {'mount': '/srv/media', 'filesystem': 'ext4', 'total': 3726 * GIB, 'available': 521 * GIB, 'used': 3205 * GIB, 'percent': 86.0, 'status': 'warning'}]})
+
+
+def unit(sid, name, unit_name, manager, kind, active, substate, result, last, nxt, status):
+    return {'id': sid, 'name': name, 'unit': unit_name, 'manager': manager, 'kind': kind, 'active': active, 'substate': substate,
+            'result': result, 'last_run': last, 'next_run': nxt, 'status': status}
+
+
+write('homeserver', 'services', {'observed_at': T, 'status': 'warning', 'services': [
+    unit('forgejo', 'Forgejo', 'forgejo.service', 'system', 'notify', 'active', 'running', 'success', T - 3 * 86400, None, 'healthy'),
+    unit('notes-sync', 'Notes sync', 'notes-sync.timer', 'user', 'timer', 'active', 'waiting', 'success', T - 3600, T + 1800, 'healthy'),
+    unit('notes-api', 'Notes API', 'notes-api.service', 'user', 'simple', 'activating', 'auto-restart', 'exit-code', T - 120, None, 'warning'),
+    {'id': 'media-scan', 'name': 'Media scan', 'unit': 'media-scan.service', 'manager': 'system', 'status': 'unknown',
+     'reason': 'service_status_unavailable'}]})
+
+
+def box(cid, name, image, state, text, status, required):
+    return {'id': cid * 8, 'name': name, 'image': image, 'state': state, 'status_text': text, 'status': status, 'required': required}
+
+
+write('homeserver', 'docker', {'observed_at': T, 'status': 'critical', 'running': 3, 'stopped': 1, 'unhealthy': 1, 'restarting': 0,
+    'containers': [
+        box('a1b2c3d4', 'forgejo', 'codeberg.example/forgejo/forgejo:9', 'running', 'Up 3 days (healthy)', 'healthy', True),
+        box('b2c3d4e5', 'jellyfin', 'registry.example/jellyfin:10.10', 'running', 'Up 3 days', 'unknown', True),
+        box('c3d4e5f6', 'ledger', 'registry.example/ledger:2', 'running', 'Up 2 hours (unhealthy)', 'critical', True),
+        box('d4e5f6a7', 'old-test', 'registry.example/test:1', 'exited', 'Exited (0) 9 months ago', 'unknown', False)],
+    'required_missing': ['vault']})
+write('homeserver', 'backups', {'observed_at': T, 'status': 'critical', 'backups': [
+    {'id': 'notes', 'name': 'Notes backup', 'manager': 'system', 'status': 'healthy', 'reason': 'covered',
+     'evidence': {'last_attempt': T - 5 * 3600, 'last_success': T - 5 * 3600 + 300, 'result': 'success', 'verification': 'verified',
+                  'verified_at': T - 5 * 3600 + 600, 'error_code': None},
+     'execution': {'active': 'inactive', 'result': 'success', 'exit_status': 0, 'last_attempt': T - 5 * 3600, 'last_completion': T - 5 * 3600 + 300},
+     'service': 'notes-backup.service', 'timer': 'notes-backup.timer', 'next_run': T + 19 * 3600,
+     'actions': {'supported': True, 'can_start': False, 'running': False, 'destination': 'cloud'}},
+    {'id': 'photos', 'name': 'Photos backup', 'manager': 'system', 'status': 'critical', 'reason': 'backup_failed',
+     'evidence': {'last_attempt': T - 3600, 'last_success': T - 2 * 86400, 'result': 'failed', 'verification': None, 'verified_at': None,
+                  'error_code': 'rclone_exit_7'},
+     'execution': {'active': 'failed', 'result': 'exit-code', 'exit_status': 7, 'last_attempt': T - 3600, 'last_completion': T - 3500},
+     'service': 'photos-backup.service', 'timer': 'photos-backup.timer', 'next_run': T + 20 * 3600}],
+    'pending_backups': [{'id': 'forgejo-dump', 'name': 'Forgejo dump', 'manager': 'system', 'status': 'unknown', 'reason': 'not_yet_integrated',
+                         'integration_note': 'not_yet_integrated', 'service': None, 'timer': None, 'schedule': None,
+                         'execution': {'status': 'unknown'}, 'next_run': None}]})
+
+
+def app(aid, name, icon, kind, service_id=None, container=None):
+    return {'id': aid, 'name': name, 'description': name + ' for the house', 'url': f'https://home-server.example.ts.net/{aid}/',
+            'icon': icon, 'enabled': True, 'service_id': service_id, 'container': container, 'kind': kind}
+
+
+write('homeserver', 'applications', {'observed_at': T, 'allowed_origins': ['https://home-server.example.ts.net:8449'], 'applications': [
+    app('forgejo', 'Forgejo', 'code', 'application', container='forgejo'),
+    app('notes', 'Notes', 'notes', 'api', service_id='notes-api'),
+    app('jellyfin', 'Jellyfin', 'music', 'application', container='jellyfin'),
+    app('ledger', 'Ledger', 'ledger', 'application', container='ledger'),
+    app('vault', 'Vault', 'home', 'application', container='vault'),
+    app('monitor', 'System monitor', 'cpu', 'application')]})
+# just after socket activation: the CPU and network counters have one sample, Docker's collector is not answering
+write('homeserver/empty', 'resources', {
+    'observed_at': T, 'status': 'unknown',
+    'cpu': {'percent': None, 'cores': 4, 'load': [0.1, 0.2, 0.3], 'status': 'unknown'},
+    'memory': {'data': {'total': 8 * GIB, 'available': 5 * GIB, 'used': 3 * GIB, 'cached': GIB, 'swap_total': 0, 'swap_used': 0,
+                        'percent': 37.5}, 'status': 'healthy'},
+    'temperature': {'celsius': None, 'warning': 80.0, 'status': 'unknown', 'sensors': []},
+    'network': {'interfaces': [], 'receive_bps': None, 'transmit_bps': None, 'status': 'unknown'},
+    'disk_io': [], 'uptime_seconds': None, 'boot_time': None, 'pressure': {'cpu': None, 'memory': None, 'io': None}})
+write('homeserver/empty', 'storage', {'observed_at': T, 'status': 'healthy', 'filesystems': [
+    {'mount': '/', 'filesystem': 'btrfs', 'total': 100 * GIB, 'available': 60 * GIB, 'used': 40 * GIB, 'percent': 40.0, 'status': 'healthy'},
+    {'mount': '/home', 'shared': True, 'filesystem': 'btrfs', 'reason': 'shared_filesystem_capacity'}]})
+write('homeserver/empty', 'services', {'observed_at': T, 'status': 'unknown', 'services': []})
+write('homeserver/empty', 'docker', {'status': 'unknown', 'reason': 'docker_unavailable', 'observed_at': T})
+write('homeserver/empty', 'backups', {'observed_at': T, 'status': 'unknown', 'backups': [], 'pending_backups': []})
+write('homeserver/empty', 'applications', {'observed_at': T, 'allowed_origins': [], 'applications': []})
+
 # ------------------------------------------------------------------ shared error answers
 write('common', 'error-401', {'error': {'code': 'unauthorized', 'message': 'Invalid API key'}, 'requestId': 'req_fixture'})
 write('common', 'error-429', {'error': {'code': 'rate_limited', 'message': 'Too many requests'}, 'requestId': 'req_fixture'})

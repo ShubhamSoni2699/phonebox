@@ -1,0 +1,71 @@
+/* The Intercom recorder: a sheet over the panel, drawn with the Studio tokens. Android shows this page in a clear
+   full-screen window over the panel, and a browser shows it in a clear frame, so the page draws its own scrim. */
+@font-face {
+  font-family: "Instrument Sans";
+  src: url(fonts/InstrumentSans.woff2) format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+:root {
+  color-scheme: dark;
+  --bg: #101317; --card: #171b21; --line: #262c35; --line2: #333a46; --s2: #1d222a; --s3: #252b34;
+  --ink: #e8ecf1; --ink2: #c4cbd5; --muted: #98a1ae; --dim: #7d8694; --accent: #2dd4bf;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; background: transparent; }
+body {
+  display: grid; place-items: center; padding: 12px; overflow: hidden;
+  font: 14px/1.35 "Instrument Sans", Roboto, "Segoe UI", system-ui, sans-serif; color: var(--ink);
+  font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
+}
+[hidden] { display: none !important; }
+.scrim { position: fixed; inset: 0; background: rgba(6, 8, 11, .6); }
+.sheet {
+  position: relative; width: min(385px, 100%); max-height: 100%; overflow: auto; overscroll-behavior: contain; padding: 14px;
+  background: #0c0e12; border: 1px solid var(--line2); border-radius: 18px; box-shadow: 0 10px 40px rgba(0, 0, 0, .6);
+}
+.sheet:focus { outline: none; }
+.ico { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+h1 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 16px; font-weight: 600; }
+h1 .ico { color: var(--muted); }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.close { display: grid; place-items: center; min-width: 32px; min-height: 32px; padding: 0; color: var(--ink2); background: var(--s2); border: 1px solid var(--line); border-radius: 9px; }
+.card { padding: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+.target { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
+.time { margin-left: auto; color: var(--ink2); }
+.state { margin: 7px 0 0; font-size: 19px; font-weight: 550; letter-spacing: -.02em; }
+/* The level bars: while recording they fill from the left across the 30-second limit; for review they show the clip,
+   and the part already heard turns teal. */
+.wave { display: flex; align-items: center; gap: 2px; height: 28px; margin-top: 9px; }
+.wave i { flex: 1; min-width: 2px; height: 12%; border-radius: 1px; background: var(--ink2); }
+.wave i.rest { background: var(--s3); }
+.wave i.heard { background: var(--accent); }
+.status { min-height: 1.35em; margin: 8px 0 0; color: var(--muted); font-size: 12px; }
+.status:empty { display: none; }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 8px 14px;
+  font-size: 13px; font-weight: 600; white-space: nowrap; background: rgba(255, 255, 255, .08); border: 0; border-radius: 10px;
+}
+.btn.primary { color: #081411; background: var(--accent); }
+.btn.stop { color: #ffc7cc; background: #542d33; }
+.btn:disabled { opacity: .4; cursor: default; }
+.btn:active:enabled { filter: brightness(1.13); }
+.recording .time::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: #f87171; vertical-align: 1px; }
+
+/* A short landscape phone: the sheet keeps every control on screen. */
+@media (max-height: 390px) {
+  body { padding: 8px; }
+  .sheet { padding: 10px 12px; }
+  .head { margin-bottom: 8px; }
+  .close { min-width: 30px; min-height: 30px; }
+  .card { padding: 10px; }
+  .state { margin-top: 4px; font-size: 17px; }
+  .wave { margin-top: 7px; }
+  .status { margin-top: 5px; }
+  .actions { margin-top: 8px; }
+  .btn { min-height: 34px; }
+}
+@media (prefers-reduced-motion: reduce) { .btn:active:enabled { filter: none; } }
