@@ -294,7 +294,7 @@ const serviceList = [
   ['plan', 'It’s a Plan', 'notebook-pen', '--a-itsaplan'],
 ];
 const serviceNames = Object.fromEntries(serviceList.map(([id, name]) => [id, name]));
-let services, serverClock;
+let services, serverClock, laptopStatuses;
 const serverRequested = () => location.hash === '#home-server';
 window.addEventListener('hashchange', () => {
   if (!serverRequested() && online) hideServer();
@@ -320,6 +320,7 @@ async function loadServices(gen) {
 let keepSheet = null;
 export function homeConnectionReset() {
   generation++; sample = null; nextSync = nextServices = probeAt = 0; pending = false;
+  laptopStatuses = undefined;
   probeGen++; statuses = {}; if (online && !serverRequested()) hideServer(); else if (!keepSheet?.()) closeHomeDialog();
 }
 export function homePulse() {
@@ -343,7 +344,7 @@ export function homePulse() {
     if (now >= probeAt) {
       probeAt = now + 12000; probeGen++;
       if (bridge?.probeHome) bridge.probeHome(probeGen, JSON.stringify(services));
-      else probeFromAgent(probeGen);
+      if (online === true) probeFromAgent(probeGen);
     }
     renderServer();
   }
@@ -351,7 +352,13 @@ export function homePulse() {
 async function probeFromAgent(gen) {
   let results = {};
   try { results = await api('/panel-home/service-status', 'GET', 5500); } catch (_) { /* all probes unavailable */ }
-  for (const id of Object.keys(services)) window.onHomeService(gen, id, results[id] || 0);
+  if (gen !== probeGen || online !== true || !serverRequested()) return;
+  laptopStatuses = results;
+  // Browser panels use the agent as their only probe. Android also checks each link locally.
+  if (!bridge?.probeHome) {
+    for (const id of Object.keys(services)) statuses[id] = results[id] || 0;
+  }
+  renderServer();
 }
 window.onHomeService = (gen, id, code) => {
   if (gen !== probeGen || (online !== false && !serverRequested()) || !(id in serviceNames)) return;
@@ -393,11 +400,13 @@ function renderServer() {
     panel.append(h('header', 'home-nav server-nav', ...brand('Home server'), h('div', 'home-corner', status, back)), h('div', 'server-grid', clock, section));
     document.body.append(panel); document.body.classList.add('home-server-only');
   }
-  const codes = Object.values(statuses);
-  const reachable = codes.some((c) => c >= 200);
-  const waiting = codes.length < Object.keys(services).length;
+  const ids = Object.keys(services);
+  const direct = ids.some(id => statuses[id] >= 200);
+  const viaLaptop = online === true && ids.some(id => laptopStatuses?.[id] >= 200);
+  const reachable = direct || viaLaptop;
+  const waiting = ids.some(id => statuses[id] === undefined) || (online === true && !laptopStatuses);
   const status = panel.querySelector('#serverStatus');
-  const text = reachable ? 'Home server connected' : waiting ? 'Checking home server…' : 'Home server unreachable';
+  const text = direct ? 'Home server connected' : viaLaptop ? 'Connected via laptop' : waiting ? 'Checking home server…' : 'Home server unreachable';
   if (status.textContent !== text) status.textContent = text;
   status.dataset.state = reachable ? 'ok' : waiting ? 'wait' : 'down';
   panel.querySelector('.server-back').hidden = !serverRequested() || online !== true;
@@ -406,7 +415,8 @@ function renderServer() {
   serverClock?.update();
   for (const [id, name] of serviceList) {
     const b = document.getElementById('home-service-' + id);
-    const state = services[id] ? serviceStatus(statuses[id]) : 'Not set up';
+    let state = services[id] ? serviceStatus(statuses[id]) : 'Not set up';
+    if (state === 'Unreachable' && online === true && laptopStatuses?.[id] >= 200) state = 'Laptop only';
     const label = b.querySelector('.server-state span');
     if (label.textContent !== state) label.textContent = state;
     b.dataset.state = state;
