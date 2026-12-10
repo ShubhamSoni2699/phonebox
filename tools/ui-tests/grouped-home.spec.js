@@ -22,7 +22,7 @@ test('group navigation, reviewed voice commands, midpoint clock and server-only 
     localStorage.setItem('cfg',JSON.stringify(cfg));
     localStorage.setItem('pb-demo-config',JSON.stringify(cfg));
     localStorage.setItem('home-services',JSON.stringify(urls));
-    window.Android = {probeHome(_key,g) { setTimeout(() => window.onHomeService(g,'control',200),20); },
+    window.Android = {probeHome(_key,g) { setTimeout(() => window.onHomeService(g,'control',window.phoneRouteDown ? 0 : 200),20); },
       openHomeService(){}, canListen(){return true;},listen(){return 7;},cancelListening(){},stopListening(){}};
   },{cfg,urls});
   await page.goto('/panel/');
@@ -54,6 +54,7 @@ test('group navigation, reviewed voice commands, midpoint clock and server-only 
       const path = String(url);
       const json = x => new Response(JSON.stringify(x),{headers:{'Content-Type':'application/json'}});
       if (path.endsWith('/panel-home/time')) return json({unixMs:Date.now()+9100});
+      if (path.endsWith('/panel-home/service-status')) return json({control:401});
       if (path.endsWith('/panel-home/services')) return json(urls);
       if (path.endsWith('/panel-home/voice')) return json({clients:['codex','agy','claude'],workspaces:[{id:'project',name:'phonebox'}]});
       if (path.includes('/panel-home/voice?id=')) {window.sentTask=JSON.parse(opts.body);return json({opened:true});}
@@ -95,8 +96,12 @@ test('group navigation, reviewed voice commands, midpoint clock and server-only 
 
   // The Home Server pages open the connections view on request; Back returns to the dashboard.
   await home.getByRole('button',{name:/Home Server/}).click();
+  await page.evaluate(() => { window.phoneRouteDown = true; });
   await nav.getByRole('button',{name:'Connections'}).click();
-  await expect(page.locator('#serverStatus')).toHaveText('Home server connected');
+  await expect(page.locator('#serverStatus')).toHaveText('Connected via laptop');
+  await expect(page.locator('#home-service-control')).toHaveAccessibleName('Control Center, Laptop only');
+  await expect(page.locator('#home-service-control')).toBeDisabled();
+  await page.evaluate(() => { window.phoneRouteDown = false; });
   await page.locator('#serverHome').getByRole('button',{name:'Dashboard'}).click();
   await expect(page.locator('#serverHome')).toHaveCount(0);
 
